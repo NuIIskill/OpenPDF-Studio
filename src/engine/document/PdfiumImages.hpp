@@ -8,6 +8,7 @@
 
 #include <QImage>
 #include <QList>
+#include <QRect>
 #include <QRectF>
 
 #include <vector>
@@ -20,9 +21,12 @@ struct Found {
     QRectF          visible;
     FPDF_PAGEOBJECT object { nullptr };
     QRectF          bounds;
+    bool            margined { false };
 };
 
 QList<Found> find(FPDF_PAGE page);
+
+void markPart(FPDF_DOCUMENT doc, FPDF_PAGEOBJECT image, const QRect &part);
 
 QImage extract(FPDF_DOCUMENT doc, FPDF_PAGE page, const Found &found);
 

@@ -325,6 +325,40 @@ QList<int> TextLayout::Metrics::stylesOf(const QString &text, const QList<Source
     return styles;
 }
 
+TextLayout::OnScan TextLayout::onScan(const QString &text, const QString &original, const QList<Mark> &marks,
+                                      const QList<Mark> &scanMarks, const QList<int> &plain,
+                                      const QList<int> &styles, const QList<Mark> &distinct,
+                                      const QList<QList<int>> &markStyles, const QList<Appearance> &looks)
+{
+    OnScan out { QList<bool>(text.size(), false), styles };
+    if (marks.isEmpty() && scanMarks.isEmpty()) return out;
+    const QList<int> sources = sourcesOf(text, original);
+    for (qsizetype i = 0; i < text.size() && i < sources.size(); ++i) {
+        const int source = sources.at(i);
+        if (source < 0) continue;
+        const Mark has = marks.value(i), had = scanMarks.value(source);
+        const int base = plain.value(i, 0);
+        const qsizetype m = had.styled() ? distinct.indexOf(had) : -1;
+        if (i < out.own.size()) out.own[i] = m >= 0 ? markStyles.at(m).value(base, base) : base;
+        // Bold or italic set to what the letter is anyway is no other face.
+        const Appearance look = looks.value(base);
+        const auto same = [&look](const Mark &x, const Mark &y) {
+            return x.family == y.family && x.bold.value_or(look.bold) == y.bold.value_or(look.bold)
+                && x.italic.value_or(look.italic) == y.italic.value_or(look.italic)
+                && std::abs(x.scale - y.scale) < 1e-4;
+        };
+        out.anew[i] = !text.at(i).isSpace() && !same(has, had);
+    }
+    return out;
+}
+
+TextLayout::OnScan TextLayout::Metrics::onScan(const QString &text, const QList<Source> &chars,
+                                               const QList<Mark> &marked, const QList<int> &styles) const
+{
+    return TextLayout::onScan(text, originalText(originals), marked, scanMarks, stylesOf(text, chars), styles,
+                              marks, markStyles, appearances);
+}
+
 double TextLayout::Metrics::sizeFor(const QList<int> &styles) const
 {
     return sizes.value(dominantStyle(styles, int(sizes.size())), 0.0);
@@ -550,6 +584,10 @@ void TextLayout::anchorLine(Line &line, const QString &text, const OriginalLine 
     line.keptCount  = keep ? keptPrefix(o, part) : 0;
     line.keep       = keep && part == o.text && line.keptCount == o.text.size();
     line.fixedCount = commonPrefix(o, part);
+    // A scan's letter given another face is set anew: what is kept ends before the first and starts behind the last.
+    const auto anew = [&](int i) { return params.anew.value(line.start + i, false); };
+    for (int i = 0; i < line.fixedCount; ++i)
+        if (anew(i)) { line.fixedCount = i; break; }
     // A scan's letters stand as much further on, each, as the box sets its letters wider than the scan has them.
     const double wider = params.holdGaps ? params.scanWiderPt : 0.0;
     const int lastOf = qMax(0, int(o.text.size()) - 1);
@@ -578,6 +616,8 @@ void TextLayout::anchorLine(Line &line, const QString &text, const OriginalLine 
     // What follows the change as it was keeps its own spacing, as
     // in justified or tracked text, moved by how much the change is wider.
     line.tailCount = commonSuffix(o, part, line.fixedCount);
+    for (int k = 0; k < line.tailCount; ++k)
+        if (anew(line.length - 1 - k)) { line.tailCount = k; break; }
     if (line.tailCount > 0) {
         const qsizetype tailStart = o.text.size() - line.tailCount;
         for (qsizetype i = tailStart; i < o.text.size(); ++i)
@@ -586,7 +626,8 @@ void TextLayout::anchorLine(Line &line, const QString &text, const OriginalLine 
         const int at = line.start + line.fixedCount;
         double was = 0.0, now = 0.0;
         for (const Glyph &g : glyphsOf(o.text, line.fixedCount, int(tailStart)))
-            was += (line.pitch > 0.0 ? line.pitch : advance(at, g.codePoint)) + params.charSpacingPt;
+            was += (line.pitch > 0.0 ? line.pitch : params.own && anew(g.index) ? params.own(line.start + g.index, g.codePoint)
+                                                                                : advance(at, g.codePoint)) + params.charSpacingPt;
         for (const Glyph &g : glyphsOf(text, at, line.start + line.length - line.tailCount))
             now += (line.pitch > 0.0 ? line.pitch : advance(g.index, g.codePoint)) + params.charSpacingPt;
         line.tailShift = now - was;

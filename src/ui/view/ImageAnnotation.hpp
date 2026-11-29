@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QBasicTimer>
 #include <QFrame>
 #include <QPixmap>
 
@@ -18,7 +19,7 @@ public:
     void setEditActive(bool on);
     void setOriginalPixmap(const QPixmap &px);
 
-    void setPageRect(const QRect &r) { m_pageRect = r; }
+    void setDragArea(const QRect &allPages) { m_dragArea = allPages; }
 
 Q_SIGNALS:
     void deleteRequested();
@@ -38,9 +39,11 @@ protected:
     void resizeEvent(QResizeEvent *e) override;
     void contextMenuEvent(QContextMenuEvent *e) override;
     void keyPressEvent(QKeyEvent *e) override;
+    void timerEvent(QTimerEvent *e) override;
 
 private:
     void updateScaledPixmap();
+    void followPointer();
     static constexpr int RESIZE_SZ = 12;
     static constexpr int MIN_W = 40;
     static constexpr int MIN_H = 30;
@@ -55,9 +58,12 @@ private:
     bool   m_hovered     { false };
     bool   m_dragging    { false };
     bool   m_resizing    { false };
+    bool   m_dragShift   { false };
     QPoint m_dragOff;
+    QPoint m_dragPointer;
     QPoint m_posBeforeDrag;
     QPoint m_resizeOrigin;
     QSize  m_sizeAtResize;
-    QRect  m_pageRect;
+    QRect  m_dragArea;
+    QBasicTimer m_edgeScroll;
 };

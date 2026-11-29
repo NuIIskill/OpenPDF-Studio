@@ -93,6 +93,7 @@ Q_SIGNALS:
     void lookChanged();
 
 protected:
+    bool event(QEvent *e) override;
     void paintEvent(QPaintEvent *e) override;
     void mousePressEvent(QMouseEvent *e) override;
     void mouseMoveEvent(QMouseEvent *e) override;
@@ -158,6 +159,7 @@ private:
     MetricsSource            m_source;
     TextLayout::Metrics      m_metrics;
     TextLayout::Advance      m_advance;
+    TextLayout::OnScan       m_onScan;
     QList<int>               m_styles;
     QString                  m_documentKey;
     QString                  m_metricsText;

@@ -7,7 +7,9 @@
 #include "fpdf_edit.h"
 #include "fpdf_transformpage.h"
 
+#include <QString>
 #include <QTransform>
+#include <QtMath>
 
 #include <QPair>
 
@@ -73,6 +75,32 @@ QRectF boundsOf(FPDF_PAGEOBJECT obj)
     return QRectF(QPointF(left, bottom), QPointF(right, top)).normalized();
 }
 
+constexpr char kPart[] = "OPDFPart";
+
+// The part of a picture that shows what it holds, where the rest of it is a clear margin, in the space its bounds are given in.
+std::optional<QRectF> partOf(FPDF_PAGEOBJECT obj)
+{
+    unsigned int w = 0, h = 0;
+    for (int i = 0, n = FPDFPageObj_CountMarks(obj); i < n; ++i) {
+        FPDF_PAGEOBJECTMARK mark = FPDFPageObj_GetMark(obj, static_cast<unsigned long>(i));
+        char16_t name[16] = {};
+        unsigned long length = 0;
+        if (!mark || !FPDFPageObjMark_GetName(mark, reinterpret_cast<FPDF_WCHAR *>(name), sizeof(name), &length)
+                || QString::fromUtf16(name) != QLatin1String(kPart))
+            continue;
+        int x = 0, y = 0, pw = 0, ph = 0;
+        if (!FPDFPageObjMark_GetParamIntValue(mark, "X", &x) || !FPDFPageObjMark_GetParamIntValue(mark, "Y", &y)
+                || !FPDFPageObjMark_GetParamIntValue(mark, "W", &pw) || !FPDFPageObjMark_GetParamIntValue(mark, "H", &ph)
+                || !FPDFImageObj_GetImagePixelSize(obj, &w, &h) || w == 0 || h == 0 || pw <= 0 || ph <= 0
+                || x < 0 || y < 0 || x + pw > int(w) || y + ph > int(h))
+            return std::nullopt;
+        // A picture's rows count from its top, its unit square from its foot.
+        const QRectF unit(double(x) / w, 1.0 - double(y + ph) / h, double(pw) / w, double(ph) / h);
+        return matrixOf(obj).mapRect(unit);
+    }
+    return std::nullopt;
+}
+
 QRectF clipped(const QRectF &box, const std::optional<QRectF> &clip)
 {
     return clip ? box.intersected(*clip) : box;
@@ -105,9 +133,10 @@ void walk(FPDF_PAGE page, FPDF_PAGEOBJECT form, const QTransform &toPage,
                 walk(page, obj, matrixOf(obj) * toPage, clip, key, space, out);
         } else {
             const QRectF full    = toPage.mapRect(boundsOf(obj));
-            const QRectF visible = clipped(full, clip);
+            const std::optional<QRectF> part = partOf(obj);
+            const QRectF visible = clipped(part ? toPage.mapRect(*part) : full, clip);
             if (visible.width() >= kMinSide && visible.height() >= kMinSide)
-                out.append({ key, toView(space, visible), obj, toView(space, full) });
+                out.append({ key, toView(space, visible), obj, toView(space, full), part.has_value() });
         }
         key.removeLast();
     }
@@ -236,6 +265,16 @@ QList<Found> find(FPDF_PAGE page)
     return out;
 }
 
+void markPart(FPDF_DOCUMENT doc, FPDF_PAGEOBJECT image, const QRect &part)
+{
+    FPDF_PAGEOBJECTMARK mark = FPDFPageObj_AddMark(image, kPart);
+    if (!mark) return;
+    FPDFPageObjMark_SetIntParam(doc, image, mark, "X", part.x());
+    FPDFPageObjMark_SetIntParam(doc, image, mark, "Y", part.y());
+    FPDFPageObjMark_SetIntParam(doc, image, mark, "W", part.width());
+    FPDFPageObjMark_SetIntParam(doc, image, mark, "H", part.height());
+}
+
 QImage extract(FPDF_DOCUMENT doc, FPDF_PAGE page, const Found &found)
 {
     FPDF_PAGEOBJECT obj = found.object;
@@ -272,6 +311,11 @@ QImage extract(FPDF_DOCUMENT doc, FPDF_PAGE page, const Found &found)
     const QRectF part((found.visible.left() - full.left()) * sx,
                       (found.visible.top()  - full.top())  * sy,
                       found.visible.width() * sx, found.visible.height() * sy);
+    // What lies in a clear margin ends at whole pixels: none of the margin comes along.
+    if (found.margined) {
+        const QPoint from(qCeil(part.left() - 0.01), qCeil(part.top() - 0.01)), to(qFloor(part.right() + 0.01), qFloor(part.bottom() + 0.01));
+        return image.copy(QRect(from, to - QPoint(1, 1)).intersected(image.rect()));
+    }
     return image.copy(part.toAlignedRect().intersected(image.rect()));
 }
 

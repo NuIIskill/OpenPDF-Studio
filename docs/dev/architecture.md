@@ -134,6 +134,8 @@ name another font on the page shares.
 The page's own images are changed in place by `PdfiumImages`, found by their
 position among the untouched page's objects; one inside a form takes the
 form apart on that page only, as PDFium cannot rewrite a form's content.
+Dragged onto another page, such an image is removed from its page and placed
+on the other one as a new image.
 
 ## Rendering
 
@@ -318,6 +320,11 @@ as pixels, thickened, blurred and faded as the scan printed its own words,
 or cut to black and white on such a scan: a few of the scan's words, drawn in
 the matched face where the scan has them, are held against their pixels to
 find that look (`ScanPaper::printedLike`), in the colour the text is given.
+Every piece is laid on the page inside a clear margin (`PdfiumScanInk::insert`):
+PDFium draws a picture into the whole view pixels it touches, so a letter of a
+few pixels would show bolder than the scan's beside it. The part that shows is
+marked on the picture and is what `PdfiumImages` gives as its place. A form's
+rule through a cleared word stays the scan's own, clear in the piece.
 The text itself is written word by word without showing, as an
 OCR layer holds it, where the page has such a layer; a scan without one stays
 without and is read by OCR again when the file is opened. The pixels read and
@@ -342,7 +349,9 @@ the letters an edit leaves alone are taken as runs that follow each other as
 the scan has them (`Typeset::scanRuns`), each staying where it is or going
 where the layout puts it as the scan's pixels, also inside a word the edit
 changes and where a paragraph breaks anew (`ScanFlow` keeps the scan's steps
-between such letters, and a letter typed for one of the scan's takes that letter's room). A run is cut from its word in the white between two
+between such letters, and a letter typed for one of the scan's takes that letter's room).
+A letter of the scan given another face, bold or italic, is set anew in it as wide as that face
+has it, and the rest of its line follows (`TextLayout::onScan`). A run is cut from its word in the white between two
 letters; the cuts of one word are settled together on its runs of ink
 (`ScanPaper::inkRuns`, in `PdfiumScanInk`), so what lies between two cuts is
 as many letters as the text has there and no letter is cut or lost; where two
@@ -460,6 +469,9 @@ longer covers, so the text stays one piece.
 
 The file on disk is only read until the user saves. Every change goes into the
 journal: undo stack, change log, and snapshots in the session folder.
+Undo and redo taken with Shift held mark what the step changed on the page until
+Shift is released: `StepMark` (`ui/view/`) compares the page's picture before and
+after the step.
 
 `DocumentView::saveToFile()` works in this order:
 

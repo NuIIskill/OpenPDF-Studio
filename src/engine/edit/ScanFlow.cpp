@@ -17,8 +17,9 @@ using TextLayout::Params;
 
 // A word fits behind another where this share of a space still parts them.
 constexpr double kFits = 0.7;
-// A justified line closes each of its gaps by up to this share of a space.
+// A justified line closes each of its gaps by at most this share of a space, and by no more than the scan's own lines do.
 constexpr double kCloses = 0.25;
+constexpr double kClosesLeast = 0.05;
 
 // A word of the text: one of the scan's own, whole, or typed.
 struct Word {
@@ -78,7 +79,7 @@ private:
     void rows(int p, double left, QList<Shown> &out) const;
     void settle(int from, int to, int end, double left, bool justified, QList<double> &starts) const;
     void lay(int first, int last, QList<Shown> &out) const;
-    void reflow(int firstLine, int lastLine, const QList<int> &places, int taken, bool justified,
+    void reflow(int firstLine, int lastLine, const QList<int> &places, int taken, bool justified, double closes,
                 QList<Shown> &out) const;
 
     const QString &m_text;
@@ -95,6 +96,8 @@ private:
     // The box was made narrower than the scan has its lines: it holds them all, also those still as the scan has them.
     bool m_narrow { false };
     QList<int> m_src, m_lineAt, m_charAt, m_offset;
+    // The scan's letter a letter set in another face stands for.
+    QList<int> m_was;
     QList<bool> m_soft;
     QList<Word> m_words;
     QList<TextLine> m_lines;
@@ -159,7 +162,8 @@ double Flow::within(const Word &w, int to) const
             const int j = m_lineAt.at(r), c = m_charAt.at(r);
             const QString &t = m_originals.at(j).text;
             const double room = xOf(j, c + 1) - xOf(j, c) + (c + 1 == t.size() && i + 1 < w.b ? m_params.charSpacingPt : 0.0);
-            x += qMax(typed * 0.5, room + typed - (m_advance(i, t.at(c).unicode()) + m_params.charSpacingPt));
+            const double had = m_was.at(i) >= 0 && m_params.own ? m_params.own(i, t.at(c).unicode()) : m_advance(i, t.at(c).unicode());
+            x += qMax(typed * 0.5, room + typed - (had + m_params.charSpacingPt));
             continue;
         }
         x += typed;
@@ -172,6 +176,7 @@ int Flow::replacedBy(const Word &w, int i) const
     // The scan's letter a typed one stands for: where as many were typed between two of the scan's
     // letters, or between one and the word's end, as the scan has letters there.
     if (m_text.at(i).isSurrogate()) return -1;
+    if (const int was = m_was.at(i); was >= 0) return m_charAt.at(was) >= 0 && usable(m_lineAt.at(was)) ? was : -1;
     const auto scanAt = [&](int k) {
         const int s = m_src.at(k);
         return s >= 0 && m_charAt.at(s) >= 0 && usable(m_lineAt.at(s)) ? s : -1;
@@ -274,6 +279,12 @@ void Flow::readWord(Word &w) const
 void Flow::readText()
 {
     m_src = TextLayout::sourcesOf(m_text, TextLayout::originalText(m_originals));
+    m_was = QList<int>(m_src.size(), -1);
+    for (int i = 0; i < m_src.size() && i < m_params.anew.size(); ++i)
+        if (m_params.anew.at(i) && m_src.at(i) >= 0) {
+            m_was[i] = m_src.at(i);
+            m_src[i] = -1;
+        }
     const int n = int(m_originals.size());
     for (int start = 0; start <= m_text.size();) {
         int end = int(m_text.indexOf(u'\n', start));
@@ -298,8 +309,11 @@ void Flow::readText()
         // The line of the scan most of it comes from; it is that line still where nothing of another is in it.
         QList<int> tally(n, 0);
         int sources = 0;
-        for (int i = start; i < end; ++i)
-            if (const int s = m_src.at(i); s >= 0 && m_charAt.at(s) >= 0) ++tally[m_lineAt.at(s)];
+        bool restyled = false;
+        for (int i = start; i < end; ++i) {
+            restyled = restyled || m_was.at(i) >= 0;
+            if (const int s = qMax(m_src.at(i), m_was.at(i)); s >= 0 && m_charAt.at(s) >= 0) ++tally[m_lineAt.at(s)];
+        }
         for (int j = 0; j < n; ++j) {
             if (!tally.at(j)) continue;
             ++sources;
@@ -307,12 +321,23 @@ void Flow::readText()
         }
         tl.intact = sources == 1 && usable(tl.own);
         // A line whose letters the box sets wider or closer than the scan has them, or larger or smaller, is not as the scan has it.
-        tl.pristine = tl.intact && QStringView(m_text).mid(start, end - start) == m_originals.at(tl.own).text
+        tl.pristine = tl.intact && !restyled && QStringView(m_text).mid(start, end - start) == m_originals.at(tl.own).text
                    && qFuzzyIsNull(m_params.scanWiderPt) && m_column < 0.0;
         if (end < m_text.size())
             if (const int s = m_src.at(end); s >= 0 && m_charAt.at(s) < 0) tl.softAfter = m_soft.value(m_lineAt.at(s));
         m_lines.append(tl);
         start = end + 1;
+    }
+    // Lines typed anew whole hold no letter of the scan: where as many lines of the scan lie unclaimed between
+    // those of the lines before and after them, they stand on those, flush or centred as they were.
+    for (int p = 0; p < m_lines.size();) {
+        if (m_lines.at(p).own >= 0) { ++p; continue; }
+        int q = p;
+        while (q + 1 < m_lines.size() && m_lines.at(q + 1).own < 0) ++q;
+        const int before = p > 0 ? m_lines.at(p - 1).own : -1, after = q + 1 < m_lines.size() ? m_lines.at(q + 1).own : n;
+        if (after - before - 1 == q - p + 1)
+            for (int k = p; k <= q; ++k) m_lines[k].own = before + 1 + (k - p);
+        p = q + 1;
     }
     // A box made narrower than the scan has the lines its text stands on holds them all: they break at its edge
     // as in any text box. A line the text has nothing of any more tells nothing.
@@ -483,7 +508,7 @@ void Flow::settle(int from, int to, int end, double left, bool justified, QList<
     for (int w = from; w < to; ++w) starts[w - from] += each * (w - from);
 }
 
-void Flow::reflow(int firstLine, int lastLine, const QList<int> &places, int taken, bool justified,
+void Flow::reflow(int firstLine, int lastLine, const QList<int> &places, int taken, bool justified, double closes,
                   QList<Shown> &out) const
 {
     // The words from a line on fill line after line up to the paragraph's right edge.
@@ -522,10 +547,11 @@ void Flow::reflow(int firstLine, int lastLine, const QList<int> &places, int tak
         x += head.width;
         int j = i + 1;
         for (; j < to; ++j) {
-            // A justified line may close each of its gaps a little to take a word; another keeps the gaps it has.
+            // A justified line may close each of its gaps a little to take a word, further for the paragraph's
+            // last, which would stand on a line alone; another keeps the gaps it has.
             const double gap = gapBefore(j, justified);
             const double over = x + gap + m_words.at(j).width - m_right;
-            if (over > m_space * (justified ? kCloses * (j - i) : 0.3)) break;
+            if (over > m_space * (justified ? (j + 1 == to ? kCloses : closes) * (j - i) : 0.3)) break;
             x += gap;
             starts.append(x);
             x += m_words.at(j).width;
@@ -562,13 +588,21 @@ void Flow::lay(int first, int last, QList<Shown> &out) const
     int full = 0;
     bool flush = true;
     QList<double> gaps;
+    double closes = kClosesLeast;
     for (const int j : std::as_const(places))
         if (m_soft.value(j)) {
             ++full;
             flush = flush && m_edge - m_originals.at(j).endX <= m_size * 0.1 + 0.5;
             const OriginalLine &o = m_originals.at(j);
+            double sum = 0.0;
+            int count = 0;
             for (int c = 1; c < o.text.size(); ++c)
-                if (!o.text.at(c).isSpace() && o.text.at(c - 1).isSpace()) gaps.append(o.charX.at(c) - o.charX.at(c - 1));
+                if (!o.text.at(c).isSpace() && o.text.at(c - 1).isSpace()) {
+                    gaps.append(o.charX.at(c) - o.charX.at(c - 1));
+                    sum += gaps.last();
+                    ++count;
+                }
+            if (count > 0 && m_space > 0.0) closes = qBound(closes, 1.0 - sum / count / m_space + kClosesLeast, kCloses);
         }
     std::sort(gaps.begin(), gaps.end());
     const bool justified = flush && (full >= 2 || (full == 1 && !gaps.isEmpty() && gaps.at(gaps.size() / 2) >= m_space * 1.25));
@@ -601,7 +635,7 @@ void Flow::lay(int first, int last, QList<Shown> &out) const
             if (!again && justified && p < last && !tl.pristine) again = std::abs(end - m_right) > 0.5;
         }
         if (again) {
-            reflow(p, last, places, int(out.size()) - begin, justified, out);
+            reflow(p, last, places, int(out.size()) - begin, justified, closes, out);
             return;
         }
         out.append({ line, tl.own });

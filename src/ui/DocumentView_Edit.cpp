@@ -2,6 +2,7 @@
 
 #include "ui/DocumentView.hpp"
 #include "ui/edit/EditNotice.hpp"
+#include "ui/edit/InlineEditor.hpp"
 
 #include "app/PdfPwStore.hpp"
 #include "engine/document/DocumentSource.hpp"
@@ -19,6 +20,7 @@
 #include "ui/forms/FormLayer.hpp"
 #include "ui/redact/RedactionLayer.hpp"
 #include "ui/edit/TextToolInput.hpp"
+#include "ui/view/StepMark.hpp"
 #include "ui/view/HoldKeys.hpp"
 #include "ui/view/HoverHighlight.hpp"
 #include "ui/view/FindController.hpp"
@@ -159,8 +161,8 @@ DocumentView::DocumentView(QWidget *parent)
         m_journal.recordChange({ DocumentHistory::Kind::ImageRemoved, page });
     });
     connect(m_imageLayer, &ImageAnnotationLayer::imageChanged, this,
-            [this](int page, const QString &what) {
-        m_journal.recordChange({ DocumentHistory::Kind::ImageChanged, page, 1, 0, what });
+            [this](int page, const QString &what, int fromPage) {
+        m_journal.recordChange({ DocumentHistory::Kind::ImageChanged, page, 1, fromPage + 1, what });
     });
     m_signaturePlacement = new SignaturePlacement(this, this, this);
     connect(m_signaturePlacement, &SignaturePlacement::placed,
@@ -213,6 +215,7 @@ DocumentView::DocumentView(QWidget *parent)
             [this] { m_journal.undoStackChanged(); });
 
     m_layoutEngine = new PageLayoutEngine(m_canvas, m_layout, m_gridCanvas, this);
+    m_stepMark = new StepMark(this, this, [this]() { return m_layoutEngine->busy(); });
     m_annotations  = new AnnotationLoader(m_linkLayer, m_noteLayer, this);
     m_spinner      = new LoadingSpinner(viewport());
     connect(m_layoutEngine, &PageLayoutEngine::busyChanged,
@@ -485,6 +488,49 @@ void DocumentView::redo()
 {
     closeEditorBeforeUndo();
     restoreHistoryState(m_journal.history()->currentIndex() + 1);
+}
+
+void DocumentView::showStep(bool forward)
+{
+    const DocumentHistory *history = m_journal.history();
+    // An open box is taken first and is the step taken back: its page is watched as it shows now.
+    int open = -1;
+#ifdef HAVE_PDF_RENDERING
+    if (m_editorFrame->isVisible()) open = m_edit.activeEditPage;
+#endif
+    const int steps = history->count();
+    if (open >= 0) m_stepMark->watch(open);
+    closeEditorBeforeUndo();
+
+    const int to = history->currentIndex() + (forward ? 1 : -1);
+    if (!history->canRestore(to)) {
+        m_stepMark->stop();
+        return;
+    }
+    const DocumentHistory::Entry &step = history->entries().at(forward ? to : to + 1);
+    // An image taken back from another page shows again on the page it came from.
+    const bool back = !forward && step.kind == DocumentHistory::Kind::ImageChanged && step.value > 0;
+    const int  page = back ? step.value - 1 : step.page;
+    if (page != open || history->count() == steps) m_stepMark->watch(page);
+    restoreHistoryState(to);
+}
+
+bool DocumentView::typingInBox() const
+{
+#ifdef HAVE_PDF_RENDERING
+    return m_editorFrame->isVisible() && m_editorFrame->editor()->hasFocus();
+#else
+    return false;
+#endif
+}
+
+void DocumentView::stepInBox(bool forward)
+{
+#ifdef HAVE_PDF_RENDERING
+    forward ? m_editorFrame->editor()->redo() : m_editorFrame->editor()->undo();
+#else
+    Q_UNUSED(forward)
+#endif
 }
 
 void DocumentView::closeEditorBeforeUndo()

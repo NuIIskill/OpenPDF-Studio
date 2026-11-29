@@ -188,6 +188,7 @@ private:
     QList<FPDF_PAGEOBJECT> m_sourceObjects;
     QList<int>        m_charStyles;
     QList<int>        m_unmarked;
+    QList<int>        m_ownStyles;
     QList<TextLayout::Mark> m_charMarks;
     QList<TextLayout::Mark> m_marks;
     QList<QList<int>> m_markStyles;

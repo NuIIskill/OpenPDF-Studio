@@ -78,6 +78,8 @@ private:
     void onPrint();
     void onUndo();
     void onRedo();
+    void stepHistory(bool forward, bool shown);
+    void stepShown(bool forward);
     void onZoomIn();
     void onZoomOut();
     void onModeSelected(const QString &mode);

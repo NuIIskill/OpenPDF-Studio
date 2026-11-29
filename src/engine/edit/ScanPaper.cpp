@@ -325,6 +325,18 @@ QImage withoutInk(const QImage &around, const QRect &area, int reach, const QPoi
                                         qBound(0, qRound(value[2]), 255));
         }
     }
+    // A rule through the area shows as the scan itself draws it: laid over it again it would come out
+    // lighter or darker than the rest of it wherever the page is shown smaller than it was scanned.
+    bool ruled = false;
+    for (int y = part.top(); y <= part.bottom() && !ruled; ++y)
+        for (int x = part.left(); x <= part.right() && !ruled; ++x) ruled = rule[index(x, y)];
+    if (!ruled) return out;
+    out = out.convertToFormat(QImage::Format_ARGB32);
+    for (int y = part.top(); y <= part.bottom(); ++y) {
+        QRgb *row = reinterpret_cast<QRgb *>(out.scanLine(y - area.top()));
+        for (int x = part.left(); x <= part.right(); ++x)
+            if (rule[index(x, y)]) row[x - area.left()] &= 0x00ffffffu;
+    }
     return out;
 }
 

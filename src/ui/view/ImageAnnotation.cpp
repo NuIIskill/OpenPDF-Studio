@@ -1,7 +1,10 @@
 #include "ui/view/ImageAnnotation.hpp"
 
+#include <QAbstractScrollArea>
 #include <QLabel>
 #include <QPushButton>
+#include <QScrollBar>
+#include <QTimerEvent>
 #include <QVBoxLayout>
 #include <QMouseEvent>
 #include <QEnterEvent>
@@ -11,7 +14,13 @@
 #include <QResizeEvent>
 #include <QContextMenuEvent>
 
-#include <climits>
+namespace {
+
+constexpr int kEdge       = 36;
+constexpr int kEdgeStepMs = 16;
+constexpr int kEdgeMost   = 20;
+
+}
 
 ImageAnnotation::ImageAnnotation(const QString &imagePath, QWidget *parent)
     : QFrame(parent)
@@ -151,16 +160,13 @@ void ImageAnnotation::mouseMoveEvent(QMouseEvent *e)
 {
     if (m_resizing) {
         const QPoint delta = e->globalPosition().toPoint() - m_resizeOrigin;
-        const int maxW = m_pageRect.isEmpty() ? INT_MAX : m_pageRect.right()  - pos().x();
-        const int maxH = m_pageRect.isEmpty() ? INT_MAX : m_pageRect.bottom() - pos().y();
-        int newW = qMin(qMax(MIN_W, m_sizeAtResize.width()  + delta.x()), maxW);
-        int newH = qMin(qMax(MIN_H, m_sizeAtResize.height() + delta.y()), maxH);
+        int newW = qMax(MIN_W, m_sizeAtResize.width()  + delta.x());
+        int newH = qMax(MIN_H, m_sizeAtResize.height() + delta.y());
         if ((e->modifiers() & Qt::ShiftModifier) && !m_sizeAtResize.isEmpty()) {
             const qreal w0 = m_sizeAtResize.width();
             const qreal h0 = m_sizeAtResize.height();
             qreal f = qMax((w0 + delta.x()) / w0, (h0 + delta.y()) / h0);
             f = qMax(f, qMax(MIN_W / w0, MIN_H / h0));
-            f = qMin(f, qMin(maxW / w0, maxH / h0));
             newW = qRound(w0 * f);
             newH = qRound(h0 * f);
         }
@@ -170,23 +176,57 @@ void ImageAnnotation::mouseMoveEvent(QMouseEvent *e)
         return;
     }
     if (m_dragging) {
-        QPoint newPos = mapToParent(e->pos()) - m_dragOff;
-        if (e->modifiers() & Qt::ShiftModifier) {
-            const QPoint d = newPos - m_posBeforeDrag;
-            if (qAbs(d.x()) >= qAbs(d.y())) newPos.setY(m_posBeforeDrag.y());
-            else                             newPos.setX(m_posBeforeDrag.x());
-        }
-        if (!m_pageRect.isEmpty()) {
-            newPos.setX(qBound(m_pageRect.left(), newPos.x(), m_pageRect.right()  - width()));
-            newPos.setY(qBound(m_pageRect.top(),  newPos.y(), m_pageRect.bottom() - height()));
-        }
-        move(newPos);
+        m_dragPointer = e->globalPosition().toPoint();
+        m_dragShift   = e->modifiers() & Qt::ShiftModifier;
+        followPointer();
+        if (!m_edgeScroll.isActive()) m_edgeScroll.start(kEdgeStepMs, this);
         e->accept();
         return;
     }
     if (m_editActive)
         setCursor(isInResizeHandle(e->pos()) ? Qt::SizeFDiagCursor : Qt::SizeAllCursor);
     QFrame::mouseMoveEvent(e);
+}
+
+void ImageAnnotation::followPointer()
+{
+    QPoint newPos = parentWidget()->mapFromGlobal(m_dragPointer) - m_dragOff;
+    if (m_dragShift) {
+        const QPoint d = newPos - m_posBeforeDrag;
+        if (qAbs(d.x()) >= qAbs(d.y())) newPos.setY(m_posBeforeDrag.y());
+        else                             newPos.setX(m_posBeforeDrag.x());
+    }
+    if (!m_dragArea.isEmpty()) {
+        // Its middle stays over the pages.
+        const QPoint half(width() / 2, height() / 2);
+        newPos.setX(qBound(m_dragArea.left(), newPos.x() + half.x(), m_dragArea.right())  - half.x());
+        newPos.setY(qBound(m_dragArea.top(),  newPos.y() + half.y(), m_dragArea.bottom()) - half.y());
+    }
+    move(newPos);
+}
+
+void ImageAnnotation::timerEvent(QTimerEvent *e)
+{
+    if (e->timerId() != m_edgeScroll.timerId()) { QFrame::timerEvent(e); return; }
+
+    QAbstractScrollArea *area = nullptr;
+    for (QWidget *w = parentWidget(); w && !area; w = w->parentWidget())
+        area = qobject_cast<QAbstractScrollArea *>(w);
+    if (!m_dragging || !area) { m_edgeScroll.stop(); return; }
+
+    // Held at an edge of the view, the page runs on under the image.
+    const QPoint at   = area->viewport()->mapFromGlobal(m_dragPointer);
+    const QSize  view = area->viewport()->size();
+    const auto step = [](int pos, int length) {
+        const int into = pos < kEdge ? pos - kEdge : pos > length - kEdge ? pos - (length - kEdge) : 0;
+        return qBound(-kEdgeMost, into * kEdgeMost / kEdge, kEdgeMost);
+    };
+    QScrollBar *across = area->horizontalScrollBar();
+    QScrollBar *down   = area->verticalScrollBar();
+    const QPoint before(across->value(), down->value());
+    if (!m_dragShift || pos().y() == m_posBeforeDrag.y()) across->setValue(before.x() + step(at.x(), view.width()));
+    if (!m_dragShift || pos().x() == m_posBeforeDrag.x()) down->setValue(before.y() + step(at.y(), view.height()));
+    if (QPoint(across->value(), down->value()) != before) followPointer();
 }
 
 void ImageAnnotation::contextMenuEvent(QContextMenuEvent *e)
@@ -211,6 +251,7 @@ void ImageAnnotation::mouseReleaseEvent(QMouseEvent *e)
 {
     if (e->button() == Qt::LeftButton && (m_resizing || m_dragging)) {
         m_resizing = m_dragging = false;
+        m_edgeScroll.stop();
         m_imgLabel->hide();
         releaseMouse();
         setCursor(Qt::SizeAllCursor);

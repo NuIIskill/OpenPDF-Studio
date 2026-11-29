@@ -42,6 +42,8 @@ target_sources(OpenPDFStudio PRIVATE
     ScrollBarReach.hpp
     SmoothScroll.cpp
     SmoothScroll.hpp
+    StepMark.cpp
+    StepMark.hpp
     SignaturePlacement.hpp
     TextSelectionController.cpp
     TextSelectionController.hpp

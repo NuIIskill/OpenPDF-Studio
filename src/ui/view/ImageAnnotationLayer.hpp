@@ -78,7 +78,7 @@ Q_SIGNALS:
 
     void imageAdded(int page);
     void imageRemoved(int page);
-    void imageChanged(int page, const QString &what);
+    void imageChanged(int page, const QString &what, int fromPage = -1);
 
 private:
     void connectAnnotation(ImageAnnotation *ann);
@@ -102,6 +102,9 @@ private:
     };
 
     QRect  canvasRect(int page, const QRectF &pdfRect) const;
+    QRect  pagesRect() const;
+    int    pageNearest(const QPoint &canvasPos) const;
+    void   dropped(ImageAnnotation *ann, const QRect &at);
     void   scanPage(int page);
     int    detectedAt(const QPoint &canvasPos);
     QImage detectedImage(int index) const;

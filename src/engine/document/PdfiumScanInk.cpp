@@ -51,7 +51,7 @@ double resolutionAt(FPDF_PAGE page, const QRectF &area)
     double finest = 0.0;
     for (const PdfiumImages::Found &image : PdfiumImages::find(page)) {
         unsigned int w = 0, h = 0;
-        if (image.bounds.isEmpty() || !image.bounds.intersects(area)
+        if (image.bounds.isEmpty() || !image.visible.intersects(area)
                 || !FPDFImageObj_GetImagePixelSize(image.object, &w, &h))
             continue;
         finest = qMax(finest, std::sqrt(double(w) * double(h) / (image.bounds.width() * image.bounds.height())));
@@ -233,7 +233,7 @@ QList<QRectF> pictures(FPDF_PAGE page)
     const auto share = [all](const QRectF &b) { return all > 0.0 ? b.width() * b.height() / all : 1.0; };
     if (std::none_of(images.cbegin(), images.cend(), [&](const PdfiumImages::Found &image) { return share(image.bounds) >= 0.5; })) return out;
     for (const PdfiumImages::Found &image : images)
-        if (image.bounds.width() >= 3.0 && image.bounds.height() >= 3.0 && share(image.bounds) < 0.02) out.append(image.bounds);
+        if (image.visible.width() >= 3.0 && image.visible.height() >= 3.0 && share(image.visible) < 0.02) out.append(image.visible);
     return out;
 }
 
@@ -761,9 +761,36 @@ Edited edited(FPDF_PAGE page, int pageIndex, const EditSession::Edit &edit, Pdfi
 
 void insert(FPDF_DOCUMENT doc, FPDF_PAGE page, const QList<Piece> &pieces, const PdfiumPageSpace &space)
 {
+    // A picture is drawn into the whole pixels of the view it touches, up to one wider and higher than it is: a
+    // letter of a few pixels comes out a good deal bolder than the scan's beside it. Laid in a clear margin
+    // that makes it this many points across and high, it comes out as large as it is.
+    constexpr double kLeastPt = 48.0;
     for (const Piece &piece : pieces) {
-        const bool clear = piece.pixels.hasAlphaChannel();
-        const QImage src = piece.pixels.convertToFormat(clear ? QImage::Format_ARGB32 : QImage::Format_RGB32);
+        if (piece.pixels.isNull() || piece.at.isEmpty()) continue;
+        bool clear = piece.pixels.hasAlphaChannel();
+        QImage src = piece.pixels.convertToFormat(clear ? QImage::Format_ARGB32 : QImage::Format_RGB32);
+        QRectF at = piece.at;
+        const double sx = src.width() / at.width(), sy = src.height() / at.height();
+        const int padX = qMax(0, qCeil((kLeastPt * sx - src.width()) / 2.0)), padY = qMax(0, qCeil((kLeastPt * sy - src.height()) / 2.0));
+        const QRect ink(padX, padY, src.width(), src.height());
+        if (padX > 0 || padY > 0) {
+            // The margin takes the colours at the picture's edge, so none of another colour is drawn into them.
+            const QImage inner = src.convertToFormat(QImage::Format_ARGB32);
+            QImage wide(inner.width() + 2 * padX, inner.height() + 2 * padY, QImage::Format_ARGB32);
+            for (int y = 0; y < wide.height(); ++y) {
+                const QRgb *from = reinterpret_cast<const QRgb *>(inner.constScanLine(qBound(0, y - padY, inner.height() - 1)));
+                QRgb *row = reinterpret_cast<QRgb *>(wide.scanLine(y));
+                for (int x = 0; x < wide.width(); ++x) {
+                    const QRgb c = from[qBound(0, x - padX, inner.width() - 1)];
+                    row[x] = ink.contains(x, y) ? c : qRgba(qRed(c), qGreen(c), qBlue(c), 0);
+                }
+            }
+            src = wide;
+            clear = true;
+            at.adjust(-padX / sx, -padY / sy, padX / sx, padY / sy);
+        }
+        // A hair inside its pixels: drawn at the scan's own resolution it takes those pixels and no row or column more.
+        at.adjust(0.02 / sx, 0.02 / sy, -0.02 / sx, -0.02 / sy);
         FPDF_BITMAP bitmap = FPDFBitmap_Create(src.width(), src.height(), clear ? 1 : 0);
         if (!bitmap) continue;
         auto *to = static_cast<uchar *>(FPDFBitmap_GetBuffer(bitmap));
@@ -772,9 +799,10 @@ void insert(FPDF_DOCUMENT doc, FPDF_PAGE page, const QList<Piece> &pieces, const
             memcpy(to + size_t(y) * size_t(stride), src.constScanLine(y), size_t(src.bytesPerLine()));
         if (FPDF_PAGEOBJECT object = FPDFPageObj_NewImageObj(doc)) {
             FPDFImageObj_SetBitmap(&page, 1, object, bitmap);
-            const QPointF across = space.rightward() * piece.at.width(), up = space.upward() * piece.at.height();
-            const QPointF origin = space.toPdf(piece.at.bottomLeft());
+            const QPointF across = space.rightward() * at.width(), up = space.upward() * at.height();
+            const QPointF origin = space.toPdf(at.bottomLeft());
             FPDFImageObj_SetMatrix(object, across.x(), across.y(), up.x(), up.y(), origin.x(), origin.y());
+            if (padX > 0 || padY > 0) PdfiumImages::markPart(doc, object, ink);
             FPDFPage_InsertObject(page, object);
         }
         FPDFBitmap_Destroy(bitmap);

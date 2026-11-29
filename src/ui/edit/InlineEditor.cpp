@@ -69,6 +69,20 @@ InlineEditor::InlineEditor(QWidget *parent)
     });
 }
 
+bool InlineEditor::event(QEvent *e)
+{
+    // Undo and redo with Shift belong to the window, not to the text field's own redo.
+    if (e->type() == QEvent::ShortcutOverride) {
+        const QKeyCombination pressed = static_cast<QKeyEvent *>(e)->keyCombination();
+        if (pressed == QKeyCombination(Qt::CTRL | Qt::SHIFT, Qt::Key_Z)
+                || pressed == QKeyCombination(Qt::CTRL | Qt::SHIFT, Qt::Key_Y)) {
+            e->ignore();
+            return false;
+        }
+    }
+    return QTextEdit::event(e);
+}
+
 bool InlineEditor::focusInFormatting()
 {
     // The format bar and the text panel act on the open edit; moving there
@@ -248,6 +262,7 @@ void InlineEditor::refreshMetrics()
     m_styles  = m_metrics.stylesOf(text, sources, marks);
     m_sizePt  = m_metrics.sizeFor(m_styles);
     m_advance = m_metrics.advanceFor(m_styles);
+    m_onScan  = m_metrics.holdGaps ? m_metrics.onScan(text, sources, marks, m_styles) : TextLayout::OnScan();
     Q_EMIT lookChanged();
 }
 
@@ -270,6 +285,10 @@ void InlineEditor::relayout()
     params.holdGaps           = m_metrics.holdGaps;
     params.scanWiderPt        = m_metrics.holdGaps ? m_box.characterSpacingPt - m_metrics.scanSpacingPt : 0.0;
     params.scanScale          = m_metrics.scanScale;
+    if (m_metrics.holdGaps) {
+        params.anew = m_onScan.anew;
+        params.own  = m_metrics.advanceFor(m_onScan.own);
+    }
     const TextLayout::Result result = TextLayout::layout(
         m_metricsText, params, m_box, QRectF(m_metrics.boxTopLeft, m_boundsPt), size,
         m_wraps, m_hasAnchor, m_anchorPt, m_metrics.originals, m_advance);

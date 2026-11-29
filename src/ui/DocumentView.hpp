@@ -32,6 +32,7 @@ class DrawingLayer;
 class PageOverlay;
 class PageLayoutEngine;
 class HoldKeys;
+class StepMark;
 class TextToolInput;
 class HoverHighlight;
 class FindController;
@@ -152,6 +153,9 @@ public:
 
     void        undo();
     void        redo();
+    void        showStep(bool forward);
+    bool        typingInBox() const;
+    void        stepInBox(bool forward);
     QRectF editBounds() const;
     QRectF editFrameRect() const;
     double editFontSizePt() const;
@@ -308,6 +312,7 @@ private:
 
     HoverHighlight *m_hover { nullptr };
     HoldKeys       *m_holdKeys { nullptr };
+    StepMark       *m_stepMark { nullptr };
     TextToolInput  *m_textInput { nullptr };
 
     QList<PageOverlay *> m_overlays;

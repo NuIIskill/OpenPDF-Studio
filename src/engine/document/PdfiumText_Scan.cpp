@@ -79,9 +79,7 @@ QList<Typeset::ScanWord> Typeset::scanRuns(int n) const
         const int j = int(std::upper_bound(offsets.cbegin(), offsets.cend(), source) - offsets.cbegin()) - 1;
         const TextLayout::OriginalLine &o = originals.at(j);
         const int c = source - offsets.at(j);
-        if (o.charX.size() != o.text.size() || c >= o.text.size() || o.text.at(c).isSpace()
-                || faceOf(m_charMarks.value(line.start + i)) != faceOf(m_edit.scanMarks.value(source)))
-            continue;
+        if (o.charX.size() != o.text.size() || c >= o.text.size() || o.text.at(c).isSpace()) continue;
         const QPointF by = shift + QPointF(line.x + TextLayout::xAt(line, m_text, line.start + i, spacing, advance), line.y)
                          - QPointF(o.charX.at(c) - first.x(), o.baseline - first.y());
         const QColor tint = tintAt(line.start + i, source);
@@ -263,7 +261,7 @@ QList<Typeset::Glyphs> Typeset::shapes() const
 {
     QList<Glyphs> out;
     if (m_styles.isEmpty()) return out;
-    const int style = TextLayout::dominantStyle(m_charStyles, int(m_styles.size()));
+    const int style = TextLayout::dominantStyle(m_unmarked, int(m_styles.size()));
     for (const QString &kind : kKinds) {
         Glyphs glyphs;
         for (const QChar c : kind) {
@@ -445,7 +443,7 @@ QList<Typeset::ScanMove> Typeset::movedOnScan() const
                 const QPointF target = bounds.topLeft() + m_layout.firstBaseline + m.by;
                 move.word = QLineF(target, target + QPointF(1.0, 0.0));
                 QPainterPath glyph;
-                FPDF_FONT font = fontOf(TextLayout::dominantStyle(m_charStyles, int(m_styles.size())), typed.unicode());
+                FPDF_FONT font = fontOf(TextLayout::dominantStyle(m_unmarked, int(m_styles.size())), typed.unicode());
                 if (font && PdfiumFonts::glyphOutline(font, typed.unicode(), m_size, &glyph)) {
                     move.figure = int(typed.unicode());
                     move.onto = glyph.boundingRect().translated(target);
@@ -571,7 +569,7 @@ QList<Typeset::Outline> Typeset::sample() const
     if (std::any_of(words.cbegin(), words.cend(), [](const Word &w) { return w.changed; }))
         words.removeIf([](const Word &w) { return !w.changed; });
     std::stable_sort(words.begin(), words.end(), [](const Word &a, const Word &b) { return a.to - a.from > b.to - b.from; });
-    const int style = TextLayout::dominantStyle(m_charStyles, int(m_styles.size()));
+    const int style = TextLayout::dominantStyle(m_unmarked, int(m_styles.size()));
     const QPointF origin;
     for (const Word &word : words.mid(0, kWords)) {
         const TextLayout::OriginalLine &o = originals.at(word.line);

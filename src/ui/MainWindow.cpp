@@ -517,8 +517,8 @@ void MainWindow::setupShortcuts()
         { "print",        "Ctrl+P",       [this]() { onPrint(); } },
         { "open",         "Ctrl+O",       [this]() { onOpenFile(); } },
         { "openhere",     "Ctrl+Shift+O", [this]() { onOpenFile(OpenMode::Append); } },
-        { "undo",         "Ctrl+Z",       [this]() { onUndo(); } },
-        { "redo",         "Ctrl+Y",       [this]() { onRedo(); } },
+        { "undo",         "Ctrl+Z",       [this]() { stepHistory(false, false); } },
+        { "redo",         "Ctrl+Y",       [this]() { stepHistory(true, false); } },
         { "find",         "Ctrl+F",       [this]() {
             if (DocumentView *dv = currentDocView()) dv->openFind();
         } },
@@ -535,6 +535,10 @@ void MainWindow::setupShortcuts()
                            { sc, QKeySequence::fromString(QLatin1String(def.defaultSeq),
                                                           QKeySequence::PortableText) });
     }
+    connect(new QShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Z), this), &QShortcut::activated,
+            this, [this]() { stepShown(false); });
+    connect(new QShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Y), this), &QShortcut::activated,
+            this, [this]() { stepShown(true); });
     loadShortcuts();
 }
 
@@ -948,14 +952,30 @@ void MainWindow::onPrint()
 
 void MainWindow::onUndo()
 {
-    if (DocumentView *dv = currentDocView())
-        dv->undo();
+    stepHistory(false, QGuiApplication::keyboardModifiers() & Qt::ShiftModifier);
 }
 
 void MainWindow::onRedo()
 {
-    if (DocumentView *dv = currentDocView())
-        dv->redo();
+    stepHistory(true, QGuiApplication::keyboardModifiers() & Qt::ShiftModifier);
+}
+
+void MainWindow::stepHistory(bool forward, bool shown)
+{
+    DocumentView *dv = currentDocView();
+    if (!dv) return;
+    if (shown)        dv->showStep(forward);
+    else if (forward) dv->redo();
+    else              dv->undo();
+}
+
+void MainWindow::stepShown(bool forward)
+{
+    DocumentView *dv = currentDocView();
+    if (!dv) return;
+    // In an open text box the keys step through what was typed there, as they do without Shift.
+    if (dv->typingInBox()) dv->stepInBox(forward);
+    else                   dv->showStep(forward);
 }
 
 void MainWindow::onStartPresentation()

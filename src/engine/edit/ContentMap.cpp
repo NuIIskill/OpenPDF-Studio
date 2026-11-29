@@ -436,7 +436,7 @@ QList<QList<int>> chainLines(const QList<Line> &lines)
 }
 
 void addParagraphs(const QList<Line> &lines, const QList<int> &chain, double lineStep,
-                   QList<ContentItem> &out)
+                   const QList<std::pair<double, double>> &readSteps, QList<ContentItem> &out)
 {
     // The chain is set flush left (with indents) unless its neighbouring lines
     // agree more often in their centres or right ends than in their starts.
@@ -510,7 +510,13 @@ void addParagraphs(const QList<Line> &lines, const QList<int> &chain, double lin
         const bool nextRow = (p.entryRow && l.entryRow)
                           || (p.read && !running && beside && p.item.type == ContentItem::Type::TableCell
                               && l.item.type == ContentItem::Type::TableCell);
-        bool ends = l.marker || heading || shortOfMargin || nextRow
+        // A line OCR read alone above a wide step, as before a greeting, has no step of its own to hold it
+        // against: the closest that lines of its size stand anywhere on the page tells.
+        double closest = 0.0;
+        for (const auto &[size, apartBy] : readSteps)
+            if (std::abs(size - fs) <= fs * 0.1 && (closest <= 0.0 || apartBy < closest)) closest = apartBy;
+        const bool apart = p.read && count == 1 && (usual <= 0.0 || usual > step) && closest > 0.0 && step > closest * 1.5;
+        bool ends = l.marker || heading || shortOfMargin || nextRow || apart
                  || room >= fs * 0.25 + l.firstWord - 0.5
                  || (usual > 0.0 && step > usual * 1.15 + slack);
         if (!ends && leftAligned) {
@@ -556,9 +562,17 @@ QList<ContentItem> joinParagraphs(QList<Line> lines)
             const double step = lines[chain[k]].baseline - lines[chain[k - 1]].baseline;
             if (lineStep <= 0.0 || step < lineStep) lineStep = step;
         }
+    // The size and the step of each two lines OCR read one below the other.
+    QList<std::pair<double, double>> readSteps;
+    for (const QList<int> &chain : chains)
+        for (int k = 1; k < chain.size(); ++k) {
+            const Line &p = lines[chain[k - 1]], &l = lines[chain[k]];
+            if (p.read && l.read && l.baseline - p.baseline >= sizeOf(p, l) * 0.9)
+                readSteps.append({ sizeOf(p, l), l.baseline - p.baseline });
+        }
     QList<ContentItem> out;
     for (const QList<int> &chain : chains)
-        addParagraphs(lines, chain, lineStep, out);
+        addParagraphs(lines, chain, lineStep, readSteps, out);
     std::sort(out.begin(), out.end(), [](const ContentItem &a, const ContentItem &b) {
         if (std::abs(a.bounds.top() - b.bounds.top()) > 0.5)
             return a.bounds.top() < b.bounds.top();

@@ -449,6 +449,21 @@ Typeset::Typeset(FPDF_DOCUMENT doc, FPDF_PAGE page, FPDF_TEXTPAGE textPage,
     params.holdGaps           = edit.scanned;
     params.scanScale          = m_scanScale;
     params.scanWiderPt        = edit.scanned ? box.characterSpacingPt - edit.scanSpacingPt * m_scanScale : 0.0;
+    if (edit.scanned) {
+        QList<TextLayout::Appearance> looks;
+        for (const Style &s : std::as_const(m_styles)) {
+            const PdfiumFonts::Face face = PdfiumFonts::faceOf(s.font);
+            looks.append({ {}, s.size, face.bold || s.mode == FPDF_TEXTRENDERMODE_FILL_STROKE,
+                           face.italic || std::abs(s.c) > 0.05, {} });
+        }
+        const TextLayout::OnScan on = TextLayout::onScan(m_text, TextLayout::originalText(edit.originalLines), m_charMarks,
+                                                         edit.scanMarks, m_unmarked, m_charStyles, m_marks, m_markStyles, looks);
+        m_ownStyles = on.own;
+        params.anew = on.anew;
+        params.own  = [this](int position, char32_t codePoint) {
+            return advance(m_ownStyles.value(position, styleAt(position)), codePoint);
+        };
+    }
     m_layout = TextLayout::layout(m_text, params, box, edit.pdfBounds, m_size, true,
                                   edit.hasTextOrigin, edit.textOriginOffset,
                                   edit.originalLines, advanceFunction());
@@ -925,6 +940,7 @@ TextLayout::Metrics Typeset::metrics() const
     out.styleSources   = m_styleSources;
     out.marks          = m_marks;
     out.markStyles     = m_markStyles;
+    out.scanMarks      = m_edit.scanMarks;
     // The usual characters come along, so typing them needs no new metrics.
     const QString characters = TextLayout::measuredCharacters(m_text, m_edit.box.listStyle)
                              + typicalCharacters();

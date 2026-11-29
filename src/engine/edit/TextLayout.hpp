@@ -82,6 +82,12 @@ struct Appearance {
     bool operator==(const Appearance &) const = default;
 };
 
+// Which letters of a scan's text have another face than the scan gave them, and the style each has as the scan shows it.
+struct OnScan {
+    QList<bool> anew;
+    QList<int>  own;
+};
+
 struct Metrics {
     QList<double>             sizes;
     QList<QHash<uint, double>> advances;
@@ -99,12 +105,15 @@ struct Metrics {
     QList<Appearance>         appearances;
     QList<Mark>               marks;
     QList<QList<int>>         markStyles;
+    QList<Mark>               scanMarks;
 
     bool isValid() const { return !advances.isEmpty() && sizes.size() == advances.size(); }
     bool covers(const QString &text, const QList<Source> &chars = {},
                 const QList<Mark> &marked = {}) const;
     QList<int> stylesOf(const QString &text, const QList<Source> &chars = {},
                         const QList<Mark> &marked = {}) const;
+    OnScan onScan(const QString &text, const QList<Source> &chars, const QList<Mark> &marked,
+                  const QList<int> &styles) const;
     double sizeFor(const QList<int> &styles) const;
     Advance advanceFor(const QList<int> &styles) const;
 };
@@ -121,11 +130,19 @@ struct Params {
     bool   anchor             { false };
     bool   keep               { false };
     bool   holdGaps           { false };
+    // A scan's letters given another face, and a letter's width in the face the scan has it in.
+    QList<bool> anew;
+    Advance     own;
     TextBoxProperties::ListStyle      list  { TextBoxProperties::ListStyle::None };
     TextBoxProperties::HorizontalAlign align { TextBoxProperties::HorizontalAlign::Left };
 };
 
 bool anchors(const TextBoxProperties &box);
+
+OnScan onScan(const QString &text, const QString &original, const QList<Mark> &marks,
+              const QList<Mark> &scanMarks, const QList<int> &plain, const QList<int> &styles,
+              const QList<Mark> &distinct, const QList<QList<int>> &markStyles,
+              const QList<Appearance> &looks);
 
 struct Line {
     int     start     { 0 };

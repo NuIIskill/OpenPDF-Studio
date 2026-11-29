@@ -4,6 +4,7 @@
 
 #include "engine/document/PdfiumImages.hpp"
 #include "engine/document/PdfiumLock.hpp"
+#include "engine/document/PdfiumPageSpace.hpp"
 #include "engine/document/PdfiumScanText.hpp"
 
 #include "fpdf_edit.h"
@@ -109,21 +110,31 @@ QList<QRectF> PdfiumBackend::scanPatches(int page) const
     const auto wide = [&size](const QRectF &b, double share) { return b.width() * b.height() >= size.width() * size.height() * share; };
     const bool scan = std::any_of(images.cbegin(), images.cend(), [&](const PdfiumImages::Found &image) { return wide(image.bounds, 0.5); });
     // What the page draws over a picture later shows instead of it: a picture under letters set on it is none.
-    const auto covered = [pg](FPDF_PAGEOBJECT picture) {
-        float left = 0, bottom = 0, right = 0, top = 0;
-        if (!FPDFPageObj_GetBounds(picture, &left, &bottom, &right, &top)) return true;
+    // A picture laid with a clear margin lies where the part of it lies that shows.
+    const PdfiumPageSpace space(pg);
+    QHash<FPDF_PAGEOBJECT, QRectF> shown;
+    for (const PdfiumImages::Found &image : images) shown.insert(image.object, image.visible);
+    const auto covered = [&](const PdfiumImages::Found &picture) {
         bool later = false;
         for (int i = 0, n = FPDFPage_CountObjects(pg); i < n; ++i) {
             FPDF_PAGEOBJECT other = FPDFPage_GetObject(pg, i);
-            if (other == picture) { later = true; continue; }
+            if (other == picture.object) { later = true; continue; }
+            if (!later) continue;
             float l = 0, b = 0, r = 0, t = 0;
-            if (later && FPDFPageObj_GetBounds(other, &l, &b, &r, &t) && l < right && r > left && b < top && t > bottom) return true;
+            const auto known = shown.constFind(other);
+            const QRectF over = known != shown.cend() ? *known
+                              : FPDFPageObj_GetBounds(other, &l, &b, &r, &t) ? space.toView(l, b, r, t) : QRectF();
+            // Two pictures side by side share an edge and cover nothing of each other.
+            constexpr double kEdge = 0.05;
+            if (over.left() < picture.visible.right() - kEdge && over.right() > picture.visible.left() + kEdge
+                    && over.top() < picture.visible.bottom() - kEdge && over.bottom() > picture.visible.top() + kEdge)
+                return true;
         }
         return !later;
     };
     for (const PdfiumImages::Found &image : images) {
-        const QRectF &b = image.bounds;
-        if (!scan || b.width() < 3.0 || b.height() < 3.0 || wide(b, 0.02) || covered(image.object)) continue;
+        const QRectF &b = image.visible;
+        if (!scan || b.width() < 3.0 || b.height() < 3.0 || wide(b, 0.02) || covered(image)) continue;
         const QImage pixels = PdfiumImages::extract(m_doc, pg, image).convertToFormat(QImage::Format_ARGB32);
         qsizetype tones[256] = {}, solid = 0, clear = 0;
         for (int y = 0; y < pixels.height(); ++y) {
@@ -134,8 +145,8 @@ QList<QRectF> PdfiumBackend::scanPatches(int page) const
                 ++solid;
             }
         }
-        // Ink laid on the scan alone is see-through around its strokes.
-        if (solid == 0 || clear * 20 > solid) continue;
+        // Ink laid on the scan alone is see-through around its strokes; cleared paper only where a rule runs through it.
+        if (solid == 0 || clear > solid) continue;
         pictures.append(b);
         int dark = 0, middle = 0, light = 255;
         for (qsizetype seen = 0; dark < 255 && (seen += tones[dark]) * 50 < solid;) ++dark;

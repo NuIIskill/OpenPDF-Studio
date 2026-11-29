@@ -35,6 +35,16 @@ namespace {
 // QKeySequence names the key through this; Qt's own catalogue is not loaded.
 [[maybe_unused]] const char *const DelKeyName = QT_TRANSLATE_NOOP("QShortcut", "Del");
 
+// A moved image kept on the page, along each axis on which it lay within its page before.
+QRect onPage(QRect rect, const QRect &page, const QRect &was, const QRect &wasPage)
+{
+    if (was.left() >= wasPage.left() && was.right() <= wasPage.right() && rect.width() <= page.width())
+        rect.moveLeft(qBound(page.left(), rect.left(), page.right() + 1 - rect.width()));
+    if (was.top() >= wasPage.top() && was.bottom() <= wasPage.bottom() && rect.height() <= page.height())
+        rect.moveTop(qBound(page.top(), rect.top(), page.bottom() + 1 - rect.height()));
+    return rect;
+}
+
 }
 
 ImageAnnotationLayer::ImageAnnotationLayer(PageCanvas *canvas, QObject *parent)
@@ -126,7 +136,7 @@ void ImageAnnotationLayer::addEntry(int page, const QRectF &pdfBounds,
     auto *ann = new ImageAnnotation(QString(), m_canvas->canvasWidget());
     ann->setOriginalPixmap(QPixmap::fromImage(img));
     ann->setEditActive(m_toolActive);
-    ann->setPageRect(lbl->geometry());
+    ann->setDragArea(pagesRect());
     ann->setGeometry(geo);
     ann->show();
 
@@ -206,36 +216,8 @@ void ImageAnnotationLayer::connectAnnotation(ImageAnnotation *ann)
         ann->deleteLater();
     });
 
-    connect(ann, &ImageAnnotation::geometryChanged, this, [this, ann](const QRect &newGeo) {
-        for (Entry &placed : m_placed) {
-            if (placed.widget != ann) continue;
-#ifdef HAVE_PDF_RENDERING
-            const qreal sc = m_canvas->screenScale();
-            if (placed.page < m_canvas->pageLabelCount()) {
-                const QLabel *lbl2 = m_canvas->pageLabel(placed.page);
-                if (!lbl2) break;
-                const QPoint  local = newGeo.topLeft() - lbl2->pos();
-                const QRectF  oldBounds = placed.pdfBounds;
-                // A click is no change, and a move keeps the size the pixels only round.
-                const QRect   oldGeo = canvasRect(placed.page, oldBounds);
-                if (newGeo == oldGeo) break;
-                const bool resized = newGeo.size() != oldGeo.size();
-                placed.pdfBounds = resized
-                    ? QRectF(local.x() / sc, local.y() / sc, newGeo.width() / sc, newGeo.height() / sc)
-                    : QRectF(QPointF(local.x() / sc, local.y() / sc), oldBounds.size());
-                const QRectF  to = placed.pdfBounds;
-                if (!placed.key.isEmpty()) {
-                    changeOriginal(placed, [to](EditSession::ImageChange &c) { c.to = to; });
-                } else if (m_session) {
-                    m_session->removeImageEdit(placed.page, oldBounds);
-                    m_session->addImageEdit(placed.page, placed.pdfBounds, placed.image);
-                }
-                Q_EMIT pageNeedsRerender(placed.page);
-                Q_EMIT imageChanged(placed.page, resized ? tr("Image resized") : tr("Image moved"));
-            }
-#endif
-            break;
-        }
+    connect(ann, &ImageAnnotation::geometryChanged, this, [this, ann](const QRect &at) {
+        dropped(ann, at);
     });
 
     connect(ann, &ImageAnnotation::copyRequested, this, [this, ann]() {
@@ -254,6 +236,55 @@ void ImageAnnotationLayer::connectAnnotation(ImageAnnotation *ann)
             [this, ann](const QPoint &globalPos) {
         showContextMenu(ann, globalPos);
     });
+}
+
+void ImageAnnotationLayer::dropped(ImageAnnotation *ann, const QRect &at)
+{
+#ifdef HAVE_PDF_RENDERING
+    Entry *placed = entryFor(ann);
+    const QLabel *home = placed ? m_canvas->pageLabel(placed->page) : nullptr;
+    if (!home) return;
+    const int    from      = placed->page;
+    const QRectF oldBounds = placed->pdfBounds;
+    const QRect  oldGeo    = canvasRect(from, oldBounds);
+    const bool   resized   = at.size() != oldGeo.size();
+
+    // A resized image stays with its page, a moved one lands on the page its middle is over.
+    const int     page  = resized ? from : pageNearest(at.center());
+    const QLabel *label = page >= 0 ? m_canvas->pageLabel(page) : nullptr;
+    if (!label) return;
+    const QRect newGeo = resized ? at : onPage(at, label->geometry(), oldGeo, home->geometry());
+    if (newGeo != at) ann->setGeometry(newGeo);
+    // A click is no change, and a move keeps the size the pixels only round.
+    if (page == from && newGeo == oldGeo) return;
+
+    const qreal  sc      = m_canvas->screenScale();
+    const QPoint local   = newGeo.topLeft() - label->pos();
+    const QRectF to = resized
+        ? QRectF(local.x() / sc, local.y() / sc, newGeo.width() / sc, newGeo.height() / sc)
+        : QRectF(QPointF(local.x() / sc, local.y() / sc), oldBounds.size());
+    placed->pdfBounds = to;
+    if (page != from) {
+        // On another page an image of the document is a new one there, and gone here.
+        if (!placed->key.isEmpty())
+            changeOriginal(*placed, [](EditSession::ImageChange &c) { c.removed = true; });
+        else if (m_session)
+            m_session->removeImageEdit(from, oldBounds);
+        placed->key.clear();
+        placed->page = page;
+        if (m_session) m_session->addImageEdit(page, to, placed->image);
+        Q_EMIT pageNeedsRerender(from);
+    } else if (!placed->key.isEmpty()) {
+        changeOriginal(*placed, [to](EditSession::ImageChange &c) { c.to = to; });
+    } else if (m_session) {
+        m_session->removeImageEdit(from, oldBounds);
+        m_session->addImageEdit(page, to, placed->image);
+    }
+    Q_EMIT pageNeedsRerender(page);
+    Q_EMIT imageChanged(page, resized ? tr("Image resized") : tr("Image moved"), page != from ? from : -1);
+#else
+    Q_UNUSED(ann) Q_UNUSED(at)
+#endif
 }
 
 void ImageAnnotationLayer::showContextMenu(ImageAnnotation *ann, const QPoint &globalPos)
@@ -363,14 +394,15 @@ void ImageAnnotationLayer::rotateImage(ImageAnnotation *ann, int degrees)
                             ? m_canvas->pageLabel(e->page) : nullptr;
     if (!lbl) return;
 
-    // The box turns about its centre and stays on the page.
+    // The box turns about its centre and keeps its size; one that lay on the page stays on it where it fits.
     const QSizeF page = QSizeF(lbl->size()) / m_canvas->screenScale();
-    QSizeF size = e->pdfBounds.size().transposed();
-    size.scale(size.boundedTo(page), Qt::KeepAspectRatio);
-    QRectF bounds(QPointF(), size);
+    const bool   kept = QRectF(QPointF(), page).adjusted(-0.5, -0.5, 0.5, 0.5).contains(e->pdfBounds);
+    QRectF bounds(QPointF(), e->pdfBounds.size().transposed());
     bounds.moveCenter(e->pdfBounds.center());
-    bounds.moveLeft(qBound(0.0, bounds.left(), page.width()  - bounds.width()));
-    bounds.moveTop (qBound(0.0, bounds.top(),  page.height() - bounds.height()));
+    if (kept && bounds.width() <= page.width())
+        bounds.moveLeft(qBound(0.0, bounds.left(), page.width()  - bounds.width()));
+    if (kept && bounds.height() <= page.height())
+        bounds.moveTop (qBound(0.0, bounds.top(),  page.height() - bounds.height()));
 
     changeEntry(*e, bounds, e->image.transformed(QTransform().rotate(degrees)),
                 [degrees](EditSession::ImageChange &c) {
@@ -497,6 +529,7 @@ void ImageAnnotationLayer::relayout()
     if (m_placed.isEmpty()) return;
 #ifdef HAVE_PDF_RENDERING
     const qreal scale = m_canvas->screenScale();
+    const QRect pages = pagesRect();
     for (const Entry &e : m_placed) {
         if (!e.widget || e.page >= m_canvas->pageLabelCount()) continue;
         const QLabel *lbl = m_canvas->pageLabel(e.page);
@@ -506,7 +539,7 @@ void ImageAnnotationLayer::relayout()
         const int w = qRound(e.pdfBounds.width()  * scale);
         const int h = qRound(e.pdfBounds.height() * scale);
         e.widget->setGeometry(x, y, w, h);
-        static_cast<ImageAnnotation *>(e.widget)->setPageRect(lbl->geometry());
+        static_cast<ImageAnnotation *>(e.widget)->setDragArea(pages);
     }
 #endif
 }
@@ -535,6 +568,29 @@ QRect ImageAnnotationLayer::canvasRect(int page, const QRectF &pdfRect) const
                  lbl->pos().y() + qRound(pdfRect.top()  * scale),
                  qRound(pdfRect.width()  * scale),
                  qRound(pdfRect.height() * scale));
+}
+
+QRect ImageAnnotationLayer::pagesRect() const
+{
+    QRect all;
+    for (int i = 0; i < m_canvas->pageLabelCount(); ++i)
+        if (const QLabel *label = m_canvas->pageLabel(i); label && !label->isHidden()) all |= label->geometry();
+    return all;
+}
+
+int ImageAnnotationLayer::pageNearest(const QPoint &canvasPos) const
+{
+    int best = -1;
+    int bestAway = 0;
+    for (int i = 0; i < m_canvas->pageLabelCount(); ++i) {
+        const QLabel *label = m_canvas->pageLabel(i);
+        if (!label || label->isHidden()) continue;
+        const QRect r = label->geometry();
+        const int away = qMax(0, qMax(r.left() - canvasPos.x(), canvasPos.x() - r.right()))
+                       + qMax(0, qMax(r.top()  - canvasPos.y(), canvasPos.y() - r.bottom()));
+        if (best < 0 || away < bestAway) { best = i; bestAway = away; }
+    }
+    return best;
 }
 
 void ImageAnnotationLayer::scanPage(int page)
