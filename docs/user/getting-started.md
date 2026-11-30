@@ -3,7 +3,7 @@
 [README](../../README.md) · [User documentation](../../README.md#user-documentation)
 
 OpenPDF Studio is a native desktop PDF viewer and editor for Linux and Windows.
-Version 0.3.8 is an alpha. Saving replaces the original file, so keep a backup
+Version 0.3.9 is an alpha. Saving replaces the original file, so keep a backup
 of important PDFs and check the result in a second viewer.
 
 ## Open a document
@@ -53,6 +53,7 @@ highlighter, and the page organizer for page operations. See [Editing](editing.m
 `Ctrl+S` saves the current document; `Ctrl+Shift+S` saves it under another name.
 Edits and page changes use working copies until you save. Undo (`Ctrl+Z`),
 redo (`Ctrl+Y`) and **History** let you review changes and restore earlier states.
+With Shift held, undo and redo frame what the step changed on the page.
 After a crash, the next start offers recoverable documents and their history.
 
 ![Change history showing the opened test PDF, added and edited notes, and controls for Undo, Redo and returning to a previous state](../images/screenshots/change-history.png)

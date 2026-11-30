@@ -123,7 +123,7 @@ Confirm optional runtime plugins, language data and license texts are present.
 ![About settings showing the application name and version 0.3.7](../images/screenshots/about-version.png)
 
 *Open Settings → About in the installed artifact and compare its version with
-`version.txt`. This reference shows version 0.3.2.*
+`version.txt`. This reference shows version 0.3.7.*
 
 Include the [license overview](../../LICENSE), the full `LICENSES/` directory
 and the notices for shipped dependencies. The official distribution combines

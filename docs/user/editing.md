@@ -5,6 +5,9 @@
 Enable **Edit Mode** before changing existing page content. The file you opened
 stays untouched until you save. Use `Ctrl+S` to save, `Ctrl+Shift+S` to choose
 another name, and undo, redo or **History** to review your changes.
+`Ctrl+Shift+Z` and `Ctrl+Shift+Y`, or Shift with a click on the undo and redo
+buttons, take the step and frame what it changed on the page until Shift is
+released. In an open text box they step through what was typed there.
 
 Every opened document starts without Edit Mode. To open documents ready for
 editing, clear **Open new documents in reading mode** under Settings →
@@ -51,6 +54,12 @@ languages of the 12 that Settings → **Add-on Packages** offers are used; a
 language added there counts at the next click. Without any, a notice leads to
 that page.
 
+Words you leave alone stay the scan's own pixels, and what you type takes the
+scan's font, size, style and ink. A box that is moved or given another font
+size, colour or spacing keeps that ink, and a box made narrower breaks its
+lines at its edge. Bold, italic, another font or a box turned by hand set the
+text anew in the matched font.
+
 ## Images, drawings, notes and links
 
 | Tool | Actions |
@@ -62,7 +71,10 @@ that page.
 | Bookmark | Navigate the outline; add the current page, rename, remove and reorder bookmarks; drag the panel's edge to make it wider or narrower |
 
 Existing images are changed in place, preserving their ordering relative to
-text. Bookmark changes require qpdf.
+text. An image can be dragged onto another page and keeps its size there; held
+near the edge of the view, the view scrolls on under it. A handle pulled past
+the page's edge lets the image reach over it, cut at that edge in the saved
+file. Bookmark changes require qpdf.
 
 ## Forms
 

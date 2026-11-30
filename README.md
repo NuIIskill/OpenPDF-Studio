@@ -5,7 +5,7 @@ existing text, fill in forms, organize pages, annotate, redact, sign and export
 documents in one desktop application. Word, OpenDocument and image files open
 as PDF working copies, converted locally.
 
-Current version: **0.3.8, alpha**. Saving replaces the original file, so keep a
+Current version: **0.3.9, alpha**. Saving replaces the original file, so keep a
 backup of important PDFs and check the result in a second viewer.
 
 ![OpenPDF Studio displaying the NLBK test PDF, with editing tools on the left and document actions on the right](docs/images/screenshots/overview.png)
@@ -18,17 +18,19 @@ Sample document: [NLBK Niedersachsen test PDF](https://www.nlbk.niedersachsen.de
 - Read several documents in tabs, search text, also on scanned pages, browse
   bookmarks and present pages; an empty tab lists the recently opened files.
 - Edit text in place, also turned text, with font, size, style and colour for a
-  whole box or only the selected characters; add text and images, draw and highlight.
+  whole box or only the selected characters; add text and images, drag images
+  from page to page, draw and highlight.
 - Leave notes on the page or linked to text, in colours of your own, and manage
   them in the notes panel; linked notes move along with their text.
 - Edit scanned pages like text through OCR in up to 12 languages; words you
-  leave alone stay as scanned, and what you type takes the scan's font, size,
-  style and ink.
+  leave alone stay as scanned, what you type takes the scan's font, size,
+  style and ink, and a box you move, resize or recolour keeps the scan's ink.
 - Fill in forms with format checks and calculations; the Form fields tool adds
   fields by dragging them onto the page and edits existing ones.
 - Redact text, images and drawings for good, checked before the file is written.
 - Reorder, rotate, insert, delete and merge pages, or append another file's pages,
-  with undo, history and crash recovery.
+  with undo, history and crash recovery; undo or redo with Shift held frames
+  what the step changed.
 - Place handwritten or digital signatures, see each signature's status on the page,
   and manage passwords and permissions; restricted PDFs follow their permissions.
 - Export to PDF, PDF/A-2b, Word, OpenDocument, PNG, JPEG, TIFF, WebP, plain
@@ -58,15 +60,15 @@ or the [download page](https://openpdf-studio.nullskill.de/download.html).
 On Linux, install the RPM or DEB with your package manager, or run the AppImage:
 
 ```bash
-sudo dnf install ./openpdf-studio-0.3.8-1.x86_64.rpm
-sudo apt install ./openpdf-studio_0.3.8_amd64.deb
+sudo dnf install ./openpdf-studio-0.3.9-1.x86_64.rpm
+sudo apt install ./openpdf-studio_0.3.9_amd64.deb
 # Alternatively:
-chmod +x OpenPDF_Studio-0.3.8-x86_64.AppImage
-./OpenPDF_Studio-0.3.8-x86_64.AppImage
+chmod +x OpenPDF_Studio-0.3.9-x86_64.AppImage
+./OpenPDF_Studio-0.3.9-x86_64.AppImage
 ```
 
-On Windows, run `OpenPDF-Studio-0.3.8-Setup.exe`, or extract
-`OpenPDF-Studio-0.3.8-win64-portable.zip` and start `OpenPDFStudio.exe`.
+On Windows, run `OpenPDF-Studio-0.3.9-Setup.exe`, or extract
+`OpenPDF-Studio-0.3.9-win64-portable.zip` and start `OpenPDFStudio.exe`.
 The setup offers ffmpeg as an optional component. See
 [Installation](docs/user/installation.md) for details.
 
