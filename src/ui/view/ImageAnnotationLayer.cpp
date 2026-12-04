@@ -3,12 +3,10 @@
 #include "ui/view/ImageAnnotation.hpp"
 #include "ui/widgets/ContextMenu.hpp"
 
-#ifdef HAVE_PDF_RENDERING
-#  include "engine/document/PdfBackend.hpp"
-#  include "engine/edit/EditCodec.hpp"
-#  include "engine/edit/EditSession.hpp"
-#  include "engine/render/PdfRenderer.hpp"
-#endif
+#include "engine/document/PdfBackend.hpp"
+#include "engine/edit/EditCodec.hpp"
+#include "engine/edit/EditSession.hpp"
+#include "engine/render/PdfRenderer.hpp"
 #include "engine/import/ImageImport.hpp"
 
 #include <QAction>
@@ -52,14 +50,12 @@ ImageAnnotationLayer::ImageAnnotationLayer(PageCanvas *canvas, QObject *parent)
     , m_canvas(canvas)
 {}
 
-#ifdef HAVE_PDF_RENDERING
 void ImageAnnotationLayer::setSource(PdfRenderer *renderer, EditSession *session)
 {
     m_renderer = renderer;
     m_session  = session;
     clearDetectedHighlights();
 }
-#endif
 
 void ImageAnnotationLayer::setToolActive(bool active)
 {
@@ -99,22 +95,18 @@ void ImageAnnotationLayer::place(const QImage &img, const QPoint &canvasPos)
 
     qreal ptW = img.width()  / scale;
     qreal ptH = img.height() / scale;
-#ifdef HAVE_PDF_RENDERING
     if (m_renderer && m_canvas->pageCount() > 0) {
         const QSizeF pagePts = m_renderer->pageDisplaySize(pageIdx, 100);
         const qreal  maxW    = pagePts.width() - ptX;
         if (ptW > maxW) { ptH *= maxW / ptW; ptW = maxW; }
     }
-#endif
     const QRectF pdfBounds(ptX, ptY, ptW, ptH);
 
     addEntry(pageIdx, pdfBounds, img);
 
-#ifdef HAVE_PDF_RENDERING
     if (m_session) m_session->addImageEdit(pageIdx, pdfBounds, img);
     Q_EMIT pageNeedsRerender(pageIdx);
     Q_EMIT imageAdded(pageIdx);
-#endif
 }
 
 void ImageAnnotationLayer::addEntry(int page, const QRectF &pdfBounds,
@@ -156,16 +148,12 @@ void ImageAnnotationLayer::restoreImages(const QList<Placed> &images)
         return true;
     });
 
-#ifdef HAVE_PDF_RENDERING
     if (m_session) m_session->clearImageEdits();
-#endif
 
     for (const Placed &p : images) {
         addEntry(p.page, p.pdfBounds, p.image);
         if (!touched.contains(p.page)) touched.append(p.page);
-#ifdef HAVE_PDF_RENDERING
         if (m_session) m_session->addImageEdit(p.page, p.pdfBounds, p.image);
-#endif
     }
 
     for (int page : std::as_const(touched))
@@ -190,11 +178,9 @@ void ImageAnnotationLayer::placeInRect(const QImage &img, const QRect &canvasRec
 
     addEntry(pageIdx, pdfBounds, img, canvasRect);
 
-#ifdef HAVE_PDF_RENDERING
     if (m_session) m_session->addImageEdit(pageIdx, pdfBounds, img);
     Q_EMIT pageNeedsRerender(pageIdx);
     Q_EMIT imageAdded(pageIdx);
-#endif
 }
 
 void ImageAnnotationLayer::connectAnnotation(ImageAnnotation *ann)
@@ -202,14 +188,12 @@ void ImageAnnotationLayer::connectAnnotation(ImageAnnotation *ann)
     connect(ann, &ImageAnnotation::deleteRequested, this, [this, ann]() {
         for (int i = 0; i < m_placed.size(); ++i) {
             if (m_placed[i].widget != ann) continue;
-#ifdef HAVE_PDF_RENDERING
             if (!m_placed[i].key.isEmpty())
                 changeOriginal(m_placed[i], [](EditSession::ImageChange &c) { c.removed = true; });
             else if (m_session)
                 m_session->removeImageEdit(m_placed[i].page, m_placed[i].pdfBounds);
             Q_EMIT pageNeedsRerender(m_placed[i].page);
             Q_EMIT imageRemoved(m_placed[i].page);
-#endif
             m_placed.removeAt(i);
             break;
         }
@@ -240,7 +224,6 @@ void ImageAnnotationLayer::connectAnnotation(ImageAnnotation *ann)
 
 void ImageAnnotationLayer::dropped(ImageAnnotation *ann, const QRect &at)
 {
-#ifdef HAVE_PDF_RENDERING
     Entry *placed = entryFor(ann);
     const QLabel *home = placed ? m_canvas->pageLabel(placed->page) : nullptr;
     if (!home) return;
@@ -282,9 +265,6 @@ void ImageAnnotationLayer::dropped(ImageAnnotation *ann, const QRect &at)
     }
     Q_EMIT pageNeedsRerender(page);
     Q_EMIT imageChanged(page, resized ? tr("Image resized") : tr("Image moved"), page != from ? from : -1);
-#else
-    Q_UNUSED(ann) Q_UNUSED(at)
-#endif
 }
 
 void ImageAnnotationLayer::showContextMenu(ImageAnnotation *ann, const QPoint &globalPos)
@@ -347,7 +327,6 @@ void ImageAnnotationLayer::showContextMenu(ImageAnnotation *ann, const QPoint &g
 void ImageAnnotationLayer::changeOriginal(const Entry &e,
                                           const std::function<void(EditSession::ImageChange &)> &edit)
 {
-#ifdef HAVE_PDF_RENDERING
     if (!m_session) return;
     QList<EditSession::ImageChange> changes = m_session->imageChanges();
     auto it = std::find_if(changes.begin(), changes.end(), [&e](const EditSession::ImageChange &c) {
@@ -359,9 +338,6 @@ void ImageAnnotationLayer::changeOriginal(const Entry &e,
     }
     edit(*it);
     m_session->replaceImageChanges(std::move(changes));
-#else
-    Q_UNUSED(e) Q_UNUSED(edit)
-#endif
 }
 
 ImageAnnotationLayer::Entry *ImageAnnotationLayer::entryFor(const ImageAnnotation *ann)
@@ -441,16 +417,12 @@ void ImageAnnotationLayer::replaceImage(ImageAnnotation *ann)
 void ImageAnnotationLayer::changeEntry(Entry &e, const QRectF &pdfBounds, const QImage &img,
                                        const std::function<void(EditSession::ImageChange &)> &original)
 {
-#ifdef HAVE_PDF_RENDERING
     if (!e.key.isEmpty()) {
         changeOriginal(e, [&](EditSession::ImageChange &c) { original(c); c.to = pdfBounds; });
     } else if (m_session) {
         m_session->removeImageEdit(e.page, e.pdfBounds);
         m_session->addImageEdit(e.page, pdfBounds, img);
     }
-#else
-    Q_UNUSED(original)
-#endif
     e.pdfBounds = pdfBounds;
     e.image     = img;
 
@@ -468,13 +440,9 @@ void ImageAnnotationLayer::changeEntry(Entry &e, const QRectF &pdfBounds, const 
 
 bool ImageAnnotationLayer::handlePress(const QPoint &canvasPos)
 {
-#ifdef HAVE_PDF_RENDERING
     auto [pageIdx, lbl] = m_canvas->pageAtCanvasPos(canvasPos);
     if (pageIdx < 0 || !lbl) return false;
     m_dragPageRect = lbl->geometry();
-#else
-    m_dragPageRect = {};
-#endif
     m_dragStart = QPoint(
         qBound(m_dragPageRect.left(), canvasPos.x(), m_dragPageRect.right()),
         qBound(m_dragPageRect.top(),  canvasPos.y(), m_dragPageRect.bottom()));
@@ -527,7 +495,6 @@ void ImageAnnotationLayer::relayout()
         m_hoverFrame->setGeometry(canvasRect(m_detected[m_hovered].page,
                                              m_detected[m_hovered].pdfRect));
     if (m_placed.isEmpty()) return;
-#ifdef HAVE_PDF_RENDERING
     const qreal scale = m_canvas->screenScale();
     const QRect pages = pagesRect();
     for (const Entry &e : m_placed) {
@@ -541,7 +508,6 @@ void ImageAnnotationLayer::relayout()
         e.widget->setGeometry(x, y, w, h);
         static_cast<ImageAnnotation *>(e.widget)->setDragArea(pages);
     }
-#endif
 }
 
 void ImageAnnotationLayer::clear()
@@ -595,7 +561,6 @@ int ImageAnnotationLayer::pageNearest(const QPoint &canvasPos) const
 
 void ImageAnnotationLayer::scanPage(int page)
 {
-#ifdef HAVE_PDF_RENDERING
     if (page < 0 || m_scanned.contains(page) || !m_renderer || !m_renderer->backend()) return;
     m_scanned.insert(page);
 
@@ -613,9 +578,6 @@ void ImageAnnotationLayer::scanPage(int page)
         });
         if (!changed && !lifted) m_detected.append({ page, image.bounds, image.key });
     }
-#else
-    Q_UNUSED(page)
-#endif
 }
 
 void ImageAnnotationLayer::scanVisiblePage(int firstVisiblePage)
@@ -640,7 +602,6 @@ int ImageAnnotationLayer::detectedAt(const QPoint &canvasPos)
 
 QImage ImageAnnotationLayer::detectedImage(int index) const
 {
-#ifdef HAVE_PDF_RENDERING
     if (index < 0 || index >= m_detected.size() || !m_renderer) return {};
     const Detected &d = m_detected[index];
     if (m_renderer->backend()) {
@@ -651,10 +612,6 @@ QImage ImageAnnotationLayer::detectedImage(int index) const
     const QImage page  = m_renderer->renderPage(d.page, scale);
     const QRectF px(d.pdfRect.topLeft() * scale, d.pdfRect.size() * scale);
     return page.isNull() ? QImage() : page.copy(px.toAlignedRect());
-#else
-    Q_UNUSED(index)
-    return {};
-#endif
 }
 
 bool ImageAnnotationLayer::hoverAt(const QPoint &canvasPos)
@@ -700,15 +657,12 @@ bool ImageAnnotationLayer::takeDetectedRegionAt(const QPoint &canvasPos)
 
 QByteArray ImageAnnotationLayer::changeState() const
 {
-#ifdef HAVE_PDF_RENDERING
     if (m_session) return EditCodec::encode(m_session->imageChanges());
-#endif
     return {};
 }
 
 void ImageAnnotationLayer::restoreChanges(const QByteArray &data)
 {
-#ifdef HAVE_PDF_RENDERING
     if (!m_session) return;
     QList<EditSession::ImageChange> changes;
     if (!data.isEmpty() && !EditCodec::decode(data, &changes)) return;
@@ -735,7 +689,4 @@ void ImageAnnotationLayer::restoreChanges(const QByteArray &data)
     }
     clearDetectedHighlights();
     for (int page : std::as_const(touched)) Q_EMIT pageNeedsRerender(page);
-#else
-    Q_UNUSED(data)
-#endif
 }

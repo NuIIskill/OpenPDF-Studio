@@ -1,9 +1,8 @@
 #include "engine/document/PdfiumScanText.hpp"
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
 #include "engine/document/PdfiumFonts.hpp"
-#include "fpdf_edit.h"
+#include "engine/edit/Statistics.hpp"
+#include <fpdf_edit.h>
 
 #include <QFont>
 #include <QFontDatabase>
@@ -27,11 +26,7 @@ const QStringList &faces()
     return families;
 }
 
-double median(QList<double> values)
-{
-    std::sort(values.begin(), values.end());
-    return values.at(values.size() / 2);
-}
+using Statistics::median;
 
 }
 
@@ -194,5 +189,3 @@ QList<PdfBackend::TextMatch> PdfiumScanText::find(int page, const QString &text)
     if (search) FPDFText_FindClose(search);
     return matches;
 }
-
-#endif

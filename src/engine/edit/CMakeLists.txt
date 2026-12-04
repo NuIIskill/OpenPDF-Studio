@@ -10,7 +10,9 @@ target_sources(OpenPDFStudio PRIVATE
     InkMetrics.cpp
     InkMetrics.hpp
     ScanFit.cpp
+    ScanFit_Styled.cpp
     ScanFit.hpp
+    ScanFitParts.hpp
     ScanFlow.cpp
     ScanFlow.hpp
     ScanFont.cpp
@@ -29,10 +31,12 @@ target_sources(OpenPDFStudio PRIVATE
     SourcedText.cpp
     SourcedText.hpp
     StandardFont.hpp
+    Statistics.hpp
     TextBlock.hpp
     TextBoxProperties.hpp
     TextGutters.cpp
     TextGutters.hpp
     TextLayout.cpp
+    TextLayout_Marks.cpp
     TextLayout.hpp
 )

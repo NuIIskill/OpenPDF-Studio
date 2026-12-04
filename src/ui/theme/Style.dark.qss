@@ -25,10 +25,6 @@ QSplitter::handle:vertical   { height: 1px; }
     border-bottom: 1px solid #484848;
 }
 
-#TabBarInner {
-    background: transparent;
-}
-
 #AppLogo {
     background-color: #2563EB;
     border-radius: 8px;
@@ -42,33 +38,6 @@ QSplitter::handle:vertical   { height: 1px; }
     font-size: 14px;
     font-weight: 700;
     letter-spacing: -0.2px;
-}
-
-#DocTab {
-    background-color: #404040;
-    border: 1px solid #505050;
-    border-radius: 6px;
-}
-
-#DocTab:checked {
-    background-color: #4A4A4A;
-    border-color: #606060;
-}
-
-#DocTabLabel {
-    color: #C8C8C8;
-    font-size: 13px;
-    font-weight: 500;
-}
-
-#NewTabBtn {
-    background: transparent;
-    border: none;
-    border-radius: 6px;
-}
-
-#NewTabBtn:hover {
-    background: #404040;
 }
 
 #ZoomLabel {

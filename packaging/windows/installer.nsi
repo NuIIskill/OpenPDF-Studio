@@ -4,24 +4,24 @@
 ; passes the required defines:
 ;   makensis -DAPP_VERSION=0.1.0 -DSTAGE_DIR=..\..\dist\stage -DOUT_FILE=..\..\dist\OpenPDF-Studio-Setup.exe installer.nsi
 ;
-; Optional: -DGPL_ONLY=1, gesetzt, wenn der Build gegen Poppler-Qt6 gelinkt ist.
-; Ein solches Binary darf nur unter der GPL verteilt werden (LICENSES/README.md);
-; ohne das Define gilt die Doppellizenz des Quelltextes.
+; Optional: -DGPL_ONLY=1, set when the build is linked against Poppler-Qt6.
+; Such a binary may only be distributed under the GPL (LICENSES/README.md);
+; without the define the dual licence of the source applies.
 ;
-; Laufzeit-Parameter des fertigen Setups:
-;   Setup.exe /S /NOFFMPEG        stille Installation ohne ffmpeg.exe; das
-;                                 Programm konvertiert dann nur mit Windows'
-;                                 eigenem Encoder (Einstellungen > Zusatzpakete
-;                                 holt es bei Bedarf nach)
-;   Uninstall.exe /S /KEEPADDONS  stille Deinstallation, die heruntergeladenen
-;                                 Zusatzpakete bleiben liegen
-;   Setup.exe /S /KEY=XXXX-XXXX   stille Installation, hinterlegt einen
-;                                 Business-Schlüssel maschinenweit unter
+; Runtime parameters of the finished setup:
+;   Setup.exe /S /NOFFMPEG        silent installation without ffmpeg.exe; the
+;                                 program then converts with Windows' own
+;                                 encoder only (Settings > Add-on Packages
+;                                 fetches it when needed)
+;   Uninstall.exe /S /KEEPADDONS  silent uninstallation, the downloaded add-on
+;                                 packages stay
+;   Setup.exe /S /KEY=XXXX-XXXX   silent installation, stores a business key
+;                                 machine-wide under
 ;                                 HKLM\Software\OpenPDFStudio\BusinessLicense
-; Das ist reine Ausrollhilfe für Administratoren, keine Prüfung: der Installer
-; validiert den Schlüssel nicht und hängt nichts davon ab. Ohne /KEY bleibt ein
-; bereits hinterlegter Schlüssel unangetastet. Personal Use braucht ihn nie
-; (LICENSES/OPENPDF-BUSINESS.txt, Abschnitt 2).
+; This is purely a rollout aid for administrators, not a check: the installer
+; does not validate the key and nothing depends on it. Without /KEY a key that
+; is already stored stays untouched. Personal use never needs one
+; (LICENSES/OPENPDF-BUSINESS.txt, section 2).
 
 Unicode true
 SetCompressor /SOLID lzma
@@ -87,9 +87,9 @@ VIAddVersionKey "Comments"        "${APP_SPDX} - ${APP_SOURCE}"
 
 !insertmacro MUI_PAGE_WELCOME
 
-; Die GPL verlangt keine Zustimmung zum Benutzen des Programms (Abschnitt 9),
-; deshalb ein "Weiter" statt "Ich stimme zu". Angezeigt wird die Übersicht
-; LICENSE; die Volltexte landen mit dem Staging unter LICENSES\.
+; The GPL requires no consent for using the program (section 9), hence a
+; "Next" and not an "I agree". The overview LICENSE is shown; the full texts
+; arrive with the staging under LICENSES\.
 !define MUI_LICENSEPAGE_TEXT_TOP    "$(LIC_TOP)"
 !define MUI_LICENSEPAGE_TEXT_BOTTOM "$(LIC_BOTTOM)"
 !define MUI_LICENSEPAGE_BUTTON      "$(^NextBtn)"
@@ -111,11 +111,11 @@ Page custom UsagePageCreate UsagePageLeave
 !insertmacro MUI_LANGUAGE "German"
 !insertmacro MUI_LANGUAGE "English"
 
-; ── Seite: Art der Nutzung ────────────────────────────────────────────────────
-; Kurze Selbstauskunft, mehr nicht. Sie schaltet nichts frei und sperrt nichts
-; (LICENSES/OPENPDF-BUSINESS.txt, Abschnitt 6); wer "Privat" wählt, bekommt vom
-; Thema Lizenzierung nie wieder etwas zu sehen. Bei /S wird die Seite nicht
-; angezeigt. Dann gilt "business", falls /KEY= mitkam, sonst "personal".
+; ── Page: kind of use ─────────────────────────────────────────────────────────
+; A short self-declaration, nothing more. It unlocks nothing and locks nothing
+; (LICENSES/OPENPDF-BUSINESS.txt, section 6); whoever chooses "Personal" never
+; sees anything about licensing again. With /S the page is not shown. Then
+; "business" applies if /KEY= came along, otherwise "personal".
 Function RunAsUser
   Exec '"$WINDIR\explorer.exe" "$INSTDIR\${APP_EXE}"'
 FunctionEnd
@@ -132,7 +132,7 @@ Function UsageSyncFields
 FunctionEnd
 
 Function UsageOnPick
-  Pop $0          ; HWND des angeklickten Radiobuttons
+  Pop $0          ; HWND of the radio button that was clicked
   Call UsageSyncFields
 FunctionEnd
 
@@ -177,7 +177,7 @@ Function UsagePageLeave
     StrCpy $UsageMode "business"
     ${NSD_GetText} $KeyField $BusinessKey
   ${Else}
-    ; Privat heißt: nichts hinterlassen, auch kein per /KEY mitgegebener Wert.
+    ; Personal means: leave nothing behind, not even a value passed with /KEY.
     StrCpy $UsageMode "personal"
     StrCpy $BusinessKey ""
   ${EndIf}
@@ -197,14 +197,14 @@ Section "-Programm" SecApp
   ; Registry: install dir + Add/Remove-Programs entry
   WriteRegStr HKLM "Software\OpenPDFStudio" "InstallDir" "$INSTDIR"
 
-  ; Selbstauskunft aus der Nutzungsseite. Reine Angabe: die Anwendung entscheidet
-  ; daran nur, ob sie den Business-Hinweis überhaupt zeigt, und nie, was sie kann.
+  ; The self-declaration from the usage page. A plain statement: the application
+  ; only decides by it whether it shows the business notice at all, never what it can do.
   WriteRegStr HKLM "Software\OpenPDFStudio" "Usage" "$UsageMode"
 
-  ; Business-Schlüssel aus /KEY= (Massenverteilung). Maschinenweit, damit ihn
-  ; jeder Benutzer des Rechners sieht; die Anwendung liest HKLM vor HKCU.
-  ; Ohne /KEY wird hier nichts geschrieben und nichts gelöscht. Ein früher
-  ; ausgerollter Schlüssel überlebt damit die Aktualisierung.
+  ; The business key from /KEY= (mass deployment). Machine-wide, so that every
+  ; user of the computer sees it; the application reads HKLM before HKCU.
+  ; Without /KEY nothing is written and nothing deleted here, so a key rolled
+  ; out earlier survives the update.
   ${If} $BusinessKey != ""
     ${GetTime} "" "L" $R2 $R3 $R4 $R5 $R6 $R7 $R8
     WriteRegStr HKLM "Software\OpenPDFStudio\BusinessLicense" "Key"    "$BusinessKey"
@@ -260,9 +260,8 @@ Section "-un.Programm"
   RMDir /r "$INSTDIR"
 
   DeleteRegKey HKLM "${UNINST_KEY}"
-  ; Nimmt den Unterschlüssel BusinessLicense mit. Eine Deinstallation
-  ; hinterlässt keinen Schlüssel auf dem Rechner. Beim erneuten Ausrollen
-  ; also wieder /KEY= mitgeben.
+  ; Takes the subkey BusinessLicense along. An uninstallation leaves no key on
+  ; the computer, so /KEY= has to be passed again when rolling out anew.
   DeleteRegKey HKLM "Software\OpenPDFStudio"
 
   ; Written by the program when the user makes it the default PDF application.
@@ -348,7 +347,7 @@ Function .onInit
   ${EndIf}
   SetRegView 64
 
-  ; /KEY=... einsammeln; fehlt der Parameter, bleibt $BusinessKey leer.
+  ; Collects /KEY=...; when the parameter is missing, $BusinessKey stays empty.
   StrCpy $UsageMode "personal"
   ${GetParameters} $R0
   ClearErrors

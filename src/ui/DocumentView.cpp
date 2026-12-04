@@ -31,14 +31,6 @@
 #include <QFileInfo>
 #include <QImageReader>
 
-#ifdef HAVE_QPDF
-#  include <qpdf/QPDF.hh>
-#  include <qpdf/QPDFPageDocumentHelper.hh>
-#  include <qpdf/QPDFPageObjectHelper.hh>
-#  include <qpdf/QPDFObjectHandle.hh>
-#  include <cstring>
-#endif
-
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -82,6 +74,11 @@ void DocumentView::zoomSharply(int percent)
     m_zoomCtl->zoomSharply(percent);
 }
 
+int DocumentView::zoomPercent() const
+{
+    return m_zoomCtl->zoom();
+}
+
 void DocumentView::setZoomSettings(int step, bool ctrlWheel, bool toPointer,
                                    const QString &wheelAction)
 {
@@ -103,16 +100,12 @@ void DocumentView::repositionForZoom()
     m_noteLayer->relayout();
     m_drawingLayer->relayout();
     QTimer::singleShot(0, this, [this]() { m_selection->relayout(); });
-#ifdef HAVE_PDF_RENDERING
     if (m_edit.activeEditPage >= 0) m_editorFrame->holdDragForZoom();
-#endif
     repositionEditorFrame();
 }
 
 void DocumentView::repositionEditorFrame()
 {
-#ifdef HAVE_PDF_RENDERING
-
     if (m_edit.activeEditPage < 0 || !m_editorFrame->isVisible()) return;
 
     QTimer::singleShot(0, this, [this]() {
@@ -135,7 +128,6 @@ void DocumentView::repositionEditorFrame()
 
         m_edit.refreshLivePreview();
     });
-#endif
 }
 
 void DocumentView::setTool(Tool tool)
@@ -156,9 +148,7 @@ void DocumentView::setTool(Tool tool)
     case Tool::Pan:    viewport()->setCursor(Qt::OpenHandCursor);    break;
     case Tool::Text:
         viewport()->setCursor(Qt::IBeamCursor);
-#ifdef HAVE_PDF_RENDERING
         if (m_editMode) m_edit.readScansNear(currentPage());
-#endif
         break;
     case Tool::Select: viewport()->setCursor(Qt::IBeamCursor);       break;
     case Tool::Image:
@@ -310,22 +300,13 @@ void DocumentView::reportCurrentPage()
     const int page = currentPage();
     if (page == m_lastReportedPage) return;
     m_lastReportedPage = page;
-#ifdef HAVE_PDF_RENDERING
     if (m_editMode && m_tool == Tool::Text) m_edit.readScansNear(page);
-#endif
     Q_EMIT pageChanged(page + 1, m_src->pageCount());
 }
 
 void DocumentView::retranslateUi()
 {
-#ifdef HAVE_PDF_RENDERING
     m_dropHint->setText(tr("Drop a document here or click a tab to open"));
-#else
-    m_dropHint->setText(tr(
-        "PDF rendering is not available in this build.\n"
-        "Please use a build that includes Qt6::Pdf support.\n"
-        "(See build-win.sh for instructions.)"));
-#endif
     if (m_find) m_find->retranslateUi();
 }
 
@@ -349,7 +330,6 @@ void DocumentView::keyPressEvent(QKeyEvent *e)
         e->accept();
         return;
     }
-#ifdef HAVE_PDF_RENDERING
     // The text tool pastes a box of its own where the pointer is, else where the page was last clicked.
     if (e->matches(QKeySequence::Paste) && m_editMode && m_tool == Tool::Text
             && !m_editorFrame->isVisible()) {
@@ -360,7 +340,6 @@ void DocumentView::keyPressEvent(QKeyEvent *e)
             return;
         }
     }
-#endif
     if (e->key() == Qt::Key_Escape && m_selection->hasSelection()) {
         m_selection->clear();
         e->accept();
@@ -562,7 +541,6 @@ void DocumentView::showGeneralContextMenu(const QPoint &globalPos)
 
     QAction *act = menu.exec(globalPos);
     if (!act) return;
-#ifdef HAVE_PDF_RENDERING
     if ((act == paste && newBox) || (act == copy && textHere)) {
         // As a click there: the open box closes first.
         if (!m_editorFrame->isVisible()) m_edit.lastCommittedPage = -1;
@@ -571,7 +549,6 @@ void DocumentView::showGeneralContextMenu(const QPoint &globalPos)
         else              m_edit.copyBoxAt(canvasPos);
         return;
     }
-#endif
     if (act == paste || act == remove) {
         if (!boxEdit || !m_editorFrame->isVisible()) return;
         if (act == paste)  boxEdit->paste();
@@ -588,11 +565,7 @@ void DocumentView::showGeneralContextMenu(const QPoint &globalPos)
 
 qreal DocumentView::screenScale() const
 {
-#ifdef HAVE_PDF_RENDERING
     return PdfRenderer::screenScale(m_zoomCtl->zoom());
-#else
-    return m_zoomCtl->zoom() / 100.0;
-#endif
 }
 
 std::pair<int, QLabel *> DocumentView::pageAtCanvasPos(const QPoint &canvasPos) const
@@ -601,6 +574,64 @@ std::pair<int, QLabel *> DocumentView::pageAtCanvasPos(const QPoint &canvasPos) 
         if (pageLabel(i)->geometry().contains(canvasPos))
             return { i, pageLabel(i) };
     return { -1, nullptr };
+}
+
+bool DocumentView::pressOnPage(QMouseEvent *me, const QPoint &cvsPos, bool textTool)
+{
+    if (me->button() != Qt::LeftButton) return false;
+    const bool   shift  = me->modifiers() & Qt::ShiftModifier;
+
+    if (textTool) {
+        if (m_editorFrame->isVisible() && m_editorFrame->geometry().contains(cvsPos))
+            return false;
+
+        if (!m_editorFrame->isVisible()) m_edit.lastCommittedPage = -1;
+        commitCurrentEdit(m_editorFrame->currentText());
+        // Keys such as Ctrl+V reach the page; a box opened takes them over.
+        setFocus(Qt::MouseFocusReason);
+        m_textInput->press(cvsPos, shift);
+        return true;
+    }
+
+    setFocus(Qt::MouseFocusReason);
+    switch (m_tool) {
+    case Tool::Image:
+        if (!shift && m_imageLayer->takeDetectedRegionAt(cvsPos)) return true;
+        m_imageLayer->handlePress(cvsPos);
+        return true;
+    case Tool::Comment:
+        m_noteLayer->press(cvsPos);
+        return true;
+    case Tool::Draw:
+        m_drawingLayer->handlePress(cvsPos);
+        return true;
+    case Tool::Select:
+    case Tool::Attach:
+        m_selection->handlePress(cvsPos, shift);
+        break;
+    default: break;
+    }
+    return false;
+}
+
+bool DocumentView::contextMenuOnPage(QContextMenuEvent *ce, const QPoint &cvsPos)
+{
+    if (m_tool == Tool::Image) {
+        m_imageLayer->showContextMenu(nullptr, ce->globalPos());
+        return true;
+    }
+    if (m_tool == Tool::Attach) {
+        if (m_linkLayer->showEmptyContextMenu(
+                cvsPos, ce->globalPos(), m_selection->selectedParts()))
+            m_selection->clear();
+        return true;
+    }
+    if (m_editMode || m_tool == Tool::Text || m_tool == Tool::Image
+            || m_selection->hasSelection()) {
+        showGeneralContextMenu(ce->globalPos());
+        return true;
+    }
+    return false;
 }
 
 bool DocumentView::eventFilter(QObject *obj, QEvent *e)
@@ -624,44 +655,7 @@ bool DocumentView::eventFilter(QObject *obj, QEvent *e)
 
     if (e->type() == QEvent::MouseButtonPress) {
         auto *me = static_cast<QMouseEvent *>(e);
-        if (me->button() == Qt::LeftButton) {
-            const QPoint cvsPos = toCanvas(me->pos());
-            const bool   shift  = me->modifiers() & Qt::ShiftModifier;
-
-            if (textTool) {
-#ifdef HAVE_PDF_RENDERING
-
-                if (m_editorFrame->isVisible() && m_editorFrame->geometry().contains(cvsPos))
-                    return QScrollArea::eventFilter(obj, e);
-
-                if (!m_editorFrame->isVisible()) m_edit.lastCommittedPage = -1;
-                commitCurrentEdit(m_editorFrame->currentText());
-#endif
-                // Keys such as Ctrl+V reach the page; a box opened takes them over.
-                setFocus(Qt::MouseFocusReason);
-                m_textInput->press(cvsPos, shift);
-                return true;
-            }
-
-            setFocus(Qt::MouseFocusReason);
-            switch (m_tool) {
-            case Tool::Image:
-                if (!shift && m_imageLayer->takeDetectedRegionAt(cvsPos)) return true;
-                m_imageLayer->handlePress(cvsPos);
-                return true;
-            case Tool::Comment:
-                m_noteLayer->press(cvsPos);
-                return true;
-            case Tool::Draw:
-                m_drawingLayer->handlePress(cvsPos);
-                return true;
-            case Tool::Select:
-            case Tool::Attach:
-                m_selection->handlePress(cvsPos, shift);
-                break;
-            default: break;
-            }
-        }
+        if (pressOnPage(me, toCanvas(me->pos()), textTool)) return true;
     } else if (e->type() == QEvent::MouseMove) {
         auto *me = static_cast<QMouseEvent *>(e);
         const QPoint cvsPos = toCanvas(me->pos());
@@ -702,21 +696,7 @@ bool DocumentView::eventFilter(QObject *obj, QEvent *e)
         m_imageLayer->hoverAt(QPoint(-1, -1));
     } else if (e->type() == QEvent::ContextMenu) {
         auto *ce = static_cast<QContextMenuEvent *>(e);
-        if (m_tool == Tool::Image) {
-            m_imageLayer->showContextMenu(nullptr, ce->globalPos());
-            return true;
-        }
-        if (m_tool == Tool::Attach) {
-            if (m_linkLayer->showEmptyContextMenu(
-                    toCanvas(ce->pos()), ce->globalPos(), m_selection->selectedParts()))
-                m_selection->clear();
-            return true;
-        }
-        if (m_editMode || m_tool == Tool::Text || m_tool == Tool::Image
-                || m_selection->hasSelection()) {
-            showGeneralContextMenu(ce->globalPos());
-            return true;
-        }
+        if (contextMenuOnPage(ce, toCanvas(ce->pos()))) return true;
     }
 
     return QScrollArea::eventFilter(obj, e);

@@ -1,21 +1,12 @@
 #include "engine/document/PdfBackend.hpp"
 
-#ifdef HAVE_PDF_RENDERING
-
 #include "engine/edit/EditSession.hpp"
 
-#ifdef HAVE_PDFIUM
-#  include "engine/document/PdfiumBackend.hpp"
-#endif
+#include "engine/document/PdfiumBackend.hpp"
 
 std::unique_ptr<PdfBackend> PdfBackend::create()
 {
-
-#ifdef HAVE_PDFIUM
     return std::make_unique<PdfiumBackend>();
-#else
-    return nullptr;
-#endif
 }
 
 bool PdfBackend::exactFontAt(int, const QPointF &) const
@@ -72,5 +63,3 @@ QList<TextLayout::OriginalLine> PdfBackend::originalLines(int, const QRectF &,
 {
     return {};
 }
-
-#endif

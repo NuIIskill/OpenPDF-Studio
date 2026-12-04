@@ -40,6 +40,8 @@ target_sources(OpenPDFStudio PRIVATE
     ui/MediaFrame.cpp
     ui/MediaFrame.hpp
     ui/MediaLayer.cpp
+    ui/MediaLayer_Insert.cpp
+    ui/MediaLayer_Playback.cpp
     ui/MediaLayer.hpp
     ui/MediaPlayerFrame.cpp
     ui/MediaPlayerFrame.hpp

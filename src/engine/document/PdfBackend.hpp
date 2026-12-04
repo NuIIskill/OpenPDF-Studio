@@ -1,7 +1,5 @@
 #pragma once
 
-#ifdef HAVE_PDF_RENDERING
-
 #include "engine/document/DocumentInfo.hpp"
 #include "engine/document/PdfBookmark.hpp"
 #include "engine/document/WriteGrant.hpp"
@@ -226,5 +224,3 @@ public:
 protected:
     QString m_path;
 };
-
-#endif

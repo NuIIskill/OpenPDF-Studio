@@ -1,7 +1,5 @@
 #include "ui/edit/EditOpen.hpp"
 
-#ifdef HAVE_PDF_RENDERING
-
 #include <QtMath>
 
 namespace {
@@ -173,6 +171,79 @@ QList<bool> lettersHigh(const QList<int> &highs, const QList<int> &tops, const Q
     return out;
 }
 
+bool tonesOf(const QImage &line, int top, int bottom, int &paper, int &dark)
+{
+    QList<int> tones;
+    for (int y = top; y <= bottom; ++y)
+        for (int x = 0; x < line.width(); ++x) tones.append(qGray(line.pixel(x, y)));
+    std::sort(tones.begin(), tones.end());
+    if (tones.isEmpty()) return false;
+    paper = tones.at(tones.size() * 9 / 10);
+    dark  = tones.at(tones.size() / 50);
+    return paper - dark >= 60;
+}
+
+struct RunSpacing { QList<int> gaps; QList<double> steps; };
+
+RunSpacing spacingOf(const QList<std::pair<int, int>> &runs)
+{
+    QList<int> gaps;
+    QList<double> steps;
+    for (int i = 1; i < runs.size(); ++i) {
+        gaps.append(runs.at(i).first - runs.at(i - 1).second - 1);
+        steps.append((runs.at(i).first + runs.at(i).second - runs.at(i - 1).first - runs.at(i - 1).second) / 2.0);
+    }
+    std::sort(gaps.begin(), gaps.end());
+    std::sort(steps.begin(), steps.end());
+    return { gaps, steps };
+}
+
+// How high each run of ink stands and how dark it is: a smudge or a patch among the letters stands
+// higher or lower than they do, or is gray where they are black.
+struct RunLooks { QList<int> highs, darks, tops, bottoms; };
+
+RunLooks looksOf(const QImage &line, const QList<QList<bool>> &ink, const QList<std::pair<int, int>> &runs, int top,
+                 int high, int paper)
+{
+    QList<int> highs, darks, tops, bottoms;
+    for (const auto &[from, to] : std::as_const(runs)) {
+        int above = high, below = -1, darkest = 255;
+        for (int y = 0; y < high; ++y)
+            for (int x = from; x <= to; ++x) {
+                if (!ink.at(y).at(x)) continue;
+                above = qMin(above, y);
+                below = y;
+                darkest = qMin(darkest, qGray(line.pixel(x, top + y)));
+            }
+        highs.append(below - above + 1);
+        darks.append(paper - darkest);
+        tops.append(above);
+        bottoms.append(below);
+    }
+    return { highs, darks, tops, bottoms };
+}
+
+QImage drawnClose(const QImage &line, const QList<QList<bool>> &ink, const QList<std::pair<int, int>> &runs, int top,
+                  int high, int inkPx, int paper)
+{
+    const int between = qMax(3, inkPx / 8), margin = inkPx / 2;
+    int wide = 2 * margin + between * int(runs.size() - 1);
+    for (const auto &[from, to] : std::as_const(runs)) wide += to - from + 1;
+    QImage close(wide, high + 2 * margin, QImage::Format_Grayscale8);
+    close.fill(paper);
+    int at = margin;
+    for (const auto &[from, to] : std::as_const(runs)) {
+        for (int y = 0; y < high; ++y)
+            for (int x = from; x <= to; ++x) {
+                if (!ink.at(y).at(x)) continue;
+                const int tone = qGray(line.pixel(x, top + y));
+                close.setPixel(at + x - from, margin + y, qRgb(tone, tone, tone));
+            }
+        at += to - from + 1 + between;
+    }
+    return close;
+}
+
 QImage closedUp(const QImage &line, int inkPx, double place, int *letters, std::pair<int, int> *span, std::pair<int, int> *rows,
                 QList<QRect> *rules)
 {
@@ -180,13 +251,8 @@ QImage closedUp(const QImage &line, int inkPx, double place, int *letters, std::
     rules->clear();
     if (line.isNull()) return {};
     const int top = qMax(0, line.height() / 2 - qRound(inkPx * 0.62)), bottom = qMin(line.height() - 1, line.height() / 2 + qRound(inkPx * 0.62));
-    QList<int> tones;
-    for (int y = top; y <= bottom; ++y)
-        for (int x = 0; x < line.width(); ++x) tones.append(qGray(line.pixel(x, y)));
-    std::sort(tones.begin(), tones.end());
-    if (tones.isEmpty()) return {};
-    const int paper = tones.at(tones.size() * 9 / 10), dark = tones.at(tones.size() / 50);
-    if (paper - dark < 60) return {};
+    int paper = 0, dark = 0;
+    if (!tonesOf(line, top, bottom, paper, dark)) return {};
     // A form's thin rule prints lighter than a letter's strokes, in a scan of few tones hardly darker than the paper.
     QList<QList<bool>> ink = lettersInk(line, top, bottom, inkPx, (paper + dark) / 2,
                                         qMax(paper - (paper - dark) * 3 / 10, paper - 45), rules);
@@ -205,31 +271,8 @@ QImage closedUp(const QImage &line, int inkPx, double place, int *letters, std::
     // between them, which no word printed as usual shows: four of them at least.
     // A place left empty in a row, two of its steps wide, parts it nowhere.
     constexpr double kHole = 2.3;
-    QList<int> gaps;
-    QList<double> steps;
-    for (int i = 1; i < runs.size(); ++i) {
-        gaps.append(runs.at(i).first - runs.at(i - 1).second - 1);
-        steps.append((runs.at(i).first + runs.at(i).second - runs.at(i - 1).first - runs.at(i - 1).second) / 2.0);
-    }
-    std::sort(gaps.begin(), gaps.end());
-    std::sort(steps.begin(), steps.end());
-    // How high each run of ink stands and how dark it is: a smudge or a patch among the letters stands
-    // higher or lower than they do, or is gray where they are black.
-    QList<int> highs, darks, tops, bottoms;
-    for (const auto &[from, to] : std::as_const(runs)) {
-        int above = high, below = -1, darkest = 255;
-        for (int y = 0; y < high; ++y)
-            for (int x = from; x <= to; ++x) {
-                if (!ink.at(y).at(x)) continue;
-                above = qMin(above, y);
-                below = y;
-                darkest = qMin(darkest, qGray(line.pixel(x, top + y)));
-            }
-        highs.append(below - above + 1);
-        darks.append(paper - darkest);
-        tops.append(above);
-        bottoms.append(below);
-    }
+    const auto [gaps, steps] = spacingOf(runs);
+    const auto [highs, darks, tops, bottoms] = looksOf(line, ink, runs, top, high, paper);
     // Lower is a point or a dash, which belong to a row; higher than the letters or gray is none of them.
     QList<int> sorted = highs;
     std::sort(sorted.begin(), sorted.end());
@@ -288,21 +331,7 @@ QImage closedUp(const QImage &line, int inkPx, double place, int *letters, std::
     if (last - first + 1 > 40) return {};
     runs = runs.mid(first, last - first + 1);
     *span = { runs.first().first, runs.last().second };
-    const int between = qMax(3, inkPx / 8), margin = inkPx / 2;
-    int wide = 2 * margin + between * int(runs.size() - 1);
-    for (const auto &[from, to] : std::as_const(runs)) wide += to - from + 1;
-    QImage close(wide, high + 2 * margin, QImage::Format_Grayscale8);
-    close.fill(paper);
-    int at = margin;
-    for (const auto &[from, to] : std::as_const(runs)) {
-        for (int y = 0; y < high; ++y)
-            for (int x = from; x <= to; ++x) {
-                if (!ink.at(y).at(x)) continue;
-                const int tone = qGray(line.pixel(x, top + y));
-                close.setPixel(at + x - from, margin + y, qRgb(tone, tone, tone));
-            }
-        at += to - from + 1 + between;
-    }
+    const QImage close = drawnClose(line, ink, runs, top, high, inkPx, paper);
     *letters = int(runs.size());
     return close;
 }
@@ -554,5 +583,3 @@ bool EditOpener::endBeforeRow(EditOpen &o, TextLayout::OriginalLine &line, doubl
     line.rect = QRectF(QPointF(line.rect.left(), alone.first().rect.top()), QPointF(line.rect.right(), alone.first().rect.bottom()));
     return true;
 }
-
-#endif

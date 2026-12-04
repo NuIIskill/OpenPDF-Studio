@@ -21,11 +21,9 @@ class QVBoxLayout;
 class QWidget;
 QT_END_NAMESPACE
 
-#ifdef HAVE_PDF_RENDERING
-#  include "engine/document/DocumentWorker.hpp"
-#  include "engine/edit/EditSession.hpp"
+#include "engine/document/DocumentWorker.hpp"
+#include "engine/edit/EditSession.hpp"
 class PdfRenderer;
-#endif
 
 #include <QSet>
 
@@ -40,9 +38,7 @@ public:
     PageLayoutEngine(QWidget *canvas, QVBoxLayout *layout, QWidget *gridCanvas,
                      QObject *parent = nullptr);
 
-#ifdef HAVE_PDF_RENDERING
     void setSource(PdfRenderer *renderer, EditSession *session, DocumentWorker *worker);
-#endif
     void setPageCount(int count) { m_pageCount = count; }
 
     void setZoom(int percent);
@@ -110,7 +106,6 @@ private:
     bool editedOnPage(int page) const;
     void noteChanged(int page, int version, const QRect &pixels, qreal scale);
     QRect changedAt(int page, qreal scale) const;
-#ifdef HAVE_PDF_RENDERING
     EditSession stateFor(int page, bool withPreview = true) const;
     EditSession stateWith(int page, const QList<EditSession::Edit> &preview, bool scanBlank = true) const;
     qreal deviceScale() const;
@@ -124,7 +119,6 @@ private:
     bool  sharp(int page) const;
     bool  blank(int page) const;
     void  showBase(int page, QImage image);
-#endif
     void scheduleRender(int delayMs);
     void showRendered(int page, int zoom, int version, const QRect &area, const QImage &image,
                       int milliseconds);
@@ -153,11 +147,12 @@ private:
     QHash<int, Changed>  m_changed;
     QHash<int, QRectF>   m_changedPts;
 
-#ifdef HAVE_PDF_RENDERING
     /// The last exactly rendered state of a page, its pixels over the edited
     /// area and a partial render of it over the same area.
     struct Anchor { qreal scale = 0; EditSession state; QRect area; QImage exact; QImage render; };
     QHash<int, Anchor>   m_anchors;
+    bool growAnchor(int page, Anchor &anchor, const QRect &need, qreal scale, const QRect &pageRect, bool isTiled);
+    static QImage mergedWithAnchor(const QImage &image, const QRect &pixels, const Anchor &anchor);
 
     /// The visible part of a page rendered at the zoom levels one wheel step
     /// away, shown unscaled the moment the zoom reaches them.
@@ -181,10 +176,20 @@ private:
     struct ZoomRenders {
         QList<DocumentWorker::Render> wanted, levelsNear, levelsFar;
     };
+    /// The renders one pass asks for, by how soon the view needs them.
+    struct PassRenders {
+        QList<DocumentWorker::Render> textBases, tilesNow, tilesSoon, bases;
+        bool changed { false };
+    };
+    void wantPage(int page, const std::function<DocumentWorker::Render(int)> &request, PassRenders &pass);
+    QList<DocumentWorker::Render> neighbourRenders(int first, int last,
+                                                   const std::function<DocumentWorker::Render(int)> &request);
+    QList<DocumentWorker::Render> settleRenders(const QList<int> &order);
     ZoomRenders planZoomRenders(int first, int last, int shownFirst, int shownLast,
                                 bool viewDone, bool idle,
                                 const std::function<DocumentWorker::Render(int)> &request);
     bool keepZoomRender(int page, int zoom, int version, const QRect &area, const QImage &image);
+    void trimLevels(const QList<int> &path, int first, int last);
     QHash<int, int>      m_wholeRenderMs;
     QSet<int>            m_slowToPatch;
 
@@ -254,7 +259,6 @@ private:
     QList<DocumentWorker::Render> askDragRenders() const;
     void takeDragRender(int zoom, int version, const QImage &image);
     void stripDragText();
-#endif
     PageTiles            m_tiles;
 
     /// Where a tiled page's capped base still shows an older state.
@@ -301,9 +305,7 @@ private:
     int    m_zoomWanted { 0 };
     QPoint m_zoomAnchor;
 
-#ifdef HAVE_PDF_RENDERING
     PdfRenderer    *m_renderer { nullptr };
     EditSession    *m_session  { nullptr };
     DocumentWorker *m_worker   { nullptr };
-#endif
 };

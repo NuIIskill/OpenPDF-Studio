@@ -2,7 +2,6 @@
 
 DocumentSource::DocumentSource()
 {
-#ifdef HAVE_PDF_RENDERING
     m_backend = PdfBackend::create();
 
     m_renderer = new PdfRenderer(m_backend.get());
@@ -11,21 +10,15 @@ DocumentSource::DocumentSource()
     QObject::connect(m_worker.get(), &DocumentWorker::scanTextRead, m_worker.get(), [this](int page) {
         if (m_contentProvider) m_contentProvider->invalidatePage(page);
     });
-#endif
 }
 
 DocumentSource::~DocumentSource()
 {
-#ifdef HAVE_PDF_RENDERING
-
     m_worker.reset();
     m_contentProvider.reset();
     delete m_renderer;
     m_backend.reset();
-#endif
 }
-
-#ifdef HAVE_PDF_RENDERING
 
 bool DocumentSource::open(const QString &path, const PasswordAsker &ask)
 {
@@ -53,5 +46,3 @@ void DocumentSource::resetContentProvider()
     m_contentProvider.reset();
     if (m_backend) m_contentProvider = m_backend->makeContentProvider();
 }
-
-#endif

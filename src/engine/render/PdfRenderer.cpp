@@ -1,7 +1,5 @@
 #include "engine/render/PdfRenderer.hpp"
 
-#ifdef HAVE_PDF_RENDERING
-
 #include "engine/document/PdfBackend.hpp"
 
 QSizeF PdfRenderer::pageSizePts(int page) const
@@ -20,5 +18,3 @@ QImage PdfRenderer::renderPage(int page, qreal scale, const EditSession *session
 {
     return m_backend ? m_backend->renderPage(page, scale, session) : QImage();
 }
-
-#endif

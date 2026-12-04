@@ -1,6 +1,6 @@
 #include "engine/redact/RedactionWriter.hpp"
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM) && defined(HAVE_QPDF)
+#ifdef HAVE_QPDF
 
 #include "app/PdfPwStore.hpp"
 #include "app/SafeWrite.hpp"
@@ -8,7 +8,7 @@
 #include "engine/document/PdfiumWriter.hpp"
 #include "engine/redact/PdfiumRedaction.hpp"
 
-#include "fpdfview.h"
+#include <fpdfview.h>
 
 #include <qpdf/Constants.h>
 #include <qpdf/QPDF.hh>

@@ -4,8 +4,6 @@
 #include <QSize>
 #include <QSizeF>
 
-#ifdef HAVE_PDF_RENDERING
-
 class EditSession;
 class PdfBackend;
 
@@ -32,5 +30,3 @@ public:
 private:
     PdfBackend *m_backend;
 };
-
-#endif

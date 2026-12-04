@@ -1,12 +1,10 @@
 #pragma once
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
 #include "engine/document/PdfBackend.hpp"
 #include "engine/document/PdfiumScanInk.hpp"
 
-#include "fpdf_text.h"
-#include "fpdfview.h"
+#include <fpdf_text.h>
+#include <fpdfview.h>
 
 #include <memory>
 #include <mutex>
@@ -153,5 +151,3 @@ private:
     mutable QList<FormSpec>                  m_formDesigned;
     mutable QByteArray                       m_formBytes;
 };
-
-#endif

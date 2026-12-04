@@ -135,18 +135,17 @@ void SignatureStatusLayer::toggleCard(SignatureSpot *spot)
 void SignatureStatusLayer::openCard(SignatureSpot *spot)
 {
     const SignatureStatus signature = spot->signature();
-    QWidget *window = m_canvas->canvasWidget()->window();
     m_card = new SignatureStatusCard(signature, spot, m_canvas->canvasWidget());
     connect(m_card, &SignatureStatusCard::verifyRequested, this, [this]() {
         m_card->setChecking();
         m_info->reverifySignatures();
     });
     // Queued: a trust change verifies again and replaces the card while the dialog is open.
-    connect(m_card, &SignatureStatusCard::detailsRequested, this, [signature, window]() {
-        SignerTrust::details(signature, window);
+    connect(m_card, &SignatureStatusCard::detailsRequested, this, [this, signature]() {
+        SignerTrust::details(signature, m_canvas->canvasWidget()->window());
     }, Qt::QueuedConnection);
-    connect(m_card, &SignatureStatusCard::trustRequested, this, [signature, window]() {
-        SignerTrust::ask(signature, window);
+    connect(m_card, &SignatureStatusCard::trustRequested, this, [this, signature]() {
+        SignerTrust::ask(signature, m_canvas->canvasWidget()->window());
     }, Qt::QueuedConnection);
     const QPointer<SignatureSpot> guard(spot);
     connect(m_card, &QObject::destroyed, this, [guard]() {

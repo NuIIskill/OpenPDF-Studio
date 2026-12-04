@@ -1,7 +1,5 @@
 #pragma once
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
 #include <QRectF>
 
 #include <fpdf_edit.h>
@@ -12,12 +10,12 @@
 
 namespace PdfiumTextRules {
 
-/// The font size PDFium reports for a character is the one written in the
-/// content stream, without the text object's own matrix. Most writers leave
-/// that matrix at unity, but Qt's PDF engine scales everything through it: a
-/// 9 pt line is written as 150 pt with a matrix of 0.06. Uncorrected the size
-/// is out by more than a factor of ten, no word gap ever counts as a word
-/// break, and the whole page collapses into a single run.
+// The font size PDFium reports for a character is the one written in the
+// content stream, without the text object's own matrix. Most writers leave
+// that matrix at unity, but Qt's PDF engine scales everything through it: a
+// 9 pt line is written as 150 pt with a matrix of 0.06. Uncorrected the size
+// is out by more than a factor of ten, no word gap ever counts as a word
+// break, and the whole page collapses into a single run.
 inline double effectiveFontSize(FPDF_TEXTPAGE page, int index)
 {
     const double reported = FPDFText_GetFontSize(page, index);
@@ -67,5 +65,3 @@ inline bool sameLine(double baselineA, double baselineB, double charHeight)
 }
 
 }
-
-#endif

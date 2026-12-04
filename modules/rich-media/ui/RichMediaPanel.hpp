@@ -6,6 +6,7 @@
 #include <QFrame>
 
 QT_BEGIN_NAMESPACE
+class QVBoxLayout;
 class QCheckBox;
 class QComboBox;
 class QLabel;
@@ -39,6 +40,9 @@ protected:
 
 private:
     void buildUi();
+    void addHeader(QWidget *content, QVBoxLayout *root);
+    void addPosterPart(QWidget *content, QVBoxLayout *root);
+    void addPlaybackPart(QWidget *content, QVBoxLayout *root);
     void applyStyle();
     void choosePoster();
     void refreshPoster();

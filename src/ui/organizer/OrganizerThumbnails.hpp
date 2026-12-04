@@ -1,7 +1,5 @@
 #pragma once
 
-#ifdef HAVE_PDF_RENDERING
-
 #include <QHash>
 #include <QImage>
 #include <QList>
@@ -40,5 +38,3 @@ private:
     QHash<QString, QHash<int, QImage>>   m_images;
     QSet<QString>                        m_listening;
 };
-
-#endif

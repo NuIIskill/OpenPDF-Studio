@@ -30,8 +30,6 @@ void readParagraph(QXmlStreamReader &xml, Context &context,
                    const std::optional<ListStyle> &list);
 void readTable(QXmlStreamReader &xml, Context &context);
 
-/// A frame holds the size; the picture itself is either a file in the archive
-/// or, in a document saved as one flat file, base64 right inside it.
 void readFrame(QXmlStreamReader &xml, Context &context)
 {
     const QSizeF size(odfLengthToPt(attribute(xml, u"width")),
@@ -64,7 +62,6 @@ void readFrame(QXmlStreamReader &xml, Context &context)
     if (image.loadFromData(data)) context.builder.appendImage(image, size);
 }
 
-/// Everything inside one paragraph, spans and all.
 void readInline(QXmlStreamReader &xml, Context &context, const TextStyle &style)
 {
     while (!xml.atEnd()) {

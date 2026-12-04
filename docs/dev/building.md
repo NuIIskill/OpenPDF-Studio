@@ -20,8 +20,7 @@ packaging/fetch-pdfium.sh
 
 The PDFium fetch script downloads the pinned Linux and Windows x86_64
 libraries into `third_party/pdfium/` and verifies their checksums. It requires
-curl, tar and sha256sum. Without PDFium, the application can compile and start
-but has no document functions.
+curl, tar and sha256sum. PDFium is required: configuring stops without it.
 
 `build.sh` configures and builds Release by default, producing
 `build/OpenPDFStudio`. It accepts these environment variables:
@@ -52,8 +51,8 @@ For headless checks, see [Testing](testing.md).
 ## Configure features
 
 Optional dependencies are detected during configuration; read its output to
-confirm PDFium, qpdf, OCR, digital signatures, document import and media.
-Feature defines such as `HAVE_PDFIUM` are set by CMake detection, not by
+confirm qpdf, OCR, digital signatures, document import and media.
+Feature defines such as `HAVE_QPDF` are set by CMake detection, not by
 passing them manually to the compiler.
 
 - `-DPDFium_DIR=/path/to/pdfium` selects a directory containing

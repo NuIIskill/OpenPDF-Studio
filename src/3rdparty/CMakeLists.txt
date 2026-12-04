@@ -5,3 +5,5 @@ target_sources(OpenPDFStudio PRIVATE
     monocypher/monocypher-ed25519.c
     monocypher/monocypher-ed25519.h
 )
+set_source_files_properties(monocypher/monocypher.c monocypher/monocypher-ed25519.c
+    TARGET_DIRECTORY OpenPDFStudio PROPERTIES COMPILE_OPTIONS "-w")

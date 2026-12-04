@@ -114,10 +114,8 @@ private:
     QString           m_saveAsPath;
     std::optional<WriteGrant> m_workingCopy;
 
-#ifdef HAVE_PDF_RENDERING
     QMap<QString, OrganizerDoc *> m_docs;
     OrganizerThumbnails          *m_thumbs { nullptr };
-#endif
 
     QWidget     *m_gridContainer { nullptr };
     QScrollArea *m_scroll        { nullptr };

@@ -2,11 +2,9 @@
 #include "cli/CliWrites.hpp"
 #include "app/PdfPwStore.hpp"
 #include "ui/organizer/PdfOrganizerDialog.hpp"
-#ifdef HAVE_PDF_RENDERING
-#  include "engine/document/DocumentSource.hpp"
-#  include "engine/document/PdfBackend.hpp"
-#  include "engine/edit/EditSession.hpp"
-#endif
+#include "engine/document/DocumentSource.hpp"
+#include "engine/document/PdfBackend.hpp"
+#include "engine/edit/EditSession.hpp"
 
 #include <QImage>
 #include <QPointF>
@@ -17,7 +15,6 @@ namespace Cli {
 
 int selectTextCommand(const QStringList &args)
 {
-#ifdef HAVE_PDF_RENDERING
     int page = 1;
     std::optional<QPointF> from, to;
     const auto parsePoint = [](const QString &v) -> std::optional<QPointF> {
@@ -48,15 +45,10 @@ int selectTextCommand(const QStringList &args)
     }
     out << "text<<\n" << sel.text << "\n>>text\n";
     return sel.text.isEmpty() && sel.rects.isEmpty() ? 1 : 0;
-#else
-    Q_UNUSED(args);
-    return 3;
-#endif
 }
 
 int applyEditCommand(const QStringList &args)
 {
-#ifdef HAVE_PDF_RENDERING
     int     page = 1;
     QPointF at;
     QString replacement;
@@ -93,7 +85,7 @@ int applyEditCommand(const QStringList &args)
 
     const TextBlock block = backend->textAt(page - 1, at);
     if (!block.isValid()) {
-        QTextStream(stdout) << "kein Text an dieser Stelle\n";
+        QTextStream(stdout) << "no text at this point\n";
         return 4;
     }
 
@@ -122,20 +114,16 @@ int applyEditCommand(const QStringList &args)
                .arg(block.pdfBounds.y(), 0, 'f', 1)
                .arg(block.pdfBounds.width(), 0, 'f', 1)
                .arg(block.pdfBounds.height(), 0, 'f', 1);
-    out << "ersetzt<<\n" << block.text << "\n>>ersetzt\n";
+    out << "replaced<<\n" << block.text << "\n>>replaced\n";
 
     for (int a = 4; a < args.size(); ++a) {
         if (!args.at(a).startsWith(QLatin1String("preview="))) continue;
         const QImage shot = backend->renderPage(page - 1, 2.0, &session);
         if (shot.isNull() || !shot.save(args.at(a).mid(8), "PNG")) return 3;
-        out << "vorschau=" << args.at(a).mid(8) << "\n";
+        out << "preview=" << args.at(a).mid(8) << "\n";
         break;
     }
     return backend->saveWithEdits(CliWrites::to(args.at(3)), session) ? 0 : 3;
-#else
-    Q_UNUSED(args);
-    return 3;
-#endif
 }
 
 int organizeSaveCommand(const QStringList &args)

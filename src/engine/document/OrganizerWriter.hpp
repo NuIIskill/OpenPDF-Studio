@@ -19,7 +19,7 @@ struct OrganizerPage {
 class OrganizerWriter
 {
 public:
-    enum class Error { None, NoBackend, RenderFailures, WriteFailed };
+    enum class Error { None, RenderFailures, WriteFailed };
     struct Result {
         bool  ok { false };
         Error error { Error::None };
@@ -35,6 +35,7 @@ public:
 
 private:
     bool writeVector(const QString &outPath);
+    QSizeF blankSizePt(int at) const;
     bool verifyWritten(const QString &path) const;
 
     const QList<OrganizerPage>          &m_pages;

@@ -1,7 +1,5 @@
 #pragma once
 
-#ifdef HAVE_PDF_RENDERING
-
 #include "engine/document/PdfBackend.hpp"
 #include "engine/edit/ContentModel.hpp"
 #include "engine/edit/EditSession.hpp"
@@ -471,5 +469,3 @@ private:
     QImage m_samp;
     QRect  m_area;
 };
-
-#endif

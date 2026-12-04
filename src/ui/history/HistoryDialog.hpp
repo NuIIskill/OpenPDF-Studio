@@ -47,6 +47,8 @@ protected:
 
 private:
     void buildUi();
+    void addActions(QVBoxLayout *root);
+    void addFooter(QVBoxLayout *root);
     void rebuildList();
     void updateButtons();
     void selectRow(int index);

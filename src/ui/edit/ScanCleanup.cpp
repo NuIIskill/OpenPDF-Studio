@@ -201,8 +201,8 @@ bool keepColumn(QList<TextLayout::OriginalLine> &lines, const QList<TextLayout::
     const bool grid = fixedPitch({ &lines, &around });
     channels.removeIf([&](const Channel &c) {
         const bool alike = c.nextMost - c.nextLeast <= close;
-        const bool aligned = alike && (c.gaps >= 3 || ((c.gaps == 2 && c.endMost - c.endLeast <= close) || backed(c))
-                                                       && continues(c));
+        const bool aligned = alike && (c.gaps >= 3 || (((c.gaps == 2 && c.endMost - c.endLeast <= close) || backed(c))
+                                                       && continues(c)));
         // A line alone may space its words that wide.
         if (!aligned && (c.gaps < 2 || !standsOut(c))) return true;
         if (aligned && grid && !standsOut(c)) return true;

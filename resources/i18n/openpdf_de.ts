@@ -4,77 +4,77 @@
 <context>
     <name>BookmarkPanel</name>
     <message>
-        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="256"/>
+        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="271"/>
         <source>Bookmarks</source>
         <translation>Lesezeichen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="257"/>
+        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="272"/>
         <source>Search bookmarks</source>
         <translation>Lesezeichen durchsuchen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="259"/>
-        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="283"/>
+        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="274"/>
+        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="298"/>
         <source>This document has no bookmarks.</source>
         <translation>Dieses Dokument enthält keine Lesezeichen.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="260"/>
-        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="284"/>
+        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="275"/>
+        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="299"/>
         <source>Open a PDF to view its bookmarks.</source>
         <translation>Öffnen Sie eine PDF, um ihre Lesezeichen anzuzeigen.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="261"/>
+        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="276"/>
         <source>Close bookmarks</source>
         <translation>Lesezeichen schließen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="262"/>
+        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="277"/>
         <source>Add bookmark for current page</source>
         <translation>Lesezeichen für die aktuelle Seite hinzufügen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="263"/>
-        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="413"/>
+        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="278"/>
+        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="428"/>
         <source>Rename bookmark</source>
         <translation>Lesezeichen umbenennen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="264"/>
-        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="431"/>
+        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="279"/>
+        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="446"/>
         <source>Delete bookmark</source>
         <translation>Lesezeichen löschen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="265"/>
+        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="280"/>
         <source>Move bookmark up</source>
         <translation>Lesezeichen nach oben verschieben</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="266"/>
+        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="281"/>
         <source>Move bookmark down</source>
         <translation>Lesezeichen nach unten verschieben</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="390"/>
+        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="405"/>
         <source>Add bookmark</source>
         <translation>Lesezeichen hinzufügen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="390"/>
-        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="413"/>
+        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="405"/>
+        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="428"/>
         <source>Title:</source>
         <translation>Titel:</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="391"/>
+        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="406"/>
         <source>Page %1</source>
         <translation>Seite %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="432"/>
+        <location filename="../../src/ui/bookmarks/BookmarkPanel.cpp" line="447"/>
         <source>Delete &quot;%1&quot; and its child bookmarks?</source>
         <translation>„%1“ und alle untergeordneten Lesezeichen löschen?</translation>
     </message>
@@ -216,157 +216,157 @@
 <context>
     <name>DigitalSignPage</name>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="98"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="91"/>
         <source>Select certificate</source>
         <translation>Zertifikat auswählen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="119"/>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="349"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="112"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="342"/>
         <source>Please select a certificate...</source>
         <translation>Bitte Zertifikat auswählen...</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="156"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="149"/>
         <source>Advanced</source>
         <translation>Erweitert</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="158"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="151"/>
         <source>Additional signing options.</source>
         <translation>Weitere Signaturoptionen.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="186"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="179"/>
         <source>Not available yet</source>
         <translation>Noch nicht verfügbar</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="188"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="181"/>
         <source>Add timestamp</source>
         <translation>Zeitstempel hinzufügen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="189"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="182"/>
         <source>Include a trusted timestamp in the signature.</source>
         <translation>Einen vertrauenswürdigen Zeitstempel in die Signatur aufnehmen.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="190"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="183"/>
         <source>Lock document after signing</source>
         <translation>Dokument nach dem Signieren sperren</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="191"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="184"/>
         <source>Prevent further changes to the PDF.</source>
         <translation>Weitere Änderungen am PDF verhindern.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="196"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="189"/>
         <source>Invisible signature</source>
         <translation>Unsichtbare Signatur</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="197"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="190"/>
         <source>Sign the document without a visible signature.</source>
         <translation>Das Dokument ohne sichtbare Signatur signieren.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="230"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="223"/>
         <source>Profile</source>
         <translation>Profil</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="247"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="240"/>
         <source>Default</source>
         <translation>Standard</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="247"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="240"/>
         <source>Unnamed profile</source>
         <translation>Unbenanntes Profil</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="289"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="282"/>
         <source>Profile %1</source>
         <translation>Profil %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="298"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="291"/>
         <source>%1 (copy)</source>
         <translation>%1 (Kopie)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="305"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="298"/>
         <source>Delete profile</source>
         <translation>Profil löschen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="306"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="299"/>
         <source>Delete the profile &quot;%1&quot;?</source>
         <translation>Profil „%1“ löschen?</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="336"/>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="401"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="329"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="394"/>
         <source>Unnamed certificate</source>
         <translation>Unbenanntes Zertifikat</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="338"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="331"/>
         <source>%1, expired</source>
         <translation>%1, abgelaufen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="343"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="336"/>
         <source>Valid until %1</source>
         <translation>Gültig bis %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="347"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="340"/>
         <source>New certificate...</source>
         <translation>Neues Zertifikat...</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="348"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="341"/>
         <source>No certificates found</source>
         <translation>Keine Zertifikate gefunden</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="377"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="370"/>
         <source>Delete certificate...</source>
         <translation>Zertifikat löschen...</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="380"/>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="394"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="373"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="387"/>
         <source>Only certificates created in OpenPDF Studio can be deleted.</source>
         <translation>Nur in OpenPDF Studio erstellte Zertifikate können gelöscht werden.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="393"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="386"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="395"/>
         <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="402"/>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="409"/>
         <source>Delete certificate</source>
         <translation>Zertifikat löschen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="403"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="396"/>
         <source>Delete the certificate &quot;%1&quot;? Its private key is deleted as well, so it can no longer sign. Signatures already made with it stay valid.</source>
         <translation>Das Zertifikat „%1“ löschen? Sein privater Schlüssel wird ebenfalls gelöscht, damit kann nicht mehr signiert werden. Bereits erstellte Signaturen bleiben gültig.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="410"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="403"/>
         <source>The certificate could not be deleted.</source>
         <translation>Das Zertifikat konnte nicht gelöscht werden.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="212"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="205"/>
         <source>Trusted signers</source>
         <translation>Vertrauenswürdige Unterzeichner</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="213"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="206"/>
         <source>Manage...</source>
         <translation>Verwalten…</translation>
     </message>
@@ -551,22 +551,21 @@
         <translation type="vanished">Medien</translation>
     </message>
     <message>
-        <location filename="../../src/ui/DocumentView.cpp" line="315"/>
         <source>PDF rendering is not available in this build.
 Please use a build that includes Qt6::Pdf support.
 (See build-win.sh for instructions.)</source>
-        <translation>PDF-Rendering ist in diesem Build nicht verfügbar.
+        <translation type="vanished">PDF-Rendering ist in diesem Build nicht verfügbar.
 Bitte einen Build mit Qt6::Pdf-Unterstützung verwenden.
 (Siehe build-win.sh für Anweisungen.)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/PageLayoutEngine_Grid.cpp" line="68"/>
+        <location filename="../../src/ui/view/PageLayoutEngine_Grid.cpp" line="64"/>
         <source>Page %1</source>
         <translation>Seite %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/DocumentView.cpp" line="539"/>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="304"/>
+        <location filename="../../src/ui/DocumentView.cpp" line="526"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="283"/>
         <source>Copy</source>
         <translation>Kopieren</translation>
     </message>
@@ -595,35 +594,35 @@ Bitte einen Build mit Qt6::Pdf-Unterstützung verwenden.
         <translation type="vanished">Bilder (*.png *.jpg *.jpeg *.bmp *.gif *.tiff *.webp);;Alle Dateien (*)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/DocumentView.cpp" line="373"/>
+        <location filename="../../src/ui/DocumentView.cpp" line="361"/>
         <source>Shift+click extends the selection</source>
         <translation>Shift+Klick erweitert die Auswahl</translation>
     </message>
     <message>
-        <location filename="../../src/ui/DocumentView.cpp" line="376"/>
+        <location filename="../../src/ui/DocumentView.cpp" line="364"/>
         <source>Shift: straight line in 45° steps</source>
         <translation>Shift: gerade Linie in 45°-Schritten</translation>
     </message>
     <message>
-        <location filename="../../src/ui/DocumentView.cpp" line="378"/>
+        <location filename="../../src/ui/DocumentView.cpp" line="366"/>
         <source>Shift: draw over detected images, keep the aspect ratio, move along one axis</source>
         <translation>Shift: über erkannte Bilder ziehen, Seitenverhältnis halten, entlang einer Achse verschieben</translation>
     </message>
     <message>
-        <location filename="../../src/ui/DocumentView.cpp" line="381"/>
+        <location filename="../../src/ui/DocumentView.cpp" line="369"/>
         <source>Shift+drag edits the text inside the box</source>
         <translation>Shift+Ziehen bearbeitet den Text im Rahmen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/DocumentView.cpp" line="545"/>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="308"/>
+        <location filename="../../src/ui/DocumentView.cpp" line="533"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="287"/>
         <source>Paste</source>
         <translation>Einfügen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/DocumentView.cpp" line="550"/>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="319"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="258"/>
+        <location filename="../../src/ui/DocumentView.cpp" line="539"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="297"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="240"/>
         <source>Delete</source>
         <translation>Löschen</translation>
     </message>
@@ -636,13 +635,13 @@ Bitte einen Build mit Qt6::Pdf-Unterstützung verwenden.
         <translation type="vanished">Alle Dateien (*)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/DocumentView.cpp" line="313"/>
-        <location filename="../../src/ui/DocumentView_Edit.cpp" line="105"/>
+        <location filename="../../src/ui/DocumentView.cpp" line="309"/>
+        <location filename="../../src/ui/DocumentView_Edit.cpp" line="109"/>
         <source>Drop a document here or click a tab to open</source>
         <translation>Dokument hier ablegen oder Tab anklicken</translation>
     </message>
     <message>
-        <location filename="../../src/ui/DocumentView_Document.cpp" line="296"/>
+        <location filename="../../src/ui/DocumentView_Document.cpp" line="259"/>
         <source>Signature removed</source>
         <translation>Signatur entfernt</translation>
     </message>
@@ -650,12 +649,12 @@ Bitte einen Build mit Qt6::Pdf-Unterstützung verwenden.
 <context>
     <name>DocxReader</name>
     <message>
-        <location filename="../../src/engine/import/DocxReader.cpp" line="483"/>
+        <location filename="../../src/engine/import/DocxReader.cpp" line="503"/>
         <source>The file has no readable document part.</source>
         <translation>Die Datei enthält keinen lesbaren Dokumentteil.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/import/DocxReader.cpp" line="512"/>
+        <location filename="../../src/engine/import/DocxReader.cpp" line="532"/>
         <source>The document is damaged: %1</source>
         <translation>Das Dokument ist beschädigt: %1</translation>
     </message>
@@ -757,8 +756,8 @@ Bitte einen Build mit Qt6::Pdf-Unterstützung verwenden.
 <context>
     <name>EditController</name>
     <message>
-        <location filename="../../src/ui/edit/EditController.cpp" line="43"/>
-        <source>Text bearbeiten</source>
+        <location filename="../../src/ui/edit/EditController.cpp" line="35"/>
+        <source>Edit text</source>
         <translation>Text bearbeiten</translation>
     </message>
 </context>
@@ -1209,18 +1208,18 @@ Verwenden Sie Seitenzahlen wie 1-3, 5, 8-10.</translation>
         <translation type="vanished">„%1“ wird exportiert…</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/Exporting.cpp" line="145"/>
+        <location filename="../../src/ui/export/Exporting.cpp" line="213"/>
         <source>Exporting page %1 of %2…</source>
         <translation>Seite %1 von %2 wird exportiert…</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/Exporting.cpp" line="193"/>
+        <location filename="../../src/ui/export/Exporting.cpp" line="247"/>
         <source>Writing &quot;%1&quot;…</source>
         <translation>„%1“ wird geschrieben…</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/Exporting.cpp" line="202"/>
-        <location filename="../../src/ui/export/Exporting.cpp" line="220"/>
+        <location filename="../../src/ui/export/Exporting.cpp" line="250"/>
+        <location filename="../../src/ui/export/Exporting.cpp" line="264"/>
         <source>Could not write to &quot;%1&quot;.</source>
         <translation>„%1“ konnte nicht beschrieben werden.</translation>
     </message>
@@ -1243,7 +1242,7 @@ Verwenden Sie Seitenzahlen wie 1-3, 5, 8-10.</translation>
     </message>
     <message>
         <location filename="../../src/ui/export/Exporting.cpp" line="108"/>
-        <location filename="../../src/ui/export/Exporting.cpp" line="176"/>
+        <location filename="../../src/ui/export/Exporting.cpp" line="231"/>
         <source>Could not write &quot;%1&quot;.</source>
         <translation>„%1“ konnte nicht geschrieben werden.</translation>
     </message>
@@ -1257,27 +1256,27 @@ Selecting pages for a PDF needs qpdf, which this build does not include. Exporti
 Für die Seitenauswahl bei PDF wird qpdf benötigt, das in diesem Build fehlt. Der Export als Word oder PNG ist davon nicht betroffen.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/Exporting.cpp" line="211"/>
+        <location filename="../../src/ui/export/Exporting.cpp" line="257"/>
         <source>Could not export %1 images to &quot;%2&quot;.</source>
         <translation>%1-Bilder konnten nicht nach „%2“ exportiert werden.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/Exporting.cpp" line="240"/>
+        <location filename="../../src/ui/export/Exporting.cpp" line="280"/>
         <source>Export failed</source>
         <translation>Export fehlgeschlagen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/Exporting.cpp" line="246"/>
+        <location filename="../../src/ui/export/Exporting.cpp" line="175"/>
         <source>%1 pages exported as %2 images</source>
         <translation>%1 Seiten als %2-Bilder exportiert</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/Exporting.cpp" line="249"/>
+        <location filename="../../src/ui/export/Exporting.cpp" line="178"/>
         <source>Exported as PDF/A</source>
         <translation>Als PDF/A exportiert</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/Exporting.cpp" line="250"/>
+        <location filename="../../src/ui/export/Exporting.cpp" line="179"/>
         <source>PDF/A needed these changes to &quot;%1&quot;:
 
 %2</source>
@@ -1294,7 +1293,7 @@ Für die Seitenauswahl bei PDF wird qpdf benötigt, das in diesem Build fehlt. D
         <translation type="vanished">%1 Seiten als PNG-Bilder exportiert</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/Exporting.cpp" line="247"/>
+        <location filename="../../src/ui/export/Exporting.cpp" line="176"/>
         <source>Exported &quot;%1&quot;</source>
         <translation>„%1“ exportiert</translation>
     </message>
@@ -1310,153 +1309,530 @@ Für die Seitenauswahl bei PDF wird qpdf benötigt, das in diesem Build fehlt. D
 <context>
     <name>FindController</name>
     <message>
-        <location filename="../../src/ui/view/FindController.cpp" line="322"/>
+        <location filename="../../src/ui/view/FindController.cpp" line="340"/>
         <source>Find in document</source>
         <translation>Im Dokument suchen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/FindController.cpp" line="323"/>
+        <location filename="../../src/ui/view/FindController.cpp" line="341"/>
         <source>Previous match (Shift+Enter)</source>
         <translation>Vorheriger Treffer (Umschalt+Eingabetaste)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/FindController.cpp" line="324"/>
+        <location filename="../../src/ui/view/FindController.cpp" line="342"/>
         <source>Next match (Enter)</source>
         <translation>Nächster Treffer (Eingabetaste)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/FindController.cpp" line="325"/>
+        <location filename="../../src/ui/view/FindController.cpp" line="343"/>
         <source>Close (Esc)</source>
         <translation>Schließen (Esc)</translation>
     </message>
 </context>
 <context>
+    <name>FormDesigner</name>
+    <message>
+        <location filename="../../src/ui/forms/FormDesigner.cpp" line="276"/>
+        <location filename="../../src/ui/forms/FormDesigner.cpp" line="390"/>
+        <source>New field</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormDesigner.cpp" line="357"/>
+        <source>Form field moved</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormDesigner.cpp" line="358"/>
+        <source>Form field resized</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormDesigner.cpp" line="449"/>
+        <source>Form field changed</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>FormFieldPanel</name>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="251"/>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="738"/>
+        <source>Fewer settings</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="251"/>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="738"/>
+        <source>More settings</source>
+        <translation type="unfinished">Weitere Einstellungen</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="442"/>
+        <source>Click or drag on the page to place the %1. Esc cancels.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="445"/>
+        <source>Drag a field onto the page, or draw one on the page. Click a field to change it, drag it to move it, drag a corner to resize it, Delete removes it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="508"/>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="510"/>
+        <source>Option %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="550"/>
+        <source>Option 1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="550"/>
+        <source>Option 2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="550"/>
+        <source>Option 3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="703"/>
+        <source>Form fields</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="704"/>
+        <source>Close</source>
+        <translation type="unfinished">Schließen</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="705"/>
+        <source>Text field</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="705"/>
+        <source>Check box</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="705"/>
+        <source>Radio button</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="706"/>
+        <source>Drop-down</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="706"/>
+        <source>List box</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="709"/>
+        <source>Drag onto the page, or click and then click on the page</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="713"/>
+        <source>Type</source>
+        <translation type="unfinished">Text</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="714"/>
+        <source>Name</source>
+        <translation type="unfinished">Name</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="715"/>
+        <source>Content</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="716"/>
+        <source>Value when on</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="717"/>
+        <source>Format</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="718"/>
+        <source>Decimals</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="719"/>
+        <source>Pattern</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="720"/>
+        <source>Calculation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="721"/>
+        <source>Of the fields</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="722"/>
+        <source>Tooltip</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="723"/>
+        <source>Font size</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="724"/>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="747"/>
+        <source>Minimum</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="725"/>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="748"/>
+        <source>Maximum</source>
+        <translation type="unfinished">Maximal</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="726"/>
+        <source>Only a new field can change its type.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="727"/>
+        <source>Double-click to rename, drag to sort, Delete removes an option.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="728"/>
+        <source>Add option</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="729"/>
+        <source>Required</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="730"/>
+        <source>Several lines</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="731"/>
+        <source>Read-only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="732"/>
+        <source>Own entries allowed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="733"/>
+        <source>Automatic</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="734"/>
+        <source>Names, separated by commas</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="735"/>
+        <source>Shown when the pointer rests on the field</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="736"/>
+        <source>This field keeps its own script from the file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="737"/>
+        <source>Add tooltip</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="739"/>
+        <source>Remove field</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="743"/>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="747"/>
+        <source>None</source>
+        <translation type="unfinished">Keine</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="743"/>
+        <source>Number</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="743"/>
+        <source>Percent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="743"/>
+        <source>Date</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="743"/>
+        <source>Time</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="744"/>
+        <source>ZIP code</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="744"/>
+        <source>Phone number</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="744"/>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="748"/>
+        <source>Script from the file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="747"/>
+        <source>Sum</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="747"/>
+        <source>Average</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="747"/>
+        <source>Product</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>FormLayer</name>
+    <message>
+        <location filename="../../src/ui/forms/FormLayer.cpp" line="378"/>
+        <source>Radio button added</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormLayer.cpp" line="401"/>
+        <source>Option 1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormLayer.cpp" line="401"/>
+        <source>Option 2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormLayer.cpp" line="401"/>
+        <source>Option 3</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormLayer.cpp" line="402"/>
+        <source>Form field added</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormLayer.cpp" line="410"/>
+        <source>Form field removed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormLayer.cpp" line="421"/>
+        <source>Form field filled in</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormLayer_Input.cpp" line="323"/>
+        <source>Please enter a number.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormLayer_Input.cpp" line="325"/>
+        <source>Please enter a date in the form %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormLayer_Input.cpp" line="327"/>
+        <source>Please enter a time in the form %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormLayer_Input.cpp" line="329"/>
+        <source>The entry does not have the required format.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormLayer_Input.cpp" line="332"/>
+        <source>Please enter a value from %1 to %2.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormLayer_Input.cpp" line="335"/>
+        <source>Please enter a value of at least %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormLayer_Input.cpp" line="337"/>
+        <source>Please enter a value of at most %1.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormLayer_Input.cpp" line="338"/>
+        <source>The value is outside the allowed range.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>FormatBar</name>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="261"/>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="609"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="305"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="631"/>
         <source>Font</source>
         <translation>Schriftart</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="296"/>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="610"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="339"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="632"/>
         <source>Size</source>
         <translation>Schriftgröße</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="307"/>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="615"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="347"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="637"/>
         <source>Bold</source>
         <translation>Fett</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="308"/>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="616"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="348"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="638"/>
         <source>Italic</source>
         <translation>Kursiv</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="309"/>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="617"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="349"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="639"/>
         <source>Underline</source>
         <translation>Unterstrichen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="329"/>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="342"/>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="611"/>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="618"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="368"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="381"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="633"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="640"/>
         <source>Color</source>
         <translation>Textfarbe</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="332"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="371"/>
         <source>Choose text color</source>
         <translation>Textfarbe wählen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="353"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="388"/>
         <source>Align Left</source>
         <translation>Linksbündig</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="354"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="389"/>
         <source>Center</source>
         <translation>Zentriert</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="355"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="390"/>
         <source>Align Right</source>
         <translation>Rechtsbündig</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="356"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="391"/>
         <source>Justify</source>
         <translation>Blocksatz</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="381"/>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="612"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="416"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="634"/>
         <source>Alignment</source>
         <translation>Ausrichtung</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="391"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="423"/>
         <source>List</source>
         <translation>Aufzählung</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="399"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="431"/>
         <source>Indent</source>
         <translation>Einzug</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="407"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="439"/>
         <source>No List</source>
         <translation>Keine Liste</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="408"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="440"/>
         <source>Bulleted List</source>
         <translation>Aufzählung</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="409"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="441"/>
         <source>Numbered List</source>
         <translation>Nummerierte Liste</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="419"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="451"/>
         <source>Decrease Indent</source>
         <translation>Einzug verkleinern</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="420"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="452"/>
         <source>Increase Indent</source>
         <translation>Einzug vergrößern</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="431"/>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="613"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="463"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="635"/>
         <source>List / Spacing</source>
         <translation>Aufzählung / Abstand</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="451"/>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="614"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="482"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="636"/>
         <source>Line Spacing</source>
         <translation>Zeilenabstand</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="460"/>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="619"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="487"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="641"/>
         <source>Advanced</source>
         <translation>Erweitert</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="463"/>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="620"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="490"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="642"/>
         <source>All text box options</source>
         <translation>Alle Textfeld-Optionen</translation>
     </message>
@@ -1464,13 +1840,13 @@ Für die Seitenauswahl bei PDF wird qpdf benötigt, das in diesem Build fehlt. D
 <context>
     <name>HistoryDialog</name>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="156"/>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="191"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="115"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="201"/>
         <source>Clear history</source>
         <translation>Verlauf löschen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="157"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="116"/>
         <source>Forget every recorded step except the one the document is at?
 
 The document itself is not changed, only the list of states you can go back to.</source>
@@ -1480,54 +1856,54 @@ Das Dokument selbst wird nicht verändert, nur die Liste der Stände, zu denen d
     </message>
     <message>
         <location filename="../../src/ui/history/HistoryDialog.cpp" line="66"/>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="181"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="191"/>
         <source>Change history</source>
         <translation>Änderungsverlauf</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="183"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="193"/>
         <source>Every change made to this document, newest first.</source>
         <translation>Hier siehst du alle Änderungen, die an diesem Dokument vorgenommen wurden.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="184"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="194"/>
         <source>Every change made to &quot;%1&quot;, newest first.</source>
         <translation>Hier siehst du alle Änderungen an „%1“, die neueste zuerst.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="186"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="196"/>
         <source>No changes recorded yet.</source>
         <translation>Noch keine Änderungen aufgezeichnet.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="188"/>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="248"/>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="309"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="198"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="258"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="319"/>
         <source>Go back to this state</source>
         <translation>Zu diesem Stand zurückkehren</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="189"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="199"/>
         <source>Undo</source>
         <translation>Rückgängig</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="190"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="200"/>
         <source>Redo</source>
         <translation>Wiederholen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="192"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="202"/>
         <source>Close</source>
         <translation>Schließen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="249"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="259"/>
         <source>Copy details</source>
         <translation>Details kopieren</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="310"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="320"/>
         <source>This state is part of an earlier version of the document, so it has to be loaded again.
 
 Text, image and drawing edits made since then are not part of any file yet and will be lost. Continue?</source>
@@ -1536,168 +1912,168 @@ Text, image and drawing edits made since then are not part of any file yet and w
 Text-, Bild- und Zeichenbearbeitungen seit damals stehen in keiner Datei und gehen verloren. Fortfahren?</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="324"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="334"/>
         <source>Document opened</source>
         <translation>Dokument geöffnet</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="325"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="335"/>
         <source>Text changed</source>
         <translation>Text geändert</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="326"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="336"/>
         <source>Text removed</source>
         <translation>Text gelöscht</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="327"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="337"/>
         <source>Image inserted</source>
         <translation>Bild eingefügt</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="328"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="338"/>
         <source>Image removed</source>
         <translation>Bild entfernt</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="329"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="339"/>
         <source>Link added</source>
         <translation>Link hinzugefügt</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="330"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="340"/>
         <source>Link changed</source>
         <translation>Link geändert</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="331"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="341"/>
         <source>Link removed</source>
         <translation>Link entfernt</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="339"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="349"/>
         <source>Pages rotated</source>
         <translation>Seiten gedreht</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="340"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="350"/>
         <source>Page rotated</source>
         <translation>Seite gedreht</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="341"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="351"/>
         <source>Pages deleted</source>
         <translation>Seiten gelöscht</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="342"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="352"/>
         <source>Page deleted</source>
         <translation>Seite gelöscht</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="343"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="353"/>
         <source>Pages added</source>
         <translation>Seiten hinzugefügt</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="344"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="354"/>
         <source>Page added</source>
         <translation>Seite hinzugefügt</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="345"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="355"/>
         <source>Pages reordered</source>
         <translation>Seiten neu sortiert</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="346"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="356"/>
         <source>Pages organized</source>
         <translation>Seiten organisiert</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="347"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="357"/>
         <source>Document saved</source>
         <translation>Dokument gespeichert</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="348"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="358"/>
         <source>Went back to an earlier state</source>
         <translation>Zu einem früheren Stand zurückgekehrt</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="349"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="359"/>
         <source>Image changed</source>
         <translation>Bild geändert</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="358"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="368"/>
         <source>Page %1</source>
         <translation>Seite %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="359"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="369"/>
         <source>%1 pages</source>
         <translation>%1 Seiten</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="383"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="393"/>
         <source>%1° counter-clockwise</source>
         <translation>%1° gegen den Uhrzeigersinn</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="384"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="394"/>
         <source>%1° clockwise</source>
         <translation>%1° im Uhrzeigersinn</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="395"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="405"/>
         <source>Step %1</source>
         <translation>Schritt %1</translation>
     </message>
     <message>
         <location filename="../../src/ui/history/HistoryDialog.cpp" line="26"/>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="180"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="190"/>
         <source>Change history - OpenPDF Studio</source>
         <translation>Änderungsverlauf - OpenPDF Studio</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="332"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="342"/>
         <source>Note added</source>
         <translation>Notiz hinzugefügt</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="333"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="343"/>
         <source>Note changed</source>
         <translation>Notiz geändert</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="334"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="344"/>
         <source>Note removed</source>
         <translation>Notiz entfernt</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="335"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="345"/>
         <source>Drawing added</source>
         <translation>Zeichnung hinzugefügt</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="336"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="346"/>
         <source>Drawing removed</source>
         <translation>Zeichnung entfernt</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="337"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="347"/>
         <source>Bookmarks changed</source>
         <translation>Lesezeichen geändert</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="338"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="348"/>
         <source>Page content changed</source>
         <translation>Seiteninhalt geändert</translation>
     </message>
     <message>
-        <location filename="../../src/ui/history/HistoryDialog.cpp" line="187"/>
+        <location filename="../../src/ui/history/HistoryDialog.cpp" line="197"/>
         <source>Open a document to see its change history.</source>
         <translation>Öffne ein Dokument, um seinen Änderungsverlauf zu sehen.</translation>
     </message>
@@ -1710,32 +2086,32 @@ Text-, Bild- und Zeichenbearbeitungen seit damals stehen in keiner Datei und geh
 <context>
     <name>HoverHighlight</name>
     <message>
-        <location filename="../../src/ui/view/HoverHighlight.cpp" line="76"/>
+        <location filename="../../src/ui/view/HoverHighlight.cpp" line="72"/>
         <source>Text</source>
         <translation>Text</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/HoverHighlight.cpp" line="78"/>
+        <location filename="../../src/ui/view/HoverHighlight.cpp" line="74"/>
         <source>Paragraph</source>
         <translation>Absatz</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/HoverHighlight.cpp" line="79"/>
+        <location filename="../../src/ui/view/HoverHighlight.cpp" line="75"/>
         <source>Table cell</source>
         <translation>Tabellenzelle</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/HoverHighlight.cpp" line="80"/>
+        <location filename="../../src/ui/view/HoverHighlight.cpp" line="76"/>
         <source>Form field</source>
         <translation>Formularfeld</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/HoverHighlight.cpp" line="81"/>
+        <location filename="../../src/ui/view/HoverHighlight.cpp" line="77"/>
         <source>Image</source>
         <translation>Bild</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/HoverHighlight.cpp" line="82"/>
+        <location filename="../../src/ui/view/HoverHighlight.cpp" line="78"/>
         <source>Media</source>
         <translation>Medien</translation>
     </message>
@@ -1750,49 +2126,49 @@ Text-, Bild- und Zeichenbearbeitungen seit damals stehen in keiner Datei und geh
 <context>
     <name>ImageAnnotationLayer</name>
     <message>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="262"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="267"/>
         <source>Image resized</source>
         <translation>Bildgröße geändert</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="262"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="267"/>
         <source>Image moved</source>
         <translation>Bild verschoben</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="312"/>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="421"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="291"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="395"/>
         <source>Replace image</source>
         <translation>Bild ersetzen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="314"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="293"/>
         <source>Rotate 90° left</source>
         <translation>90° nach links drehen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="315"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="294"/>
         <source>Rotate 90° right</source>
         <translation>90° nach rechts drehen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="414"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="388"/>
         <source>Image rotated</source>
         <translation>Bild gedreht</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="440"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="414"/>
         <source>Image replaced</source>
         <translation>Bild ersetzt</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="516"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="482"/>
         <source>Insert image</source>
         <translation>Bild einfügen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="422"/>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="517"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="396"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="483"/>
         <source>All files (*)</source>
         <translation>Alle Dateien (*)</translation>
     </message>
@@ -1800,18 +2176,18 @@ Text-, Bild- und Zeichenbearbeitungen seit damals stehen in keiner Datei und geh
 <context>
     <name>ImageImport</name>
     <message>
-        <location filename="../../src/engine/import/ImageImport.cpp" line="194"/>
+        <location filename="../../src/engine/import/ImageImport.cpp" line="192"/>
         <source>Images</source>
         <translation>Bilder</translation>
     </message>
     <message>
-        <location filename="../../src/engine/import/ImageImport.cpp" line="205"/>
+        <location filename="../../src/engine/import/ImageImport.cpp" line="203"/>
         <source>The image is too large.</source>
         <translation>Das Bild ist zu groß.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/import/ImageImport.cpp" line="244"/>
-        <location filename="../../src/engine/import/ImageImport.cpp" line="251"/>
+        <location filename="../../src/engine/import/ImageImport.cpp" line="242"/>
+        <location filename="../../src/engine/import/ImageImport.cpp" line="249"/>
         <source>The PDF could not be written.</source>
         <translation>Die PDF konnte nicht geschrieben werden.</translation>
     </message>
@@ -2181,14 +2557,14 @@ Text-, Bild- und Zeichenbearbeitungen seit damals stehen in keiner Datei und geh
         <translation type="vanished">Anhang</translation>
     </message>
     <message>
-        <location filename="../../src/ui/panels/LeftSidebar.cpp" line="88"/>
-        <location filename="../../src/ui/panels/LeftSidebar.cpp" line="199"/>
+        <location filename="../../src/ui/panels/LeftSidebar.cpp" line="89"/>
+        <location filename="../../src/ui/panels/LeftSidebar.cpp" line="200"/>
         <source>Customize Tools</source>
         <translation>Werkzeuge anpassen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/panels/LeftSidebar.cpp" line="94"/>
-        <location filename="../../src/ui/panels/LeftSidebar.cpp" line="201"/>
+        <location filename="../../src/ui/panels/LeftSidebar.cpp" line="95"/>
+        <location filename="../../src/ui/panels/LeftSidebar.cpp" line="202"/>
         <source>Settings</source>
         <translation>Einstellungen</translation>
     </message>
@@ -2260,12 +2636,12 @@ Text-, Bild- und Zeichenbearbeitungen seit damals stehen in keiner Datei und geh
 <context>
     <name>LicensePage</name>
     <message>
-        <location filename="../../src/drm/LicensePage.cpp" line="150"/>
+        <location filename="../../src/drm/LicensePage.cpp" line="160"/>
         <source>Remove License</source>
         <translation>Lizenz entfernen</translation>
     </message>
     <message>
-        <location filename="../../src/drm/LicensePage.cpp" line="152"/>
+        <location filename="../../src/drm/LicensePage.cpp" line="162"/>
         <source>License key on record</source>
         <translation>Lizenzschlüssel hinterlegt</translation>
     </message>
@@ -2274,53 +2650,53 @@ Text-, Bild- und Zeichenbearbeitungen seit damals stehen in keiner Datei und geh
         <translation type="vanished">Lizenziert für %1</translation>
     </message>
     <message>
-        <location filename="../../src/drm/LicensePage.cpp" line="154"/>
-        <location filename="../../src/drm/LicensePage.cpp" line="166"/>
+        <location filename="../../src/drm/LicensePage.cpp" line="164"/>
+        <location filename="../../src/drm/LicensePage.cpp" line="176"/>
         <source>Set by the installer for every account on this machine.</source>
         <translation>Vom Setup für alle Konten dieses Rechners hinterlegt.</translation>
     </message>
     <message>
-        <location filename="../../src/drm/LicensePage.cpp" line="155"/>
+        <location filename="../../src/drm/LicensePage.cpp" line="165"/>
         <source>Entered in this application. Business use is covered.</source>
         <translation>In der Anwendung eingegeben. Geschäftliche Nutzung ist abgedeckt.</translation>
     </message>
     <message>
-        <location filename="../../src/drm/LicensePage.cpp" line="157"/>
+        <location filename="../../src/drm/LicensePage.cpp" line="167"/>
         <source>Valid until %1.</source>
         <translation>Gültig bis %1.</translation>
     </message>
     <message>
-        <location filename="../../src/drm/LicensePage.cpp" line="162"/>
+        <location filename="../../src/drm/LicensePage.cpp" line="172"/>
         <source>License expired on %1</source>
         <translation>Lizenz abgelaufen am %1</translation>
     </message>
     <message>
-        <location filename="../../src/drm/LicensePage.cpp" line="164"/>
+        <location filename="../../src/drm/LicensePage.cpp" line="174"/>
         <source>License key not valid</source>
         <translation>Lizenzschlüssel ungültig</translation>
     </message>
     <message>
-        <location filename="../../src/drm/LicensePage.cpp" line="172"/>
+        <location filename="../../src/drm/LicensePage.cpp" line="182"/>
         <source>Activate License</source>
         <translation>Lizenz aktivieren</translation>
     </message>
     <message>
-        <location filename="../../src/drm/LicensePage.cpp" line="178"/>
+        <location filename="../../src/drm/LicensePage.cpp" line="188"/>
         <source>Evaluation: 1 day left</source>
         <translation>Evaluierung: noch 1 Tag</translation>
     </message>
     <message>
-        <location filename="../../src/drm/LicensePage.cpp" line="179"/>
+        <location filename="../../src/drm/LicensePage.cpp" line="189"/>
         <source>Evaluation: %1 days left</source>
         <translation>Evaluierung: noch %1 Tage</translation>
     </message>
     <message>
-        <location filename="../../src/drm/LicensePage.cpp" line="181"/>
+        <location filename="../../src/drm/LicensePage.cpp" line="191"/>
         <source>Business use is free to evaluate for %1 days. No key needed yet.</source>
         <translation>Geschäftliche Nutzung darf %1 Tage kostenlos getestet werden. Noch ist kein Schlüssel nötig.</translation>
     </message>
     <message>
-        <location filename="../../src/drm/LicensePage.cpp" line="184"/>
+        <location filename="../../src/drm/LicensePage.cpp" line="194"/>
         <source>Evaluation period ended</source>
         <translation>Evaluierungszeitraum abgelaufen</translation>
     </message>
@@ -2329,74 +2705,74 @@ Text-, Bild- und Zeichenbearbeitungen seit damals stehen in keiner Datei und geh
         <translation type="vanished">Geschäftliche Nutzung braucht einen Lizenzschlüssel. OpenPDF Studio läuft in jedem Fall weiter. Nichts wird abgeschaltet.</translation>
     </message>
     <message>
-        <location filename="../../src/drm/LicensePage.cpp" line="167"/>
-        <location filename="../../src/drm/LicensePage.cpp" line="186"/>
+        <location filename="../../src/drm/LicensePage.cpp" line="177"/>
+        <location filename="../../src/drm/LicensePage.cpp" line="196"/>
         <source>Business use requires a license. Please enter a license key.</source>
         <translation>Für die geschäftliche Nutzung ist eine Lizenz erforderlich. Bitte einen Lizenzschlüssel eingeben.</translation>
     </message>
     <message>
-        <location filename="../../src/drm/LicensePage.cpp" line="199"/>
+        <location filename="../../src/drm/LicensePage.cpp" line="209"/>
         <source>License key removed.</source>
         <translation>Lizenzschlüssel entfernt.</translation>
     </message>
     <message>
-        <location filename="../../src/drm/LicensePage.cpp" line="213"/>
+        <location filename="../../src/drm/LicensePage.cpp" line="223"/>
         <source>This license key expired on %1.</source>
         <translation>Dieser Lizenzschlüssel ist am %1 abgelaufen.</translation>
     </message>
     <message>
-        <location filename="../../src/drm/LicensePage.cpp" line="216"/>
+        <location filename="../../src/drm/LicensePage.cpp" line="226"/>
         <source>This license key is for another product.</source>
         <translation>Dieser Lizenzschlüssel gilt für ein anderes Produkt.</translation>
     </message>
     <message>
-        <location filename="../../src/drm/LicensePage.cpp" line="218"/>
+        <location filename="../../src/drm/LicensePage.cpp" line="228"/>
         <source>This license key is not valid.</source>
         <translation>Dieser Lizenzschlüssel ist ungültig.</translation>
     </message>
     <message>
-        <location filename="../../src/drm/LicensePage.cpp" line="225"/>
+        <location filename="../../src/drm/LicensePage.cpp" line="235"/>
         <source>License key saved.</source>
         <translation>Lizenzschlüssel gespeichert.</translation>
     </message>
     <message>
-        <location filename="../../src/drm/LicensePage.cpp" line="299"/>
-        <location filename="../../src/drm/LicensePage.cpp" line="304"/>
+        <location filename="../../src/drm/LicensePage.cpp" line="309"/>
+        <location filename="../../src/drm/LicensePage.cpp" line="314"/>
         <source>License Key</source>
         <translation>Lizenzschlüssel</translation>
     </message>
     <message>
-        <location filename="../../src/drm/LicensePage.cpp" line="300"/>
+        <location filename="../../src/drm/LicensePage.cpp" line="310"/>
         <source>This installation is set up for business use. Enter your license key here.</source>
         <translation>Diese Installation ist als geschäftliche Nutzung eingerichtet. Hier den Lizenzschlüssel eintragen.</translation>
     </message>
     <message>
-        <location filename="../../src/drm/LicensePage.cpp" line="302"/>
+        <location filename="../../src/drm/LicensePage.cpp" line="312"/>
         <source>LICENSE STATUS</source>
         <translation>LIZENZSTATUS</translation>
     </message>
     <message>
-        <location filename="../../src/drm/LicensePage.cpp" line="303"/>
+        <location filename="../../src/drm/LicensePage.cpp" line="313"/>
         <source>ACTIVATE LICENSE</source>
         <translation>LIZENZ AKTIVIEREN</translation>
     </message>
     <message>
-        <location filename="../../src/drm/LicensePage.cpp" line="305"/>
+        <location filename="../../src/drm/LicensePage.cpp" line="315"/>
         <source>Enter your license key</source>
         <translation>Lizenzschlüssel eingeben</translation>
     </message>
     <message>
-        <location filename="../../src/drm/LicensePage.cpp" line="306"/>
+        <location filename="../../src/drm/LicensePage.cpp" line="316"/>
         <source>NEED A LICENSE?</source>
         <translation>NOCH KEINE LIZENZ?</translation>
     </message>
     <message>
-        <location filename="../../src/drm/LicensePage.cpp" line="307"/>
+        <location filename="../../src/drm/LicensePage.cpp" line="317"/>
         <source>A Business License covers business use of OpenPDF Studio and supports the development.</source>
         <translation>Eine Business-Lizenz deckt die geschäftliche Nutzung von OpenPDF Studio ab und unterstützt die Entwicklung.</translation>
     </message>
     <message>
-        <location filename="../../src/drm/LicensePage.cpp" line="309"/>
+        <location filename="../../src/drm/LicensePage.cpp" line="319"/>
         <source>Get License</source>
         <translation>Lizenz holen</translation>
     </message>
@@ -2404,71 +2780,71 @@ Text-, Bild- und Zeichenbearbeitungen seit damals stehen in keiner Datei und geh
 <context>
     <name>LinkAnnotationLayer</name>
     <message>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="179"/>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="195"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="172"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="188"/>
         <source>Link</source>
         <translation>Link</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="196"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="189"/>
         <source>Link address:</source>
         <translation>Linkadresse:</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="199"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="192"/>
         <source>Set Link</source>
         <translation>Link setzen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="183"/>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="216"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="176"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="208"/>
         <source>Open Link</source>
         <translation>Link öffnen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="218"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="209"/>
         <source>Open Link in New Tab</source>
         <translation>Link in neuem Tab öffnen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="223"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="213"/>
         <source>Copy Link Address</source>
         <translation>Linkadresse kopieren</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="226"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="215"/>
         <source>Edit Link</source>
         <translation>Link bearbeiten</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="228"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="216"/>
         <source>Delete Link</source>
         <translation>Link löschen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="230"/>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="283"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="218"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="271"/>
         <source>Add Link...</source>
         <translation>Link hinzufügen …</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="252"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="240"/>
         <source>Edit link</source>
         <translation>Link bearbeiten</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="269"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="257"/>
         <source>Delete link</source>
         <translation>Link löschen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="319"/>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="361"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="306"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="343"/>
         <source>Add link</source>
         <translation>Link hinzufügen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="180"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="173"/>
         <source>Open this link in the browser?</source>
         <translation>Diesen Link im Browser öffnen?</translation>
     </message>
@@ -2476,33 +2852,33 @@ Text-, Bild- und Zeichenbearbeitungen seit damals stehen in keiner Datei und geh
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="136"/>
-        <location filename="../../src/ui/MainWindow.cpp" line="150"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="144"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="158"/>
         <source>Default PDF Application</source>
         <translation>Standard-PDF-Anwendung</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="137"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="145"/>
         <source>OpenPDF Studio is not your default application for PDF files. Would you like to make it the default?</source>
         <translation>OpenPDF Studio ist nicht Ihre Standardanwendung für PDF-Dateien. Möchten Sie es als Standard festlegen?</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="140"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="148"/>
         <source>Windows then opens its settings for default apps, where you choose OpenPDF Studio for PDF files.</source>
         <translation>Windows öffnet dann seine Einstellungen für Standard-Apps, in denen Sie OpenPDF Studio für PDF-Dateien auswählen.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="142"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="150"/>
         <source>Make Default</source>
         <translation>Als Standard festlegen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="143"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="151"/>
         <source>No</source>
         <translation>Nein</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="151"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="159"/>
         <source>OpenPDF Studio could not be made the default application for PDF files.</source>
         <translation>OpenPDF Studio konnte nicht als Standardanwendung für PDF-Dateien festgelegt werden.</translation>
     </message>
@@ -2519,12 +2895,12 @@ Text-, Bild- und Zeichenbearbeitungen seit damals stehen in keiner Datei und geh
         <translation type="vanished">Das Dokument konnte nicht gedruckt werden.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="903"/>
+        <location filename="../../src/ui/MainWindow_Files.cpp" line="220"/>
         <source>PDF files (*.pdf)</source>
         <translation>PDF-Dateien (*.pdf)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="902"/>
+        <location filename="../../src/ui/MainWindow_Files.cpp" line="219"/>
         <source>Save PDF As</source>
         <translation>PDF speichern unter</translation>
     </message>
@@ -2565,19 +2941,19 @@ Text-, Bild- und Zeichenbearbeitungen seit damals stehen in keiner Datei und geh
         <translation type="vanished">Lizenzschlüssel eingeben</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="176"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="184"/>
         <source>Later</source>
         <translation>Später</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="883"/>
-        <location filename="../../src/ui/MainWindow.cpp" line="888"/>
-        <location filename="../../src/ui/MainWindow.cpp" line="892"/>
+        <location filename="../../src/ui/MainWindow_Files.cpp" line="200"/>
+        <location filename="../../src/ui/MainWindow_Files.cpp" line="205"/>
+        <location filename="../../src/ui/MainWindow_Files.cpp" line="209"/>
         <source>Save failed</source>
         <translation>Speichern fehlgeschlagen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="893"/>
+        <location filename="../../src/ui/MainWindow_Files.cpp" line="210"/>
         <source>Could not write &quot;%1&quot;.
 
 The file may be write-protected or open in another program. The document is unchanged. Try saving it under a different name.</source>
@@ -2598,78 +2974,78 @@ Die Datei ist möglicherweise schreibgeschützt oder in einem anderen Programm g
         <translation type="vanished">Dieser Stand konnte nicht wiederhergestellt werden. Die Kopie des Dokuments, in der er lag, ist nicht mehr vorhanden.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="1089"/>
+        <location filename="../../src/ui/MainWindow_Tools.cpp" line="123"/>
         <source>Edit Mode</source>
         <translation>Bearbeitungsmodus</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="1090"/>
+        <location filename="../../src/ui/MainWindow_Tools.cpp" line="124"/>
         <source>Do you want to enable Edit Mode?</source>
         <translation>Möchten Sie den Bearbeitungsmodus aktivieren?</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="1325"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="587"/>
         <source>Untitled</source>
         <translation>Unbenannt</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="1329"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="591"/>
         <source>Unsaved Changes</source>
         <translation>Nicht gespeicherte Änderungen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="1330"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="592"/>
         <source>Save changes to &quot;%1&quot;?</source>
         <translation>Änderungen an „%1&quot; speichern?</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="712"/>
+        <location filename="../../src/ui/MainWindow_Files.cpp" line="29"/>
         <source>Open Document</source>
         <translation>Dokument öffnen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="730"/>
+        <location filename="../../src/ui/MainWindow_Files.cpp" line="47"/>
         <source>Cannot open file</source>
         <translation>Datei lässt sich nicht öffnen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="786"/>
+        <location filename="../../src/ui/MainWindow_Files.cpp" line="103"/>
         <source>There is no room to put the converted file.</source>
         <translation>Für die umgewandelte Datei ist kein Platz.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="801"/>
-        <location filename="../../src/ui/MainWindow.cpp" line="824"/>
+        <location filename="../../src/ui/MainWindow_Files.cpp" line="118"/>
+        <location filename="../../src/ui/MainWindow_Files.cpp" line="141"/>
         <source>Import failed</source>
         <translation>Import fehlgeschlagen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="731"/>
+        <location filename="../../src/ui/MainWindow_Files.cpp" line="48"/>
         <source>&quot;%1&quot; is not a PDF and cannot be turned into one.</source>
         <translation>„%1“ ist kein PDF und lässt sich auch in keines umwandeln.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="171"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="179"/>
         <source>Update available</source>
         <translation>Update verfügbar</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="172"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="180"/>
         <source>OpenPDF Studio %1 is available.</source>
         <translation>OpenPDF Studio %1 ist verfügbar.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="173"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="181"/>
         <source>You are running %1.</source>
         <translation>Sie verwenden %1.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="174"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="182"/>
         <source>Open download page</source>
         <translation>Downloadseite öffnen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="802"/>
+        <location filename="../../src/ui/MainWindow_Files.cpp" line="119"/>
         <source>&quot;%1&quot; could not be turned into a PDF.
 
 %2</source>
@@ -2678,17 +3054,17 @@ Die Datei ist möglicherweise schreibgeschützt oder in einem anderen Programm g
 %2</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="825"/>
+        <location filename="../../src/ui/MainWindow_Files.cpp" line="142"/>
         <source>&quot;%1&quot; was converted, but the result could not be opened.</source>
         <translation>„%1“ wurde umgewandelt, das Ergebnis ließ sich aber nicht öffnen.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="771"/>
+        <location filename="../../src/ui/MainWindow_Files.cpp" line="88"/>
         <source>Cannot add pages</source>
         <translation>Seiten können nicht hinzugefügt werden</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="772"/>
+        <location filename="../../src/ui/MainWindow_Files.cpp" line="89"/>
         <source>The pages of &quot;%1&quot; could not be added.</source>
         <translation>Die Seiten von „%1“ konnten nicht hinzugefügt werden.</translation>
     </message>
@@ -2700,12 +3076,12 @@ Die Datei ist möglicherweise schreibgeschützt oder in einem anderen Programm g
         <translation type="vanished">Eigenschaften bearbeiten</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="248"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="230"/>
         <source>Play</source>
         <translation>Abspielen</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="250"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="232"/>
         <source>Save media as...</source>
         <translation>Medium speichern unter …</translation>
     </message>
@@ -2714,72 +3090,72 @@ Die Datei ist möglicherweise schreibgeschützt oder in einem anderen Programm g
         <translation type="vanished">Entfernen</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="253"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="235"/>
         <source>Replace media</source>
         <translation>Medium ersetzen</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="294"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="304"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="276"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="286"/>
         <source>Media removed</source>
         <translation>Medium entfernt</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="393"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="370"/>
         <source>Save media as</source>
         <translation>Medium speichern unter</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="398"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="773"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="793"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="815"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="831"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="921"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="938"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="954"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="970"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="993"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="1021"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="1029"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="1053"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="1088"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="1160"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="375"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="82"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="102"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="124"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="140"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="241"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="80"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="97"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="113"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="129"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="152"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="180"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="188"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="212"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="247"/>
         <source>Rich Media</source>
         <translation>Rich Media</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="399"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="376"/>
         <source>Could not write &quot;%1&quot;.</source>
         <translation>„%1“ konnte nicht geschrieben werden.</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="593"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="30"/>
         <source>Media files (*.mp4 *.m4v *.mov *.webm *.mkv *.avi *.mp3 *.m4a *.wav *.ogg *.opus *.flac);;All files (*)</source>
         <translation>Mediendateien (*.mp4 *.m4v *.mov *.webm *.mkv *.avi *.mp3 *.m4a *.wav *.ogg *.opus *.flac);;Alle Dateien (*)</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="595"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="32"/>
         <source>Choose media</source>
         <translation>Medium wählen</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="757"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="690"/>
         <source>Media changed</source>
         <translation>Medium geändert</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="769"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="78"/>
         <source>%1, an unsupported format</source>
         <translation>%1, ein nicht unterstütztes Format</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="770"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="79"/>
         <source>%1 in %2</source>
         <translation>%1 in %2</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="774"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="83"/>
         <source>This file is %1. Most PDF viewers play only H.264 video in an MP4 container, so for many people the video will be a still image.
 
 Install ffmpeg to convert it, or embed it as it is.</source>
@@ -2788,104 +3164,104 @@ Install ffmpeg to convert it, or embed it as it is.</source>
 Installieren Sie ffmpeg, um sie umzuwandeln, oder betten Sie sie unverändert ein.</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="782"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="91"/>
         <source>Install ffmpeg…</source>
         <translation>ffmpeg installieren…</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="794"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="103"/>
         <source>This file is %1.</source>
         <translation>Diese Datei ist %1.</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="796"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="105"/>
         <source>H.264 in an MP4 container is what plays everywhere: in PDF viewers, in browsers and on phones. Convert it now so the video works for everyone who opens the document?</source>
         <translation>H.264 im MP4-Container läuft überall: in PDF-Viewern, in Browsern und auf Smartphones. Jetzt umwandeln, damit das Video für alle funktioniert, die das Dokument öffnen?</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="799"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="108"/>
         <source>Convert</source>
         <translation>Umwandeln</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="800"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="109"/>
         <source>Embed as is</source>
         <translation>Unverändert einbetten</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="813"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="122"/>
         <source>Converting %1...</source>
         <translation>%1 wird umgewandelt …</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="814"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="952"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="123"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="111"/>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="832"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="141"/>
         <source>The file could not be converted.</source>
         <translation>Die Datei konnte nicht umgewandelt werden.</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="870"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="1152"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="179"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="233"/>
         <source>Media inserted</source>
         <translation>Medium eingefügt</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="907"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="66"/>
         <source>%1 in %2, %3 by %4 pixels.</source>
         <translation>%1 in %2, %3 × %4 Pixel.</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="910"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="69"/>
         <source>%1 in %2.</source>
         <translation>%1 in %2.</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="914"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="73"/>
         <source>Video this large is more than some systems will decode. A smaller copy usually plays, and the document keeps the original.</source>
         <translation>Ein so großes Video können manche Systeme nicht dekodieren. Eine kleinere Kopie läuft meist, das Dokument behält das Original.</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="922"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="81"/>
         <source>This video could not be played here: %1</source>
         <translation>Dieses Video konnte hier nicht abgespielt werden: %1</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="929"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="88"/>
         <source>Play a smaller copy</source>
         <translation>Kleinere Kopie abspielen</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="931"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="90"/>
         <source>Open in system player</source>
         <translation>Im Systemplayer öffnen</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="939"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="98"/>
         <source>No media player was found on this system.</source>
         <translation>Auf diesem System wurde kein Mediaplayer gefunden.</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="952"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="111"/>
         <source>Preparing a smaller copy...</source>
         <translation>Kleinere Kopie wird erstellt …</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="971"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="130"/>
         <source>The smaller copy could not be made.</source>
         <translation>Die kleinere Kopie konnte nicht erstellt werden.</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="994"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="153"/>
         <source>Play &quot;%1&quot; from this document?</source>
         <translation>„%1“ aus diesem Dokument abspielen?</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="996"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="155"/>
         <source>Media in a PDF is chosen by whoever made the file. Playing it hands the data to a decoder, in this build possibly to a player outside OpenPDF Studio. Play it only if you trust the document.</source>
         <translation>Medien in einer PDF wählt aus, wer die Datei erstellt hat. Beim Abspielen gehen die Daten an einen Decoder, in diesem Build eventuell an einen Player außerhalb von OpenPDF Studio. Spielen Sie es nur ab, wenn Sie dem Dokument vertrauen.</translation>
     </message>
@@ -2898,32 +3274,32 @@ Installieren Sie ffmpeg, um sie umzuwandeln, oder betten Sie sie unverändert ei
         <translation type="vanished">Immer für dieses Dokument</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="1022"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="181"/>
         <source>This media points to a file outside the document, so OpenPDF Studio does not open it.</source>
         <translation>Dieses Medium verweist auf eine Datei außerhalb des Dokuments, daher öffnet OpenPDF Studio es nicht.</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="1030"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="189"/>
         <source>The media could not be read from the document.</source>
         <translation>Das Medium konnte nicht aus dem Dokument gelesen werden.</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="1054"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="213"/>
         <source>The page this media sits on is not on screen, so it cannot be played here.</source>
         <translation>Die Seite mit diesem Medium ist nicht im Bild, daher kann es hier nicht abgespielt werden.</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="1089"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="248"/>
         <source>No media player was found. Install VLC or mpv, or set a custom player under Settings, Media Playback.</source>
         <translation>Kein Mediaplayer gefunden. Installieren Sie VLC oder mpv oder legen Sie unter Einstellungen, Medienwiedergabe einen eigenen Player fest.</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="1161"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="242"/>
         <source>The video could not be added as a new page.</source>
         <translation>Das Video konnte nicht als neue Seite hinzugefügt werden.</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="999"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="158"/>
         <source>Trust</source>
         <translation>Vertrauen</translation>
     </message>
@@ -3039,44 +3415,44 @@ Installieren Sie ffmpeg, um sie umzuwandeln, oder betten Sie sie unverändert ei
 <context>
     <name>NoteLayer</name>
     <message>
-        <location filename="../../src/ui/notes/NoteLayer.cpp" line="603"/>
+        <location filename="../../src/ui/notes/NoteLayer.cpp" line="569"/>
         <source>Unpin note</source>
         <translation>Notiz lösen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NoteLayer.cpp" line="211"/>
+        <location filename="../../src/ui/notes/NoteLayer.cpp" line="185"/>
         <source>Note</source>
         <translation>Notiz</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NoteLayer.cpp" line="366"/>
-        <location filename="../../src/ui/notes/NoteLayer.cpp" line="522"/>
+        <location filename="../../src/ui/notes/NoteLayer.cpp" line="334"/>
+        <location filename="../../src/ui/notes/NoteLayer.cpp" line="488"/>
         <source>Move note</source>
         <translation>Notiz verschieben</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NoteLayer.cpp" line="351"/>
-        <location filename="../../src/ui/notes/NoteLayer.cpp" line="366"/>
+        <location filename="../../src/ui/notes/NoteLayer.cpp" line="319"/>
+        <location filename="../../src/ui/notes/NoteLayer.cpp" line="334"/>
         <source>Link note</source>
         <translation>Notiz verknüpfen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NoteLayer.cpp" line="440"/>
+        <location filename="../../src/ui/notes/NoteLayer.cpp" line="406"/>
         <source>Unlink note</source>
         <translation>Notiz lösen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NoteLayer.cpp" line="603"/>
+        <location filename="../../src/ui/notes/NoteLayer.cpp" line="569"/>
         <source>Pin note</source>
         <translation>Notiz anheften</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NoteLayer.cpp" line="563"/>
+        <location filename="../../src/ui/notes/NoteLayer.cpp" line="529"/>
         <source>Edit note</source>
         <translation>Notiz bearbeiten</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NoteLayer.cpp" line="631"/>
+        <location filename="../../src/ui/notes/NoteLayer.cpp" line="597"/>
         <source>Change note color</source>
         <translation>Notizfarbe ändern</translation>
     </message>
@@ -3086,23 +3462,23 @@ Installieren Sie ffmpeg, um sie umzuwandeln, oder betten Sie sie unverändert ei
         <translation>Seite %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NoteLayer.cpp" line="556"/>
+        <location filename="../../src/ui/notes/NoteLayer.cpp" line="522"/>
         <source>Untitled note</source>
         <translation>Notiz ohne Titel</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NoteLayer.cpp" line="589"/>
+        <location filename="../../src/ui/notes/NoteLayer.cpp" line="555"/>
         <source>Delete note</source>
         <translation>Notiz löschen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NoteLayer.cpp" line="307"/>
+        <location filename="../../src/ui/notes/NoteLayer.cpp" line="275"/>
         <source>Add note</source>
         <translation>Notiz hinzufügen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NoteLayer.cpp" line="297"/>
-        <location filename="../../src/ui/notes/NoteLayer.cpp" line="855"/>
+        <location filename="../../src/ui/notes/NoteLayer.cpp" line="265"/>
+        <location filename="../../src/ui/notes/NoteLayer.cpp" line="760"/>
         <source>New note</source>
         <translation>Neue Notiz</translation>
     </message>
@@ -3118,24 +3494,24 @@ Installieren Sie ffmpeg, um sie umzuwandeln, oder betten Sie sie unverändert ei
         <translation type="vanished">Speichern</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="844"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="732"/>
         <source>Notes</source>
         <translation>Notizen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="624"/>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="698"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="500"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="557"/>
         <source>Title</source>
         <translation>Titel</translation>
     </message>
     <message>
         <location filename="../../src/ui/notes/NoteLayer_Box.cpp" line="140"/>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="688"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="666"/>
         <source>Drag onto the page to move the note</source>
         <translation>Auf die Seite ziehen, um die Notiz zu verschieben</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="762"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="625"/>
         <source>Unpin</source>
         <translation>Lösen</translation>
     </message>
@@ -3153,81 +3529,81 @@ Installieren Sie ffmpeg, um sie umzuwandeln, oder betten Sie sie unverändert ei
     </message>
     <message>
         <location filename="../../src/ui/notes/NoteLayer_Box.cpp" line="163"/>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="632"/>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="703"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="508"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="562"/>
         <source>Write a note…</source>
         <translation>Notiz schreiben…</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="744"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="607"/>
         <source>Page %1</source>
         <translation>Seite %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="716"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="575"/>
         <source>Untitled note</source>
         <translation>Notiz ohne Titel</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="617"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="493"/>
         <source>Drag onto the page to place the note</source>
         <translation>Auf die Seite ziehen, um die Notiz zu platzieren</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="651"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="527"/>
         <source>Drag onto the page</source>
         <translation>Auf die Seite ziehen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="655"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="531"/>
         <source>Discard</source>
         <translation>Verwerfen</translation>
     </message>
     <message>
         <location filename="../../src/ui/notes/NoteLayer_Box.cpp" line="186"/>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="743"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="606"/>
         <source>“%1” · p. %2</source>
         <translation>„%1“ · S. %2</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="709"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="568"/>
         <source>Note color</source>
         <translation>Notizfarbe</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="750"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="613"/>
         <source>Unlink from the text</source>
         <translation>Vom Text lösen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="762"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="625"/>
         <source>Pin to top</source>
         <translation>Oben anheften</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="770"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="633"/>
         <source>Show on page</source>
         <translation>Auf der Seite zeigen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="776"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="639"/>
         <source>Delete note</source>
         <translation>Notiz löschen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="783"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="646"/>
         <source>Pinned</source>
         <translation>Angeheftet</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="830"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="718"/>
         <source>No notes yet.
 Click + and drag the new note onto the page. Let go over text to link it.</source>
         <translation>Noch keine Notizen.
 Klicken Sie auf + und ziehen Sie die neue Notiz auf die Seite. Über Text losgelassen, wird sie mit ihm verknüpft.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="846"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="734"/>
         <source>New note: click, then drag it onto the page</source>
         <translation>Neue Notiz: klicken, dann auf die Seite ziehen</translation>
     </message>
@@ -3238,7 +3614,7 @@ Click + to add one, or drag the + onto the page.</source>
 Klicken Sie auf +, um eine hinzuzufügen, oder ziehen Sie das + auf die Seite.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="845"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="733"/>
         <source>Close notes</source>
         <translation>Notizen schließen</translation>
     </message>
@@ -3254,12 +3630,12 @@ Klicken Sie auf +, um eine hinzuzufügen, oder ziehen Sie das + auf die Seite.</
 <context>
     <name>OdtReader</name>
     <message>
-        <location filename="../../src/engine/import/OdtReader.cpp" line="243"/>
+        <location filename="../../src/engine/import/OdtReader.cpp" line="240"/>
         <source>The file has no readable document part.</source>
         <translation>Die Datei enthält keinen lesbaren Dokumentteil.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/import/OdtReader.cpp" line="264"/>
+        <location filename="../../src/engine/import/OdtReader.cpp" line="261"/>
         <source>The document is damaged: %1</source>
         <translation>Das Dokument ist beschädigt: %1</translation>
     </message>
@@ -3369,111 +3745,111 @@ Geben Sie das Passwort ein, um die Datei zu öffnen:</translation>
 <context>
     <name>PdfA</name>
     <message>
-        <location filename="../../src/engine/export/PdfA.cpp" line="77"/>
+        <location filename="../../src/engine/export/PdfA.cpp" line="75"/>
         <source>Digital signatures were removed, because rewriting the file breaks them. Their visible stamps stay.</source>
         <translation>Digitale Signaturen wurden entfernt, weil das Neuschreiben der Datei sie ungültig macht. Ihre sichtbaren Stempel bleiben.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/export/PdfA.cpp" line="88"/>
+        <location filename="../../src/engine/export/PdfA.cpp" line="86"/>
         <source>The XFA form data was removed. The form fields stay.</source>
         <translation>Die XFA-Formulardaten wurden entfernt. Die Formularfelder bleiben.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/export/PdfA.cpp" line="141"/>
+        <location filename="../../src/engine/export/PdfA.cpp" line="139"/>
         <source>Scripts and actions that PDF/A does not allow were removed.</source>
         <translation>Skripte und Aktionen, die PDF/A nicht erlaubt, wurden entfernt.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/export/PdfA.cpp" line="199"/>
+        <location filename="../../src/engine/export/PdfA.cpp" line="197"/>
         <source>Page %1 has an annotation without the appearance PDF/A requires.</source>
         <translation>Seite %1 hat eine Anmerkung ohne die Darstellung, die PDF/A verlangt.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/export/PdfA.cpp" line="230"/>
+        <location filename="../../src/engine/export/PdfA.cpp" line="228"/>
         <source>Media, sound and 3D content was removed. PDF/A cannot hold it.</source>
         <translation>Medien, Ton und 3D-Inhalte wurden entfernt. PDF/A kann sie nicht enthalten.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/export/PdfA.cpp" line="235"/>
-        <location filename="../../src/engine/export/PdfA.cpp" line="578"/>
+        <location filename="../../src/engine/export/PdfA.cpp" line="233"/>
+        <location filename="../../src/engine/export/PdfA.cpp" line="576"/>
         <source>The document has file attachments, which PDF/A-2 does not allow.</source>
         <translation>Das Dokument hat Dateianhänge, die PDF/A-2 nicht erlaubt.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/export/PdfA.cpp" line="240"/>
+        <location filename="../../src/engine/export/PdfA.cpp" line="238"/>
         <source>Hidden annotations were removed. PDF/A does not allow hidden content.</source>
         <translation>Ausgeblendete Anmerkungen wurden entfernt. PDF/A erlaubt keine verborgenen Inhalte.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/export/PdfA.cpp" line="361"/>
+        <location filename="../../src/engine/export/PdfA.cpp" line="359"/>
         <source>The document draws content from other files, which PDF/A does not allow.</source>
         <translation>Das Dokument holt Inhalte aus anderen Dateien, was PDF/A nicht erlaubt.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/export/PdfA.cpp" line="374"/>
-        <location filename="../../src/engine/export/PdfA.cpp" line="378"/>
+        <location filename="../../src/engine/export/PdfA.cpp" line="372"/>
+        <location filename="../../src/engine/export/PdfA.cpp" line="376"/>
         <source>The document contains PostScript, which PDF/A does not allow.</source>
         <translation>Das Dokument enthält PostScript, das PDF/A nicht erlaubt.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/export/PdfA.cpp" line="532"/>
+        <location filename="../../src/engine/export/PdfA.cpp" line="530"/>
         <source>No colour profile is available to write PDF/A.</source>
         <translation>Für PDF/A ist kein Farbprofil verfügbar.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/export/PdfA.cpp" line="586"/>
+        <location filename="../../src/engine/export/PdfA.cpp" line="584"/>
         <source>CMYK colours are used (page %1). PDF/A would need a CMYK colour profile for them, which OpenPDF Studio does not include.</source>
         <translation>Es werden CMYK-Farben verwendet (Seite %1). PDF/A bräuchte dafür ein CMYK-Farbprofil, das OpenPDF Studio nicht mitliefert.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/export/PdfAFonts.cpp" line="37"/>
+        <location filename="../../src/engine/export/PdfAFonts.cpp" line="38"/>
         <source>it uses an encoding PDF/A cannot keep</source>
         <translation>sie nutzt eine Kodierung, die PDF/A nicht übernehmen kann</translation>
     </message>
     <message>
-        <location filename="../../src/engine/export/PdfAFonts.cpp" line="67"/>
-        <location filename="../../src/engine/export/PdfAFonts.cpp" line="80"/>
+        <location filename="../../src/engine/export/PdfAFonts.cpp" line="68"/>
+        <location filename="../../src/engine/export/PdfAFonts.cpp" line="81"/>
         <source>it shows characters its encoding leaves undefined</source>
         <translation>sie zeigt Zeichen, die ihre Kodierung nicht festlegt</translation>
     </message>
     <message>
-        <location filename="../../src/engine/export/PdfAFonts.cpp" line="89"/>
+        <location filename="../../src/engine/export/PdfAFonts.cpp" line="90"/>
         <source>it names characters PDF/A cannot identify</source>
         <translation>sie benennt Zeichen, die PDF/A nicht zuordnen kann</translation>
     </message>
     <message>
-        <location filename="../../src/engine/export/PdfAFonts.cpp" line="471"/>
-        <location filename="../../src/engine/export/PdfAGlyphs.cpp" line="354"/>
+        <location filename="../../src/engine/export/PdfAFonts.cpp" line="533"/>
+        <location filename="../../src/engine/export/PdfAGlyphs.cpp" line="356"/>
         <source>(unnamed)</source>
         <translation>(ohne Namen)</translation>
     </message>
     <message>
-        <location filename="../../src/engine/export/PdfAFonts.cpp" line="476"/>
+        <location filename="../../src/engine/export/PdfAFonts.cpp" line="538"/>
         <source>The font &quot;%1&quot; is not embedded and cannot be replaced.</source>
         <translation>Die Schrift „%1“ ist nicht eingebettet und kann nicht ersetzt werden.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/export/PdfAFonts.cpp" line="481"/>
+        <location filename="../../src/engine/export/PdfAFonts.cpp" line="543"/>
         <source>The font &quot;%1&quot; is not embedded and no installed font can stand in for it.</source>
         <translation>Die Schrift „%1“ ist nicht eingebettet, und keine installierte Schrift kann sie vertreten.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/export/PdfAFonts.cpp" line="488"/>
+        <location filename="../../src/engine/export/PdfAFonts.cpp" line="550"/>
         <source>The font &quot;%1&quot; cannot be embedded: %2.</source>
         <translation>Die Schrift „%1“ kann nicht eingebettet werden: %2.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/export/PdfAFonts.cpp" line="524"/>
+        <location filename="../../src/engine/export/PdfAFonts.cpp" line="559"/>
         <source>The font &quot;%1&quot; is not embedded and no installed font has all of its characters.</source>
         <translation>Die Schrift „%1“ ist nicht eingebettet, und keine installierte Schrift hat alle ihre Zeichen.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/export/PdfAFonts.cpp" line="526"/>
+        <location filename="../../src/engine/export/PdfAFonts.cpp" line="561"/>
         <source>The font &quot;%1&quot; is not embedded and no installed font has the same character widths.</source>
         <translation>Die Schrift „%1“ ist nicht eingebettet, und keine installierte Schrift hat dieselben Zeichenbreiten.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/export/PdfAFonts.cpp" line="560"/>
+        <location filename="../../src/engine/export/PdfAFonts.cpp" line="568"/>
         <source>The font &quot;%1&quot; was embedded as %2.</source>
         <translation>Die Schrift „%1“ wurde als %2 eingebettet.</translation>
     </message>
@@ -3483,22 +3859,22 @@ Geben Sie das Passwort ein, um die Datei zu öffnen:</translation>
         <translation>Die geschriebene Datei hat die PDF/A-Prüfung nicht bestanden.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/export/PdfAGlyphs.cpp" line="382"/>
+        <location filename="../../src/engine/export/PdfAGlyphs.cpp" line="385"/>
         <source>The embedded font &quot;%1&quot; lacks characters the document shows.</source>
         <translation>Der eingebetteten Schrift „%1“ fehlen Zeichen, die das Dokument zeigt.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/export/PdfAGlyphs.cpp" line="386"/>
+        <location filename="../../src/engine/export/PdfAGlyphs.cpp" line="389"/>
         <source>The character widths of the font &quot;%1&quot; do not match its embedded program.</source>
         <translation>Die Zeichenbreiten der Schrift „%1“ passen nicht zu ihrem eingebetteten Programm.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/export/PdfAGlyphs.cpp" line="390"/>
+        <location filename="../../src/engine/export/PdfAGlyphs.cpp" line="393"/>
         <source>The font &quot;%1&quot; maps its characters in a way PDF/A does not allow.</source>
         <translation>Die Schrift „%1“ ordnet ihre Zeichen auf eine Weise zu, die PDF/A nicht erlaubt.</translation>
     </message>
     <message>
-        <location filename="../../src/engine/export/PdfAGlyphs.cpp" line="394"/>
+        <location filename="../../src/engine/export/PdfAGlyphs.cpp" line="397"/>
         <source>The font &quot;%1&quot; cannot be checked for PDF/A.</source>
         <translation>Die Schrift „%1“ lässt sich für PDF/A nicht prüfen.</translation>
     </message>
@@ -3506,76 +3882,76 @@ Geben Sie das Passwort ein, um die Datei zu öffnen:</translation>
 <context>
     <name>PdfOrganizerDialog</name>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="138"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="108"/>
         <source>Add PDF</source>
         <translation>PDF hinzufügen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="144"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="114"/>
         <source>Open PDF file…</source>
         <translation>PDF-Datei öffnen…</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="146"/>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="152"/>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="298"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="116"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="122"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="267"/>
         <source>Open PDF</source>
         <translation>PDF öffnen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="146"/>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="152"/>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="760"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="116"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="122"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog_Save.cpp" line="90"/>
         <source>PDF files (*.pdf)</source>
         <translation>PDF-Dateien (*.pdf)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="157"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="127"/>
         <source>Blank Page</source>
         <translation>Leere Seite</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="185"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="155"/>
         <source>Move left</source>
         <translation>Nach links</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="185"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="155"/>
         <source>Move page left</source>
         <translation>Seite nach links</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="186"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="156"/>
         <source>Move right</source>
         <translation>Nach rechts</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="186"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="156"/>
         <source>Move page right</source>
         <translation>Seite nach rechts</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="189"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="159"/>
         <source>Rotate left</source>
         <translation>Links drehen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="189"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="159"/>
         <source>Rotate left 90°</source>
         <translation>90° links drehen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="190"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="160"/>
         <source>Rotate right</source>
         <translation>Rechts drehen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="190"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="160"/>
         <source>Rotate right 90°</source>
         <translation>90° rechts drehen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="193"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="163"/>
         <source>Delete page</source>
         <translation>Seite löschen</translation>
     </message>
@@ -3584,103 +3960,101 @@ Geben Sie das Passwort ein, um die Datei zu öffnen:</translation>
         <translation type="vanished">Hilfe</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="236"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="206"/>
         <source>Drag &amp; drop pages to reorder</source>
         <translation>Seiten per Drag &amp; Drop verschieben</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="259"/>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="479"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="229"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="442"/>
         <source>Pages</source>
         <translation>Seiten</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="264"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="234"/>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="269"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="239"/>
         <source>Save as</source>
         <translation>Speichern als</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="274"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="244"/>
         <source>Save</source>
         <translation>Speichern</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="299"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="268"/>
         <source>Could not open: </source>
         <translation>Konnte nicht öffnen: </translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="428"/>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="472"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="391"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="435"/>
         <source>Page %1</source>
         <translation>Seite %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="692"/>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="699"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog_Save.cpp" line="27"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog_Save.cpp" line="34"/>
         <source>Save failed</source>
         <translation>Speichern fehlgeschlagen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="693"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog_Save.cpp" line="28"/>
         <source>%1 of %2 pages could not be rendered, so the document would have been saved blank. Your PDF was not changed.</source>
         <translation>%1 von %2 Seiten konnten nicht gerendert werden, das Dokument wäre also leer gespeichert worden. Ihre PDF wurde nicht verändert.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="700"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog_Save.cpp" line="35"/>
         <source>The organized document could not be written to &quot;%1&quot;. Your PDF was not changed.</source>
         <translation>Das geordnete Dokument konnte nicht nach „%1“ geschrieben werden. Ihre PDF wurde nicht verändert.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="706"/>
         <source>PDF writing requires a PDF backend (Qt6Pdf or Poppler).</source>
-        <translation>Zum Schreiben von PDF wird ein PDF-Backend benötigt (Qt6Pdf oder Poppler).</translation>
+        <translation type="vanished">Zum Schreiben von PDF wird ein PDF-Backend benötigt (Qt6Pdf oder Poppler).</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="741"/>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="754"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog_Save.cpp" line="71"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog_Save.cpp" line="84"/>
         <source>Empty</source>
         <translation>Leer</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="742"/>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="755"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog_Save.cpp" line="72"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog_Save.cpp" line="85"/>
         <source>Add at least one page before saving.</source>
         <translation>Fügen Sie mindestens eine Seite hinzu.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="760"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog_Save.cpp" line="90"/>
         <source>Save PDF As</source>
         <translation>PDF speichern unter</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="705"/>
         <source>Not Available</source>
-        <translation>Nicht verfügbar</translation>
+        <translation type="vanished">Nicht verfügbar</translation>
     </message>
     <message>
         <source>PDF writing requires Qt6Pdf.</source>
         <translation type="vanished">PDF-Schreiben erfordert Qt6Pdf.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="61"/>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="837"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="35"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="647"/>
         <source>PDF Organizer - OpenPDF Studio</source>
         <translation>PDF-Organizer - OpenPDF Studio</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="202"/>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="497"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="172"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="460"/>
         <source>Select all</source>
         <translation>Alle auswählen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="497"/>
+        <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="460"/>
         <source>Deselect all</source>
         <translation>Auswahl aufheben</translation>
     </message>
@@ -3741,20 +4115,20 @@ Geben Sie das Passwort ein, um die Datei zu öffnen:</translation>
 <context>
     <name>PresentationWindow</name>
     <message>
-        <location filename="../../src/ui/PresentationWindow.cpp" line="18"/>
-        <source>Präsentation</source>
+        <location filename="../../src/ui/PresentationWindow.cpp" line="16"/>
+        <source>Presentation</source>
         <translation>Präsentation</translation>
     </message>
 </context>
 <context>
     <name>PrintDialog</name>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="38"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="39"/>
         <source>1 page</source>
         <translation>1 Seite</translation>
     </message>
     <message numerus="yes">
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="38"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="39"/>
         <source>%n pages</source>
         <translation>
             <numerusform>%n Seite</numerusform>
@@ -3762,12 +4136,12 @@ Geben Sie das Passwort ein, um die Datei zu öffnen:</translation>
         </translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="43"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="44"/>
         <source>1 sheet</source>
         <translation>1 Blatt</translation>
     </message>
     <message numerus="yes">
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="43"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="44"/>
         <source>%n sheets</source>
         <translation>
             <numerusform>%n Blatt</numerusform>
@@ -3775,12 +4149,12 @@ Geben Sie das Passwort ein, um die Datei zu öffnen:</translation>
         </translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="48"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="49"/>
         <source>1 copy</source>
         <translation>1 Kopie</translation>
     </message>
     <message numerus="yes">
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="48"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="49"/>
         <source>%n copies</source>
         <translation>
             <numerusform>%n Kopie</numerusform>
@@ -3788,234 +4162,234 @@ Geben Sie das Passwort ein, um die Datei zu öffnen:</translation>
         </translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="123"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="122"/>
         <source>Print - OpenPDF Studio</source>
         <translation>Drucken - OpenPDF Studio</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="286"/>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="567"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="285"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="566"/>
         <source>Print</source>
         <translation>Drucken</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="332"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="331"/>
         <source>Printer</source>
         <translation>Drucker</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="345"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="344"/>
         <source>No printer found</source>
         <translation>Kein Drucker gefunden</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="368"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="367"/>
         <source>Pages &amp; copies</source>
         <translation>Seiten &amp; Kopien</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="370"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="369"/>
         <source>All %1</source>
         <translation>Alle %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="371"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="370"/>
         <source>Current page</source>
         <translation>Aktuelle Seite</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="372"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="371"/>
         <source>Range</source>
         <translation>Bereich</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="376"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="375"/>
         <source>For example: 1-3, 5, 8-10</source>
         <translation>Zum Beispiel: 1-3, 5, 8-10</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="399"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="398"/>
         <source>Copies</source>
         <translation>Kopien</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="406"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="405"/>
         <source>Collate</source>
         <translation>Sortieren</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="423"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="422"/>
         <source>Paper &amp; layout</source>
         <translation>Papier &amp; Layout</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="427"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="426"/>
         <source>Portrait</source>
         <translation>Hochformat</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="428"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="427"/>
         <source>Landscape</source>
         <translation>Querformat</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="430"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="429"/>
         <source>Fit to printable area</source>
         <translation>An Druckbereich anpassen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="431"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="430"/>
         <source>Shrink oversized pages</source>
         <translation>Nur große Seiten verkleinern</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="432"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="431"/>
         <source>Actual size</source>
         <translation>Tatsächliche Größe</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="437"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="436"/>
         <source>Paper size</source>
         <translation>Papierformat</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="438"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="437"/>
         <source>Orientation</source>
         <translation>Ausrichtung</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="439"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="438"/>
         <source>Scaling</source>
         <translation>Skalierung</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="456"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="455"/>
         <source>Output</source>
         <translation>Ausgabe</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="463"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="462"/>
         <source>1 page on %1 sheets</source>
         <translation>1 Seite auf %1 Blatt</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="470"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="469"/>
         <source>Pages per sheet</source>
         <translation>Seiten pro Blatt</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="471"/>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="743"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="470"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="742"/>
         <source>Two-sided</source>
         <translation>Beidseitig</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="476"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="475"/>
         <source>Print in black and white</source>
         <translation>In Schwarzweiß drucken</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="485"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="484"/>
         <source>Output in black and white</source>
         <translation>Ausgabe in Schwarzweiß</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="505"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="504"/>
         <source>More settings</source>
         <translation>Weitere Einstellungen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="517"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="516"/>
         <source>Cut marks on posters</source>
         <translation>Schnittmarken bei Postern</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="520"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="519"/>
         <source>Print with the system dialog…</source>
         <translation>Über den Systemdialog drucken…</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="525"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="524"/>
         <source>For paper tray, print quality and other settings of the printer driver.</source>
         <translation>Für Papierfach, Druckqualität und andere Einstellungen des Druckertreibers.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="562"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="561"/>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="587"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="586"/>
         <source>Set up a printer in the system settings.</source>
         <translation>Richten Sie in den Systemeinstellungen einen Drucker ein.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="596"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="595"/>
         <source>Ready</source>
         <translation>Bereit</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="597"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="596"/>
         <source>Printing</source>
         <translation>Druckt</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="599"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="598"/>
         <source>Paused</source>
         <translation>Angehalten</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="604"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="603"/>
         <source>Not ready</source>
         <translation>Nicht bereit</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="612"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="611"/>
         <source>Color printer</source>
         <translation>Farbdrucker</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="612"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="611"/>
         <source>Black-and-white printer</source>
         <translation>Schwarzweißdrucker</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="640"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="639"/>
         <source>Off</source>
         <translation>Aus</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="642"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="641"/>
         <source>Long edge</source>
         <translation>Lange Kante</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="644"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="643"/>
         <source>Short edge</source>
         <translation>Kurze Kante</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="731"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="730"/>
         <source>Check the page range</source>
         <translation>Seitenbereich prüfen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="732"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="731"/>
         <source>Use page numbers like 1-3, 5, 8-10.</source>
         <translation>Seitenzahlen wie 1-3, 5, 8-10 verwenden.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="743"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="742"/>
         <source>One-sided</source>
         <translation>Einseitig</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="744"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="743"/>
         <source>Sheets overlap by 10 mm</source>
         <translation>Blätter überlappen 10 mm</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/PrintDialog.cpp" line="745"/>
+        <location filename="../../src/ui/export/PrintDialog.cpp" line="744"/>
         <source>Black and white</source>
         <translation>Schwarzweiß</translation>
     </message>
@@ -4079,271 +4453,271 @@ Geben Sie das Passwort ein, um die Datei zu öffnen:</translation>
 <context>
     <name>ProtectDialog</name>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="59"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="52"/>
         <source>AES-256 encryption provides strong protection and is supported by all modern PDF readers.</source>
         <translation>AES-256-Verschlüsselung bietet starken Schutz und wird von allen aktuellen PDF-Readern unterstützt.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="61"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="54"/>
         <source>AES-128 also opens in older readers, but is weaker than AES-256.</source>
         <translation>AES-128 öffnet sich auch in älteren Readern, ist aber schwächer als AES-256.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="63"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="56"/>
         <source>RC4 is outdated and can be broken. Use it only for very old PDF readers.</source>
         <translation>RC4 ist veraltet und kann geknackt werden. Nur für sehr alte PDF-Reader verwenden.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="93"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="86"/>
         <source>Protect</source>
         <translation>Schützen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="94"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="87"/>
         <source>Protecting a PDF needs qpdf, which this build does not include.</source>
         <translation>Zum Schützen einer PDF wird qpdf benötigt, das in dieser Version fehlt.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="124"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="117"/>
         <source>Protect - OpenPDF Studio</source>
         <translation>Schützen - OpenPDF Studio</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="144"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="137"/>
         <source>Password &amp; Encryption</source>
         <translation>Passwort &amp; Verschlüsselung</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="145"/>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="273"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="138"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="266"/>
         <source>Permissions</source>
         <translation>Berechtigungen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="157"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="150"/>
         <source>Saving with changed protection rewrites the file, so its digital signatures will no longer be valid.</source>
         <translation>Speichern mit geändertem Schutz schreibt die Datei neu, dadurch werden ihre digitalen Signaturen ungültig.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="190"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="183"/>
         <source>This document is currently protected.</source>
         <translation>Dieses Dokument ist derzeit geschützt.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="191"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="184"/>
         <source>This document is not protected.</source>
         <translation>Dieses Dokument ist nicht geschützt.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="195"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="188"/>
         <source>You can change the password and encryption settings below.</source>
         <translation>Unten können Sie Passwort und Verschlüsselung ändern.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="196"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="189"/>
         <source>Set a password below, or restrict what readers may do.</source>
         <translation>Legen Sie unten ein Passwort fest oder schränken Sie ein, was Leser dürfen.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="200"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="193"/>
         <source>Remove protection</source>
         <translation>Schutz entfernen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="225"/>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="231"/>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="233"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="218"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="224"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="226"/>
         <source>Password</source>
         <translation>Passwort</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="225"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="218"/>
         <source>Require a password to open this PDF.</source>
         <translation>Zum Öffnen dieser PDF ein Passwort verlangen.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="226"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="219"/>
         <source>Enable password protection</source>
         <translation>Passwortschutz aktivieren</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="232"/>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="234"/>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="281"/>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="283"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="225"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="227"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="274"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="276"/>
         <source>Confirm password</source>
         <translation>Passwort bestätigen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="241"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="234"/>
         <source>Encryption</source>
         <translation>Verschlüsselung</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="241"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="234"/>
         <source>Choose the encryption level for the PDF.</source>
         <translation>Wählen Sie die Verschlüsselungsstufe für die PDF.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="242"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="235"/>
         <source>Encryption level</source>
         <translation>Verschlüsselungsstufe</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="245"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="238"/>
         <source>AES-256 (Recommended)</source>
         <translation>AES-256 (empfohlen)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="245"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="238"/>
         <source>AES-128</source>
         <translation>AES-128</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="246"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="239"/>
         <source>RC4 128-bit (Legacy)</source>
         <translation>RC4 128 Bit (veraltet)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="273"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="266"/>
         <source>Choose what readers may do with the PDF.</source>
         <translation>Wählen Sie, was Leser mit der PDF tun dürfen.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="274"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="267"/>
         <source>Restrict printing, editing and copying</source>
         <translation>Drucken, Bearbeiten und Kopieren einschränken</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="280"/>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="282"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="273"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="275"/>
         <source>Permissions password</source>
         <translation>Berechtigungspasswort</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="287"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="280"/>
         <source>Needed to lift the restrictions later. If you leave it empty, nobody can lift them.</source>
         <translation>Wird benötigt, um die Einschränkungen später aufzuheben. Bleibt es leer, kann sie niemand aufheben.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="293"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="286"/>
         <source>Allowed actions</source>
         <translation>Erlaubte Aktionen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="298"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="291"/>
         <source>Printing</source>
         <translation>Drucken</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="298"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="291"/>
         <source>High-quality printing</source>
         <translation>Drucken in hoher Qualität</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="298"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="291"/>
         <source>Changing content</source>
         <translation>Inhalt ändern</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="299"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="292"/>
         <source>Copying text and images</source>
         <translation>Text und Bilder kopieren</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="299"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="292"/>
         <source>Adding comments</source>
         <translation>Kommentare hinzufügen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="299"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="292"/>
         <source>Filling in forms</source>
         <translation>Formulare ausfüllen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="300"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="293"/>
         <source>Inserting, deleting and rotating pages</source>
         <translation>Seiten einfügen, löschen und drehen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="300"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="293"/>
         <source>Reading aloud for accessibility</source>
         <translation>Vorlesen für Barrierefreiheit</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="311"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="304"/>
         <source>Most PDF readers respect these restrictions, but they are not a strong protection on their own. Use an open password for confidential documents.</source>
         <translation>Die meisten PDF-Reader beachten diese Einschränkungen, allein sind sie aber kein starker Schutz. Für vertrauliche Dokumente ein Öffnungspasswort verwenden.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="328"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="321"/>
         <source>Changes are applied when you save the document.</source>
         <translation>Änderungen werden beim Speichern des Dokuments übernommen.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="329"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="322"/>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="334"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="327"/>
         <source>Apply</source>
         <translation>Übernehmen</translation>
     </message>
     <message>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="346"/>
         <location filename="../../src/ui/protect/ProtectDialog.cpp" line="353"/>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="360"/>
         <source>Show password</source>
         <translation>Passwort anzeigen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="360"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="353"/>
         <source>Hide password</source>
         <translation>Passwort verbergen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="414"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="407"/>
         <source>Missing password</source>
         <translation>Passwort fehlt</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="415"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="408"/>
         <source>Please enter a password, or switch password protection off.</source>
         <translation>Bitte geben Sie ein Passwort ein oder schalten Sie den Passwortschutz aus.</translation>
     </message>
     <message>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="412"/>
         <location filename="../../src/ui/protect/ProtectDialog.cpp" line="419"/>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="426"/>
         <source>Passwords do not match</source>
         <translation>Passwörter stimmen nicht überein</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="420"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="413"/>
         <source>The password and its confirmation are different.</source>
         <translation>Passwort und Bestätigung sind verschieden.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="427"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="420"/>
         <source>The permissions password and its confirmation are different.</source>
         <translation>Berechtigungspasswort und Bestätigung sind verschieden.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="432"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="425"/>
         <source>Same password twice</source>
         <translation>Zweimal dasselbe Passwort</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="433"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="426"/>
         <source>The permissions password must differ from the open password, otherwise everyone who can open the PDF can lift the restrictions.</source>
         <translation>Das Berechtigungspasswort muss sich vom Öffnungspasswort unterscheiden, sonst kann jeder, der die PDF öffnen kann, die Einschränkungen aufheben.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="189"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="182"/>
         <source>No document is open.</source>
         <translation>Kein Dokument geöffnet.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="193"/>
+        <location filename="../../src/ui/protect/ProtectDialog.cpp" line="186"/>
         <source>Open a PDF to protect it.</source>
         <translation>Öffnen Sie eine PDF, um sie zu schützen.</translation>
     </message>
@@ -4359,7 +4733,7 @@ Geben Sie das Passwort ein, um die Datei zu öffnen:</translation>
 <context>
     <name>QShortcut</name>
     <message>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="38"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="34"/>
         <source>Del</source>
         <translation>Entf</translation>
     </message>
@@ -4426,42 +4800,42 @@ Geben Sie das Passwort ein, um die Datei zu öffnen:</translation>
 <context>
     <name>RichMediaPanel</name>
     <message>
-        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="448"/>
+        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="463"/>
         <source>Rich Media</source>
         <translation>Rich Media</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="449"/>
+        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="464"/>
         <source>Embed video and audio</source>
         <translation>Video und Audio einbetten</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="451"/>
+        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="466"/>
         <source>Change image</source>
         <translation>Bild ändern</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="452"/>
+        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="467"/>
         <source>Reset</source>
         <translation>Zurücksetzen</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="453"/>
+        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="468"/>
         <source>Start &amp; playback</source>
         <translation>Start &amp; Wiedergabe</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="454"/>
+        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="469"/>
         <source>Activation</source>
         <translation>Aktivierung</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="461"/>
+        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="476"/>
         <source>Update</source>
         <translation>Aktualisieren</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="462"/>
+        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="477"/>
         <source>Close</source>
         <translation>Schließen</translation>
     </message>
@@ -4482,7 +4856,7 @@ Geben Sie das Passwort ein, um die Datei zu öffnen:</translation>
         <translation type="vanished">Durchsuchen</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="450"/>
+        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="465"/>
         <source>Poster / Thumbnail</source>
         <translation>Vorschaubild</translation>
     </message>
@@ -4499,12 +4873,12 @@ Geben Sie das Passwort ein, um die Datei zu öffnen:</translation>
         <translation type="vanished">Auslöser</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="455"/>
+        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="470"/>
         <source>On click</source>
         <translation>Beim Klicken</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="456"/>
+        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="471"/>
         <source>On page open</source>
         <translation>Beim Öffnen der Seite</translation>
     </message>
@@ -4513,22 +4887,22 @@ Geben Sie das Passwort ein, um die Datei zu öffnen:</translation>
         <translation type="vanished">Wiedergabeoptionen</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="457"/>
+        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="472"/>
         <source>Autoplay</source>
         <translation>Automatisch abspielen</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="458"/>
+        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="473"/>
         <source>Loop</source>
         <translation>Wiederholen</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="459"/>
+        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="474"/>
         <source>Muted</source>
         <translation>Stumm</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="460"/>
+        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="475"/>
         <source>Show controls</source>
         <translation>Steuerung anzeigen</translation>
     </message>
@@ -4561,12 +4935,12 @@ Geben Sie das Passwort ein, um die Datei zu öffnen:</translation>
         <translation type="vanished">Medium wählen</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="332"/>
+        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="347"/>
         <source>Choose a poster image</source>
         <translation>Vorschaubild wählen</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="333"/>
+        <location filename="../../modules/rich-media/ui/RichMediaPanel.cpp" line="348"/>
         <source>Images (*.png *.jpg *.jpeg *.webp *.bmp);;All files (*)</source>
         <translation>Bilder (*.png *.jpg *.jpeg *.webp *.bmp);;Alle Dateien (*)</translation>
     </message>
@@ -4619,12 +4993,12 @@ Geben Sie das Passwort ein, um die Datei zu öffnen:</translation>
 <context>
     <name>SaveIndicator</name>
     <message>
-        <location filename="../../src/ui/SaveIndicator.cpp" line="67"/>
+        <location filename="../../src/ui/widgets/SaveIndicator.cpp" line="67"/>
         <source>Saved</source>
         <translation>Gespeichert</translation>
     </message>
     <message>
-        <location filename="../../src/ui/SaveIndicator.cpp" line="67"/>
+        <location filename="../../src/ui/widgets/SaveIndicator.cpp" line="67"/>
         <source>Saved &quot;%1&quot;</source>
         <translation>„%1“ gespeichert</translation>
     </message>
@@ -4844,6 +5218,11 @@ Geben Sie das Passwort ein, um die Datei zu öffnen:</translation>
         <translation>Oberfläche</translation>
     </message>
     <message>
+        <location filename="../../src/ui/settings/SettingsPanel_Advanced.cpp" line="110"/>
+        <source>Controls wiggle to show how they work, such as the note colors, a new note and the form field kinds. Yellow: only the first time. Checked: every time.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Performance</source>
         <translation type="vanished">Leistung</translation>
     </message>
@@ -4915,7 +5294,7 @@ Geben Sie das Passwort ein, um die Datei zu öffnen:</translation>
     </message>
     <message>
         <location filename="../../src/ui/settings/SettingsPanel.cpp" line="112"/>
-        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="98"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="87"/>
         <source>Save</source>
         <translation>Speichern</translation>
     </message>
@@ -4944,8 +5323,8 @@ Geben Sie das Passwort ein, um die Datei zu öffnen:</translation>
     </message>
     <message>
         <location filename="../../src/ui/settings/SettingsPanel.cpp" line="131"/>
-        <location filename="../../src/ui/settings/SettingsPanel_Zoom.cpp" line="16"/>
-        <location filename="../../src/ui/settings/SettingsPanel_Zoom.cpp" line="106"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Zoom.cpp" line="75"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Zoom.cpp" line="90"/>
         <source>Zoom</source>
         <translation>Zoom</translation>
     </message>
@@ -5033,132 +5412,132 @@ Geben Sie das Passwort ein, um die Datei zu öffnen:</translation>
         <translation type="vanished">Benutzerdefinierter Medienspieler</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="28"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="22"/>
         <source>Keyboard Shortcuts</source>
         <translation>Tastenkürzel</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="31"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="25"/>
         <source>Configure keyboard shortcuts for frequent actions.</source>
         <translation>Tastenkürzel für häufige Aktionen festlegen.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="45"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="39"/>
         <source>Search action</source>
         <translation>Aktion suchen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="48"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="42"/>
         <source>Show only global default shortcuts</source>
         <translation>Nur globale Standardkürzel anzeigen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="66"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="60"/>
         <source>Action</source>
         <translation>Aktion</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="70"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="64"/>
         <source>Key Combination</source>
         <translation>Tastenkombination</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="99"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="88"/>
         <source>Save As</source>
         <translation>Speichern unter</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="100"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="89"/>
         <source>Print</source>
         <translation>Drucken</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="101"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="90"/>
         <source>Open</source>
         <translation>Öffnen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="103"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="92"/>
         <source>Undo</source>
         <translation>Rückgängig</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="104"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="93"/>
         <source>Redo</source>
         <translation>Wiederholen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="105"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="94"/>
         <source>Find</source>
         <translation>Suchen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="106"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="95"/>
         <source>Text Tool</source>
         <translation>Textwerkzeug</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="108"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="97"/>
         <source>Zoom In</source>
         <translation>Vergrößern</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="109"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="98"/>
         <source>Zoom Out</source>
         <translation>Verkleinern</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="110"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="99"/>
         <source>Presentation</source>
         <translation>Präsentation</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="158"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="166"/>
         <source>Double-click on a key combination to change it.</source>
         <translation>Doppelklicken Sie auf eine Tastenkombination, um sie zu ändern.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_Zoom.cpp" line="16"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Zoom.cpp" line="90"/>
         <source>Configure how zoom works with the mouse wheel.</source>
         <translation>Legen Sie fest, wie das Mausrad zoomt.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_Zoom.cpp" line="44"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Zoom.cpp" line="22"/>
         <source>Mouse Wheel Zoom Step</source>
         <translation>Zoomschritt des Mausrads</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_Zoom.cpp" line="50"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Zoom.cpp" line="28"/>
         <source>Zoom step with Ctrl + Mouse Wheel</source>
         <translation>Zoomschritt mit Strg + Mausrad</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_Zoom.cpp" line="62"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Zoom.cpp" line="40"/>
         <source>Sets how much is zoomed per mouse wheel movement.</source>
         <translation>Legt fest, wie stark pro Mausradbewegung gezoomt wird.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_Zoom.cpp" line="84"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Zoom.cpp" line="113"/>
         <source>Zoom with Ctrl + Mouse Wheel</source>
         <translation>Mit Strg + Mausrad zoomen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_Zoom.cpp" line="89"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Zoom.cpp" line="118"/>
         <source>Zoom to Mouse Pointer</source>
         <translation>Zum Mauszeiger zoomen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_Zoom.cpp" line="100"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Zoom.cpp" line="69"/>
         <source>Action without Ctrl</source>
         <translation>Aktion ohne Strg</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_Zoom.cpp" line="105"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Zoom.cpp" line="74"/>
         <source>Scroll</source>
         <translation>Blättern</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_Zoom.cpp" line="122"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Zoom.cpp" line="128"/>
         <source>Example: 100 % → %1 %</source>
         <translation>Beispiel: 100 % → %1 %</translation>
     </message>
@@ -5187,9 +5566,8 @@ Geben Sie das Passwort ein, um die Datei zu öffnen:</translation>
         <translation>Interaktive Oberfläche</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_Advanced.cpp" line="110"/>
         <source>Controls wiggle to show how they work, such as the note colors and a new note. Yellow: only the first time. Checked: every time.</source>
-        <translation>Bedienelemente wackeln, um zu zeigen, wie sie funktionieren, z. B. die Notizfarben und eine neue Notiz. Gelb: nur beim ersten Mal. Angehakt: jedes Mal.</translation>
+        <translation type="vanished">Bedienelemente wackeln, um zu zeigen, wie sie funktionieren, z. B. die Notizfarben und eine neue Notiz. Gelb: nur beim ersten Mal. Angehakt: jedes Mal.</translation>
     </message>
     <message>
         <location filename="../../src/ui/settings/SettingsPanel_About.cpp" line="45"/>
@@ -5240,12 +5618,12 @@ Geben Sie das Passwort ein, um die Datei zu öffnen:</translation>
         <translation>Ein moderner, quelloffener PDF-Editor mit Qt.</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="107"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="96"/>
         <source>Notes</source>
         <translation>Notizen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="102"/>
+        <location filename="../../src/ui/settings/SettingsPanel_Shortcuts.cpp" line="91"/>
         <source>Add to Current Document</source>
         <translation>Zum aktuellen Dokument hinzufügen</translation>
     </message>
@@ -5684,133 +6062,133 @@ Geben Sie das Passwort ein, um die Datei zu öffnen:</translation>
 <context>
     <name>SignatureAppearanceDialog</name>
     <message>
-        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="41"/>
+        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="34"/>
         <source>Document approved</source>
         <translation>Dokument genehmigt</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="41"/>
+        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="34"/>
         <source>I am the author of this document</source>
         <translation>Ich bin der Verfasser dieses Dokuments</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="42"/>
+        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="35"/>
         <source>I have reviewed this document</source>
         <translation>Ich habe dieses Dokument geprüft</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="42"/>
+        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="35"/>
         <source>I agree to the terms</source>
         <translation>Ich stimme den Bedingungen zu</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="54"/>
+        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="47"/>
         <source>New profile - OpenPDF Studio</source>
         <translation>Neues Profil - OpenPDF Studio</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="54"/>
+        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="47"/>
         <source>Edit profile - OpenPDF Studio</source>
         <translation>Profil bearbeiten - OpenPDF Studio</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="64"/>
-        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="68"/>
+        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="57"/>
+        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="61"/>
         <source>Profile name</source>
         <translation>Profilname</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="74"/>
+        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="67"/>
         <source>Show in signature</source>
         <translation>In der Signatur anzeigen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="78"/>
+        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="71"/>
         <source>Preview</source>
         <translation>Vorschau</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="91"/>
+        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="84"/>
         <source>Your name</source>
         <translation>Ihr Name</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="98"/>
+        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="91"/>
         <source>City</source>
         <translation>Stadt</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="109"/>
+        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="102"/>
         <source>Name</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="110"/>
+        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="103"/>
         <source>Reason</source>
         <translation>Grund</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="111"/>
+        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="104"/>
         <source>Location</source>
         <translation>Ort</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="139"/>
+        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="132"/>
         <source>Show signer name</source>
         <translation>Namen anzeigen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="140"/>
+        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="133"/>
         <source>Show date</source>
         <translation>Datum anzeigen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="141"/>
+        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="134"/>
         <source>Show reason</source>
         <translation>Grund anzeigen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="142"/>
+        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="135"/>
         <source>Show location</source>
         <translation>Ort anzeigen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="143"/>
+        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="136"/>
         <source>Show PNG logo</source>
         <translation>PNG-Logo anzeigen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="170"/>
+        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="163"/>
         <source>No logo chosen</source>
         <translation>Kein Logo gewählt</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="174"/>
+        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="167"/>
         <source>Choose PNG...</source>
         <translation>PNG wählen...</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="181"/>
+        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="174"/>
         <source>PNG logo</source>
         <translation>PNG-Logo</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="208"/>
+        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="201"/>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="210"/>
+        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="203"/>
         <source>Apply</source>
         <translation>Übernehmen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="230"/>
+        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="223"/>
         <source>Choose logo</source>
         <translation>Logo wählen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="231"/>
+        <location filename="../../src/ui/sign/SignatureAppearanceDialog.cpp" line="224"/>
         <source>PNG images (*.png)</source>
         <translation>PNG-Bilder (*.png)</translation>
     </message>
@@ -6254,8 +6632,8 @@ Geben Sie das Passwort ein, um die Datei zu öffnen:</translation>
 <context>
     <name>TextDocumentPdf</name>
     <message>
-        <location filename="../../src/engine/import/TextDocumentPdf.cpp" line="43"/>
-        <location filename="../../src/engine/import/TextDocumentPdf.cpp" line="160"/>
+        <location filename="../../src/engine/import/TextDocumentPdf.cpp" line="139"/>
+        <location filename="../../src/engine/import/TextDocumentPdf.cpp" line="183"/>
         <source>The PDF could not be written.</source>
         <translation>Die PDF konnte nicht geschrieben werden.</translation>
     </message>
@@ -6264,13 +6642,13 @@ Geben Sie das Passwort ein, um die Datei zu öffnen:</translation>
     <name>TextPropertiesPanel</name>
     <message>
         <location filename="../../src/ui/panels/TextPropertiesPanel.cpp" line="33"/>
-        <location filename="../../src/ui/panels/TextPropertiesPanel.cpp" line="67"/>
+        <location filename="../../src/ui/panels/TextPropertiesPanel.cpp" line="70"/>
         <source>Text</source>
         <translation>Text</translation>
     </message>
     <message>
         <location filename="../../src/ui/panels/TextPropertiesPanel.cpp" line="34"/>
-        <location filename="../../src/ui/panels/TextPropertiesPanel.cpp" line="67"/>
+        <location filename="../../src/ui/panels/TextPropertiesPanel.cpp" line="70"/>
         <source>Drag on the page to create a text box, or click existing text.</source>
         <translation>Ziehen Sie auf der Seite, um ein Textfeld anzulegen, oder klicken Sie auf vorhandenen Text.</translation>
     </message>
@@ -6350,57 +6728,57 @@ Geben Sie das Passwort ein, um die Datei zu öffnen:</translation>
 <context>
     <name>TopToolbar</name>
     <message>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="64"/>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="346"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="60"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="122"/>
         <source>Save</source>
         <translation>Speichern</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="65"/>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="358"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="61"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="134"/>
         <source>Print</source>
         <translation>Drucken</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="66"/>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="368"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="62"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="143"/>
         <source>Undo</source>
         <translation>Rückgängig</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="67"/>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="374"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="63"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="149"/>
         <source>Redo</source>
         <translation>Wiederholen</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="68"/>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="385"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="64"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="159"/>
         <source>Zoom Out</source>
         <translation>Verkleinern</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="69"/>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="397"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="65"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="171"/>
         <source>Zoom In</source>
         <translation>Vergrößern</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="70"/>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="407"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="66"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="180"/>
         <source>Single Page</source>
         <translation>Einzelseite</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="71"/>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="419"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="67"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="192"/>
         <source>Grid View</source>
         <translation>Rasteransicht</translation>
     </message>
     <message>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="70"/>
         <location filename="../../src/ui/bars/TopToolbar.cpp" line="75"/>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="101"/>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="177"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="85"/>
         <source>No Document</source>
         <translation>Kein Dokument</translation>
     </message>

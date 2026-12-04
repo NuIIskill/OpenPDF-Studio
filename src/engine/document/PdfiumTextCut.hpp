@@ -1,10 +1,8 @@
 #pragma once
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
 #include "engine/edit/TextLayout.hpp"
 
-#include "fpdfview.h"
+#include <fpdfview.h>
 
 #include <QHash>
 #include <QList>
@@ -39,5 +37,3 @@ std::shared_ptr<PdfiumText::Typeset> setAgain(FPDF_DOCUMENT doc, FPDF_PAGE page,
                                               const QHash<int, FPDF_PAGE> *sourcePages);
 
 }
-
-#endif

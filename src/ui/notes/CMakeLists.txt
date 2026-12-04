@@ -7,8 +7,10 @@ target_sources(OpenPDFStudio PRIVATE
     NoteDrag.cpp
     NoteDrag.hpp
     NoteLayer.cpp
+    NoteLayer_Paint.cpp
     NoteLayer.hpp
     NoteLayer_Box.cpp
     NotesPanel.cpp
+    NotesPanel_Colors.cpp
     NotesPanel.hpp
 )

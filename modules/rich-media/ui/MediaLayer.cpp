@@ -5,7 +5,6 @@
 #include "rich-media/engine/MediaDrop.hpp"
 #include "rich-media/engine/MediaExtractor.hpp"
 #include "rich-media/engine/MediaConvert.hpp"
-#include "rich-media/engine/MediaFormat.hpp"
 #include "rich-media/engine/MediaScanner.hpp"
 #include "rich-media/engine/PosterFrame.hpp"
 #include "rich-media/engine/RichMediaWriter.hpp"
@@ -14,9 +13,7 @@
 
 #include "app/AppSettings.hpp"
 #include "app/PdfPwStore.hpp"
-#ifdef HAVE_PDF_RENDERING
-#  include "engine/document/PdfBackend.hpp"
-#endif
+#include "engine/document/PdfBackend.hpp"
 #include "ui/settings/AddOns.hpp"
 #include "ui/theme/Theme.hpp"
 #include "ui/view/PageCanvas.hpp"
@@ -27,24 +24,15 @@
 #include <QApplication>
 #include <QFile>
 #include <QFileDialog>
-#include <QFileInfo>
 #include <QMenu>
-#include <QPushButton>
 #include <QPixmap>
-#include <algorithm>
 #include <QDebug>
-#include <QGuiApplication>
 #include <QLabel>
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QStyleOptionMenuItem>
-#include <QDir>
-#include <QProgressDialog>
 #include <QScopeGuard>
-#include <QSysInfo>
-#include <QTemporaryFile>
 #include <QRubberBand>
-#include <QVariant>
 #include <QWidget>
 
 #include <optional>
@@ -54,12 +42,6 @@ namespace {
 const QLatin1String kToolId { "video" };
 
 constexpr int kMinDrag = 12;
-
-QColor dangerColor()
-{
-    return Theme::DarkMode ? QColor(QStringLiteral("#F87171"))
-                           : QColor(QStringLiteral("#DC2626"));
-}
 
 /// Media context menu that draws its destructive entry in the danger colour.
 class MediaMenu : public QMenu
@@ -73,7 +55,7 @@ protected:
     {
         QMenu::initStyleOption(option, action);
         if (!action->isEnabled()) return;
-        const QColor text = action == danger ? dangerColor()
+        const QColor text = action == danger ? Theme::dangerColor()
                                              : option->palette.color(QPalette::ButtonText);
         for (const QPalette::ColorRole role : { QPalette::Text, QPalette::ButtonText,
                                                 QPalette::WindowText, QPalette::HighlightedText })
@@ -254,7 +236,7 @@ void MediaLayer::showMenuFor(MediaFrame *frame, const QPoint &globalPos)
     replace->setEnabled(m_toolActive);
     menu.addSeparator();
     QAction *remove = menu.addAction(
-        Theme::makeIcon(QStringLiteral("trash-2"), dangerColor(), dangerColor()),
+        Theme::makeIcon(QStringLiteral("trash-2"), Theme::dangerColor(), Theme::dangerColor()),
         QCoreApplication::translate("DocumentView", "Delete"));
     remove->setShortcut(QKeySequence(Qt::Key_Delete));
     menu.danger = remove;
@@ -327,7 +309,6 @@ QImage MediaLayer::pageExcerpt(int page, const QRectF &pdfBounds) const
 
 QImage MediaLayer::backgroundWithoutMedia(const MediaAsset &asset) const
 {
-#ifdef HAVE_PDF_RENDERING
     if (!m_canvas || m_documentPath.isEmpty() || asset.annotObject <= 0) return {};
 
     // Only for painting the page without the medium; a scratch file never opens as a document.
@@ -357,10 +338,6 @@ QImage MediaLayer::backgroundWithoutMedia(const MediaAsset &asset) const
                        qRound(asset.bounds.height() * scale));
     const QRect clipped = pixels.intersected(page.rect());
     return clipped.isEmpty() ? QImage() : page.copy(clipped);
-#else
-    Q_UNUSED(asset)
-    return {};
-#endif
 }
 
 void MediaLayer::ensureBackgroundPatch(Placed &placed)
@@ -587,50 +564,6 @@ bool MediaLayer::eventFilter(QObject *watched, QEvent *event)
     return false;
 }
 
-QString MediaLayer::chooseMediaFile()
-{
-    const QString filter =
-        tr("Media files (*.mp4 *.m4v *.mov *.webm *.mkv *.avi *.mp3 *.m4a *.wav *.ogg *.opus *.flac);;All files (*)");
-    return QFileDialog::getOpenFileName(m_canvas ? m_canvas->canvasWidget() : nullptr,
-                                        tr("Choose media"), QString(), filter);
-}
-
-void MediaLayer::useSource(MediaSpec &spec, const QString &path)
-{
-    spec.source = path;
-    spec.mimeType = MediaDrop::mimeTypeFor(path);
-    spec.type = spec.mimeType.startsWith(QLatin1String("audio/"))
-        ? MediaSpec::Type::Audio : MediaSpec::Type::Video;
-    spec.displayName = QFileInfo(path).fileName();
-}
-
-void MediaLayer::insertAt(int page, const QRectF &pdfBounds)
-{
-    const QString path = chooseMediaFile();
-    if (path.isEmpty() || pdfBounds.isEmpty()) return;
-
-    bindPanel();
-    MediaSpec spec = m_panel ? m_panel->spec() : MediaSpec();
-    useSource(spec, path);
-    spec.page   = page;
-    spec.bounds = pdfBounds;
-    commitInsert(spec);
-}
-
-void MediaLayer::replaceMedia(MediaFrame *frame)
-{
-    const QPointer<MediaFrame> guard(frame);
-    const QString path = chooseMediaFile();
-    if (path.isEmpty() || !guard) return;
-
-    selectFrame(frame);
-    if (!m_panel || m_selected != frame) return;
-    MediaSpec media = m_panel->spec();
-    useSource(media, path);
-    media.poster = QImage();
-    applyPanel(media);
-}
-
 void MediaLayer::clearSelection(bool resetPanel)
 {
     if (m_selected) m_selected->setSelected(false);
@@ -757,412 +690,6 @@ void MediaLayer::applyPanel(const MediaSpec &requested)
         noteChanged(tr("Media changed"), placed.page);
         return;
     }
-}
-
-QString MediaLayer::ensurePlayableSource(const QString &source, QStringList *tempFiles)
-{
-    const MediaFormat::Info info = MediaFormat::inspect(source);
-    if (!info.readable || info.playsEverywhere()) return source;
-
-    QWidget *parent = QApplication::activeWindow();
-    const QString what = info.videoCodec.isEmpty()
-        ? tr("%1, an unsupported format").arg(info.container.toUpper())
-        : tr("%1 in %2").arg(info.videoCodec.toUpper(), info.container.toUpper());
-
-    if (!MediaConvert::available()) {
-        QMessageBox warning(QMessageBox::Warning, tr("Rich Media"),
-            tr("This file is %1. Most PDF viewers play only H.264 video in an "
-               "MP4 container, so for many people the video will be a still "
-               "image.\n\nInstall ffmpeg to convert it, or embed it as it is.")
-                .arg(what),
-            QMessageBox::Ok | QMessageBox::Cancel, parent);
-        warning.setDefaultButton(QMessageBox::Cancel);
-        // The video is inserted again once ffmpeg is there.
-        QAbstractButton *install = AddOns::supported()
-            ? warning.addButton(tr("Install ffmpeg…"), QMessageBox::ActionRole) : nullptr;
-        warning.exec();
-        if (install && warning.clickedButton() == install) {
-            AddOns::open(parent);
-            return QString();
-        }
-        return warning.clickedButton() == warning.button(QMessageBox::Ok) ? source : QString();
-    }
-
-    QMessageBox question(parent);
-    question.setIcon(QMessageBox::Question);
-    question.setWindowTitle(tr("Rich Media"));
-    question.setText(tr("This file is %1.").arg(what));
-    question.setInformativeText(
-        tr("H.264 in an MP4 container is what plays everywhere: in PDF "
-           "viewers, in browsers and on phones. Convert it now so the video "
-           "works for everyone who opens the document?"));
-    QAbstractButton *convert = question.addButton(tr("Convert"), QMessageBox::AcceptRole);
-    QAbstractButton *asIs    = question.addButton(tr("Embed as is"), QMessageBox::DestructiveRole);
-    question.addButton(QMessageBox::Cancel);
-    question.setDefaultButton(qobject_cast<QPushButton *>(convert));
-    question.exec();
-
-    if (question.clickedButton() == asIs)  return source;
-    if (question.clickedButton() != convert) return QString();
-
-    const QString target = QDir(QDir::tempPath()).filePath(
-        QStringLiteral("openpdf-media-%1-%2.mp4")
-            .arg(QCoreApplication::applicationPid())
-            .arg(QFileInfo(source).completeBaseName()));
-
-    QProgressDialog progress(tr("Converting %1...").arg(QFileInfo(source).fileName()),
-                             tr("Cancel"), 0, 100, parent);
-    progress.setWindowTitle(tr("Rich Media"));
-    progress.setWindowModality(Qt::WindowModal);
-    progress.setMinimumDuration(0);
-    progress.setValue(0);
-
-    const bool ok = MediaConvert::run(source, target, [&progress](int percent) {
-        progress.setValue(percent);
-        QApplication::processEvents();
-        return !progress.wasCanceled();
-    });
-    // Closing a QProgressDialog marks it canceled, so ask before.
-    const bool cancelled = progress.wasCanceled();
-    progress.close();
-
-    if (!ok) {
-        if (!cancelled)
-            QMessageBox::warning(parent, tr("Rich Media"),
-                                 tr("The file could not be converted."));
-        return QString();
-    }
-
-    if (tempFiles) *tempFiles << target;
-    return target;
-}
-
-void MediaLayer::commitInsert(const MediaSpec &requested)
-{
-    MediaSpec spec = requested;
-    if (!spec.isValid()) return;
-
-    if (spec.type == MediaSpec::Type::Video) {
-        const QString playable = ensurePlayableSource(spec.source, &m_tempFiles);
-        if (playable.isEmpty()) return;
-        if (playable != spec.source) {
-            spec.displayName = MediaDrop::displayNameFor(spec.source, playable);
-            spec.source      = playable;
-            spec.mimeType    = QStringLiteral("video/mp4");
-        }
-    }
-
-    if (spec.poster.isNull() && spec.type == MediaSpec::Type::Video)
-        spec.poster = PosterFrame::grab(spec.source, 960);
-    if (spec.poster.isNull())
-        spec.poster = PosterFrame::placeholder(QSize(960, 540));
-
-    m_session.addInsert(spec);
-
-    Placed placed;
-    placed.pending = true;
-    placed.spec    = spec;
-    placed.page    = spec.page;
-    placed.bounds  = spec.bounds;
-    addFrame(std::move(placed));
-    if (m_toolActive && !m_placed.isEmpty())
-        selectFrame(m_placed.constLast().frame);
-    noteChanged(tr("Media inserted"), spec.page);
-}
-
-QString MediaLayer::playbackDiagnostics(const QString &filePath,
-                                        const QString &message) const
-{
-    const MediaFormat::Info info = MediaFormat::inspect(filePath);
-    QStringList lines;
-    lines << QStringLiteral("OpenPDF Studio %1").arg(QLatin1String(APP_VERSION))
-          << QStringLiteral("Qt %1 on %2").arg(QLatin1String(qVersion()),
-                                               QSysInfo::prettyProductName())
-          << QStringLiteral("error: %1").arg(message)
-          << QStringLiteral("file: %1 / %2, %3x%4, %5 s")
-                 .arg(info.container, info.videoCodec)
-                 .arg(info.size.width()).arg(info.size.height())
-                 .arg(info.durationSec, 0, 'f', 1);
-    if (m_player) lines << m_player->engineReport();
-    lines << QStringLiteral("ffmpeg: %1")
-                 .arg(MediaConvert::available() ? MediaConvert::toolPath()
-                                                : QStringLiteral("<not found>"));
-    return lines.join(QLatin1Char('\n'));
-}
-
-void MediaLayer::reportPlaybackFailure(const QString &filePath,
-                                       const QString &message)
-{
-
-    if (m_reportingFailure) return;
-    m_reportingFailure = true;
-    const auto done = qScopeGuard([this] { m_reportingFailure = false; });
-
-    const MediaFormat::Info info = MediaFormat::inspect(filePath);
-    const bool large = info.size.height() > 1080;
-
-    QStringList sentences;
-    if (info.readable && !info.videoCodec.isEmpty()) {
-        sentences << (info.size.isValid()
-            ? tr("%1 in %2, %3 by %4 pixels.")
-                  .arg(info.videoCodec.toUpper(), info.container.toUpper())
-                  .arg(info.size.width()).arg(info.size.height())
-            : tr("%1 in %2.").arg(info.videoCodec.toUpper(),
-                                  info.container.toUpper()));
-    }
-    if (large)
-        sentences << tr("Video this large is more than some systems will "
-                        "decode. A smaller copy usually plays, and the "
-                        "document keeps the original.");
-    const QString facts = sentences.join(QLatin1Char(' '));
-
-    QMessageBox box(QApplication::activeWindow());
-    box.setIcon(QMessageBox::Warning);
-    box.setWindowTitle(tr("Rich Media"));
-    box.setText(tr("This video could not be played here: %1").arg(message));
-    box.setInformativeText(facts);
-
-    box.setDetailedText(playbackDiagnostics(filePath, message));
-
-    QAbstractButton *smaller = nullptr;
-    if (large && MediaConvert::available())
-        smaller = box.addButton(tr("Play a smaller copy"), QMessageBox::AcceptRole);
-    QAbstractButton *outside =
-        box.addButton(tr("Open in system player"), QMessageBox::ActionRole);
-    box.addButton(QMessageBox::Close);
-    box.setDefaultButton(QMessageBox::Close);
-    box.exec();
-
-    if (box.clickedButton() == outside) {
-        if (!ExternalPlayer::play(filePath, QString()))
-            QMessageBox::warning(QApplication::activeWindow(), tr("Rich Media"),
-                                 tr("No media player was found on this system."));
-        return;
-    }
-    if (smaller && box.clickedButton() == smaller) playSmallerCopy(filePath);
-}
-
-void MediaLayer::playSmallerCopy(const QString &filePath)
-{
-    QWidget *parent = QApplication::activeWindow();
-    const QString target = QDir(QFileInfo(filePath).absolutePath())
-        .filePath(QFileInfo(filePath).completeBaseName() + QStringLiteral("-1080p.mp4"));
-
-    if (!QFileInfo::exists(target)) {
-        QProgressDialog progress(tr("Preparing a smaller copy..."), tr("Cancel"),
-                                 0, 100, parent);
-        progress.setWindowTitle(tr("Rich Media"));
-        progress.setWindowModality(Qt::WindowModal);
-        progress.setMinimumDuration(0);
-        progress.setValue(0);
-
-        const bool ok = MediaConvert::run(filePath, target,
-                                          [&progress](int percent) {
-            progress.setValue(percent);
-            QApplication::processEvents();
-            return !progress.wasCanceled();
-        },  1080);
-        const bool cancelled = progress.wasCanceled();
-        progress.close();
-
-        if (!ok) {
-            if (!cancelled)
-                QMessageBox::warning(parent, tr("Rich Media"),
-                                     tr("The smaller copy could not be made."));
-            return;
-        }
-        m_tempFiles << target;
-    }
-
-    m_smallerCopies.insert(filePath, target);
-
-    for (const Placed &placed : m_placed) {
-        if (placed.pending || !placed.asset.isEmbedded()) continue;
-        playFile(filePath, placed);
-        return;
-    }
-}
-
-bool MediaLayer::confirmPlayback(const Placed &placed)
-{
-
-    if (placed.pending || m_playbackTrusted) return true;
-
-    QMessageBox question(QApplication::activeWindow());
-    question.setIcon(QMessageBox::Question);
-    question.setWindowTitle(tr("Rich Media"));
-    question.setText(tr("Play \"%1\" from this document?").arg(placed.asset.name));
-    question.setInformativeText(
-        tr("Media in a PDF is chosen by whoever made the file. Playing it "
-           "hands the data to a decoder, in this build possibly to a player "
-           "outside OpenPDF Studio. Play it only if you trust the document."));
-    QAbstractButton *trust = question.addButton(tr("Trust"), QMessageBox::AcceptRole);
-    question.addButton(QMessageBox::Cancel);
-
-    question.setDefaultButton(QMessageBox::Cancel);
-    question.exec();
-
-    m_playbackTrusted = question.clickedButton() == trust;
-    return m_playbackTrusted;
-}
-
-void MediaLayer::playPlaced(const Placed &placed)
-{
-    if (!confirmPlayback(placed)) return;
-
-    if (placed.pending) {
-
-        playFile(placed.spec.source, placed);
-        return;
-    }
-
-    if (!placed.asset.isEmbedded()) {
-        QMessageBox::information(
-            QApplication::activeWindow(), tr("Rich Media"),
-            tr("This media points to a file outside the document, "
-               "so OpenPDF Studio does not open it."));
-        return;
-    }
-
-    const QString file = MediaExtractor::extract(m_documentPath, placed.asset);
-    if (file.isEmpty()) {
-        QMessageBox::warning(QApplication::activeWindow(), tr("Rich Media"),
-                             tr("The media could not be read from the document."));
-        return;
-    }
-    playFile(file, placed);
-}
-
-void MediaLayer::playFile(const QString &filePath, const Placed &placed)
-{
-
-    const QString playable = m_smallerCopies.value(filePath, filePath);
-
-    AppSettings settings;
-    const QString mode = settings.mediaPlayback();
-
-    const bool wantsInApp = (mode == QLatin1String("inapp"));
-    const QString command = mode == QLatin1String("custom")
-                          ? settings.customPlayerCommand() : QString();
-
-    if (wantsInApp) {
-        closePlayer();
-        QWidget *canvasWidget = m_canvas ? m_canvas->canvasWidget() : nullptr;
-        const QRect canvasRect = pdfToCanvas(placed.page, placed.bounds);
-        if (!canvasWidget || canvasRect.isNull()) {
-            QMessageBox::warning(QApplication::activeWindow(), tr("Rich Media"),
-                                 tr("The page this media sits on is not on "
-                                    "screen, so it cannot be played here."));
-            return;
-        }
-
-        m_player = new MediaPlayerFrame(canvasWidget);
-        m_player->setProperty("mediaFrame",
-                              QVariant::fromValue<QObject *>(placed.frame));
-        m_player->setGeometry(canvasRect);
-        connect(m_player, &MediaPlayerFrame::closeRequested,
-                this, &MediaLayer::closePlayer);
-        connect(m_player, &MediaPlayerFrame::failed, this,
-                [this, playable](const QString &message) {
-            qWarning() << "[rich-media] in-app playback failed:" << message;
-            closePlayer();
-            reportPlaybackFailure(playable, message);
-        });
-
-        if (placed.pending && !placed.spec.poster.isNull())
-            m_player->setPoster(placed.spec.poster);
-        else
-            m_player->setPoster(pageExcerpt(placed.page, placed.bounds));
-        m_player->show();
-        m_player->raise();
-        m_player->play(playable,
-                       placed.pending ? placed.spec.showControls : true,
-                       placed.pending ? placed.spec.loop  : false,
-                       placed.pending ? placed.spec.muted : false);
-        return;
-    }
-
-    if (ExternalPlayer::play(playable, command)) return;
-
-    QMessageBox::warning(
-        QApplication::activeWindow(), tr("Rich Media"),
-        tr("No media player was found. Install VLC or mpv, or set a custom "
-           "player under Settings, Media Playback."));
-}
-
-void MediaLayer::closePlayer()
-{
-    if (!m_player) return;
-    m_player->stop();
-    m_player->deleteLater();
-    m_player = nullptr;
-}
-
-bool MediaLayer::acceptsDroppedFile(const QString &path) const
-{
-    return !m_documentPath.isEmpty() && RichMediaWriter::available()
-        && MediaDrop::isVideoFile(path);
-}
-
-bool MediaLayer::handleDroppedFile(const QString &path, int page,
-                                   const QPoint &canvasPosition,
-                                   const WriteGrant &workingCopy, bool *wroteWorkingCopy)
-{
-    if (!acceptsDroppedFile(path)) return false;
-    if (wroteWorkingCopy) *wroteWorkingCopy = false;
-
-    const QString source = ensurePlayableSource(path, &m_tempFiles);
-    if (source.isEmpty()) return true;
-
-    if (page >= 0 && m_canvas) {
-        const QLabel *label = m_canvas->pageLabel(page);
-        const qreal scale = m_canvas->screenScale();
-        if (label && scale > 0.0) {
-            QImage poster = PosterFrame::grab(source, 1280);
-            const MediaFormat::Info mediaInfo = MediaFormat::inspect(source);
-            const QSize mediaPixels = mediaInfo.size.isValid() ? mediaInfo.size
-                                                               : poster.size();
-            if (poster.isNull())
-                poster = PosterFrame::placeholder(QSize(960, 540));
-
-            const QSizeF pageSize(label->width() / scale, label->height() / scale);
-            const QPointF dropPoint((canvasPosition.x() - label->x()) / scale,
-                                    (canvasPosition.y() - label->y()) / scale);
-
-            MediaSpec spec;
-            spec.type = MediaSpec::Type::Video;
-            spec.source = source;
-            spec.displayName = MediaDrop::displayNameFor(path, source);
-            spec.mimeType = MediaDrop::mimeTypeFor(source);
-            spec.poster = poster;
-            spec.page = page;
-            spec.bounds = MediaDrop::placementBoundsFor(pageSize, mediaPixels,
-                                                        dropPoint);
-            if (!spec.isValid()) return true;
-
-            m_session.addInsert(spec);
-            Placed placed;
-            placed.pending = true;
-            placed.spec = spec;
-            placed.page = page;
-            placed.bounds = spec.bounds;
-            addFrame(std::move(placed));
-            if (m_toolActive && !m_placed.isEmpty())
-                selectFrame(m_placed.constLast().frame);
-            noteChanged(tr("Media inserted"), page);
-            return true;
-        }
-    }
-
-    if (!MediaDrop::addAsOwnPage(m_documentPath, source,
-                                 page >= 0 ? page : m_canvas->pageCount() - 1, workingCopy,
-                                 MediaDrop::displayNameFor(path, source))) {
-        QMessageBox::warning(QApplication::activeWindow(), tr("Rich Media"),
-                             tr("The video could not be added as a new page."));
-        return true;
-    }
-    if (wroteWorkingCopy) *wroteWorkingCopy = true;
-    return true;
 }
 
 bool MediaLayer::writeTo(const WriteGrant &staging)

@@ -6,6 +6,7 @@
 #include "ui/sign/SignOption.hpp"
 #include "ui/sign/SignerTrust.hpp"
 #include "ui/theme/Theme.hpp"
+#include "ui/widgets/Divider.hpp"
 
 #include <QApplication>
 #include <QComboBox>
@@ -38,14 +39,6 @@ QLabel *mutedLabel(const QString &text)
 bool rememberChoices()
 {
     return AppSettings().preservePanelLayout();
-}
-
-QFrame *divider()
-{
-    auto *line = new QFrame;
-    line->setObjectName(QStringLiteral("SDivider"));
-    line->setFixedHeight(1);
-    return line;
 }
 
 SignatureAppearance toAppearance(const SignatureProfileStore::Profile &p)
@@ -98,10 +91,10 @@ DigitalSignPage::DigitalSignPage(QWidget *parent)
     vl->addWidget(fieldLabel(tr("Select certificate")));
     vl->addWidget(buildCertificateRow());
     vl->addSpacing(2);
-    vl->addWidget(divider());
+    vl->addWidget(Divider::line(QStringLiteral("SDivider")));
     vl->addWidget(buildProfileSection());
     vl->addSpacing(2);
-    vl->addWidget(divider());
+    vl->addWidget(Divider::line(QStringLiteral("SDivider")));
     vl->addWidget(buildAdvancedHeader());
     m_advancedCard = buildAdvancedCard();
     vl->addWidget(m_advancedCard);
@@ -205,7 +198,7 @@ QWidget *DigitalSignPage::buildAdvancedCard()
     for (SignOption *option : { timestamp, lock, m_invisible })
         options->addWidget(option, 1);
     vl->addLayout(options);
-    vl->addWidget(divider());
+    vl->addWidget(Divider::line(QStringLiteral("SDivider")));
 
     auto *trust = new QHBoxLayout;
     trust->setSpacing(12);

@@ -1,7 +1,5 @@
 #include "engine/document/PdfiumWriter.hpp"
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
 #include "app/PdfPwStore.hpp"
 #include "engine/document/PdfiumEdits.hpp"
 #include "engine/document/PdfiumFonts.hpp"
@@ -12,10 +10,10 @@
 #include "engine/document/PdfiumLock.hpp"
 #include "engine/edit/EditSession.hpp"
 
-#include "fpdf_annot.h"
-#include "fpdf_edit.h"
-#include "fpdf_save.h"
-#include "fpdfview.h"
+#include <fpdf_annot.h>
+#include <fpdf_edit.h>
+#include <fpdf_save.h>
+#include <fpdfview.h>
 
 #ifdef HAVE_QPDF
 #  include <qpdf/QPDF.hh>
@@ -159,27 +157,25 @@ bool reapplyEncryption(const QString &file, const QString &password)
             writer.write();
         }
     } catch (const std::exception &ex) {
-        qWarning() << "[PdfiumWriter] Verschlüsselung konnte nicht wieder angelegt"
-                   << "werden:" << ex.what();
+        qWarning() << "[PdfiumWriter] could not apply the encryption again:" << ex.what();
         QFile::remove(temp);
         return false;
     }
     if (!QFile::remove(file)) {
-        qWarning() << "[PdfiumWriter] konnte" << file << "nicht ersetzen";
+        qWarning() << "[PdfiumWriter] could not replace" << file;
         QFile::remove(temp);
         return false;
     }
     if (!QFile::rename(temp, file)) {
-        qWarning() << "[PdfiumWriter] konnte" << temp << "nicht nach" << file
-                   << "umbenennen";
+        qWarning() << "[PdfiumWriter] could not rename" << temp << "to" << file;
         return false;
     }
     return true;
 #else
 
     Q_UNUSED(file)
-    qWarning() << "[PdfiumWriter] ohne qpdf kann die Verschlüsselung nicht"
-               << "wiederhergestellt werden, Speichern abgebrochen";
+    qWarning() << "[PdfiumWriter] without qpdf the encryption cannot be restored,"
+               << "saving aborted";
     return password.isEmpty();
 #endif
 }
@@ -304,8 +300,8 @@ bool writePages(const QString &sourcePath, const QByteArray &designed, const QSt
         : FPDF_LoadMemDocument64(designed.constData(), size_t(designed.size()),
                                  pw.isEmpty() ? nullptr : pw.constData());
     if (!doc) {
-        qWarning() << "[PdfiumWriter] konnte" << sourcePath << "nicht öffnen,"
-                   << "Fehler" << FPDF_GetLastError();
+        qWarning() << "[PdfiumWriter] could not open" << sourcePath << "error"
+                   << FPDF_GetLastError();
         return false;
     }
 
@@ -373,7 +369,7 @@ bool writePages(const QString &sourcePath, const QByteArray &designed, const QSt
 
     if (!ok) {
         QFile::remove(outputPath);
-        qWarning() << "[PdfiumWriter] Schreiben nach" << outputPath << "fehlgeschlagen";
+        qWarning() << "[PdfiumWriter] writing to" << outputPath << "failed";
         return false;
     }
     return true;
@@ -392,12 +388,12 @@ bool writeAndRestore(const QString &sourcePath, const WriteGrant &output,
         return false;
 
     if (!OriginalContent::restore(sourcePath, output, originalPages, toUnicode))
-        qWarning() << "[PdfiumWriter] Originalinhalt auf" << originalPages.size()
-                   << "Seite(n) konnte nicht erhalten werden";
+        qWarning() << "[PdfiumWriter] original content on" << originalPages.size()
+                   << "page(s) could not be kept";
 
     if (!KeptText::restore(sourcePath, output, keptPages))
-        qWarning() << "[PdfiumWriter] Text auf" << keptPages.size()
-                   << "Seite(n) konnte nicht erhalten werden";
+        qWarning() << "[PdfiumWriter] text on" << keptPages.size()
+                   << "page(s) could not be kept";
     return true;
 }
 
@@ -485,5 +481,3 @@ bool PdfiumWriter::rewrite(const QString &sourcePath, const WriteGrant &output,
     bool wasEncrypted = false;
     return writeAndRestore(sourcePath, output, pass, cancelled, wasEncrypted);
 }
-
-#endif

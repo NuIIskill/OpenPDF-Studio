@@ -1,12 +1,10 @@
 #include "engine/document/PdfiumBackend.hpp"
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
 #include "engine/document/PdfiumLock.hpp"
 #include "engine/document/PdfiumPageSpace.hpp"
 
-#include "fpdf_annot.h"
-#include "fpdf_text.h"
+#include <fpdf_annot.h>
+#include <fpdf_text.h>
 
 #include <vector>
 
@@ -179,5 +177,3 @@ PdfBackend::Selection PdfiumBackend::sentenceAt(int page, const QPointF &pdfPt) 
     out.text = textOf(text, first, count).simplified();
     return out;
 }
-
-#endif

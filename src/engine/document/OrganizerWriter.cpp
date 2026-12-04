@@ -20,6 +20,51 @@
 #  include <memory>
 #endif
 
+#ifdef HAVE_QPDF
+namespace {
+
+bool writeStaged(QPDF &out, const QList<OrganizerPage> &pages, const QString &outPath)
+{
+    const QString staging = SafeWrite::stagingPath(outPath);
+    if (staging.isEmpty()) return false;
+    {
+        QPDFWriter writer(out, staging.toLocal8Bit().constData());
+
+        QString protectWith;
+        for (const OrganizerPage &e : pages) {
+            if (e.isBlank) continue;
+            const QString pw = PdfPwStore::get(e.pdfPath);
+            if (!pw.isEmpty()) { protectWith = pw; break; }
+        }
+        if (!protectWith.isEmpty()) {
+            const std::string pass = protectWith.toStdString();
+
+            writer.setR6EncryptionParameters(
+                pass.c_str(), pass.c_str(),
+                  true,   true,   true,
+                  true,   true,
+                  true, qpdf_r3p_full,   true);
+            PdfPwStore::set(outPath, protectWith);
+        }
+        writer.write();
+    }
+    return SafeWrite::commit(staging, outPath);
+}
+
+}
+#endif
+
+QSizeF OrganizerWriter::blankSizePt(int at) const
+{
+        for (int i = at - 1; i >= 0; --i)
+            if (!m_pages[i].isBlank && m_docs.contains(m_pages[i].pdfPath))
+                return m_docs[m_pages[i].pdfPath]->pageSizePts(m_pages[i].pageIndex);
+        for (int i = at + 1; i < m_pages.size(); ++i)
+            if (!m_pages[i].isBlank && m_docs.contains(m_pages[i].pdfPath))
+                return m_docs[m_pages[i].pdfPath]->pageSizePts(m_pages[i].pageIndex);
+        return QSizeF(595.0, 842.0);
+}
+
 bool OrganizerWriter::writeVector(const QString &outPath)
 {
 #ifndef HAVE_QPDF
@@ -52,16 +97,6 @@ bool OrganizerWriter::writeVector(const QString &outPath)
             s.forms = std::make_unique<QPDFAcroFormDocumentHelper>(*s.pdf);
             s.pages = QPDFPageDocumentHelper(*s.pdf).getAllPages();
             return &sources.emplace(path, std::move(s)).first->second;
-        };
-
-        auto blankSizePt = [&](int at) -> QSizeF {
-            for (int i = at - 1; i >= 0; --i)
-                if (!m_pages[i].isBlank && m_docs.contains(m_pages[i].pdfPath))
-                    return m_docs[m_pages[i].pdfPath]->pageSizePts(m_pages[i].pageIndex);
-            for (int i = at + 1; i < m_pages.size(); ++i)
-                if (!m_pages[i].isBlank && m_docs.contains(m_pages[i].pdfPath))
-                    return m_docs[m_pages[i].pdfPath]->pageSizePts(m_pages[i].pageIndex);
-            return QSizeF(595.0, 842.0);
         };
 
         for (int i = 0; i < m_pages.size(); ++i) {
@@ -103,30 +138,7 @@ bool OrganizerWriter::writeVector(const QString &outPath)
                 newPage.rotatePage(e.rotation, true);
         }
 
-        const QString staging = SafeWrite::stagingPath(outPath);
-        if (staging.isEmpty()) return false;
-        {
-            QPDFWriter writer(out, staging.toLocal8Bit().constData());
-
-            QString protectWith;
-            for (const OrganizerPage &e : m_pages) {
-                if (e.isBlank) continue;
-                const QString pw = PdfPwStore::get(e.pdfPath);
-                if (!pw.isEmpty()) { protectWith = pw; break; }
-            }
-            if (!protectWith.isEmpty()) {
-                const std::string pass = protectWith.toStdString();
-
-                writer.setR6EncryptionParameters(
-                    pass.c_str(), pass.c_str(),
-                      true,   true,   true,
-                      true,   true,
-                      true, qpdf_r3p_full,   true);
-                PdfPwStore::set(outPath, protectWith);
-            }
-            writer.write();
-        }
-        return SafeWrite::commit(staging, outPath);
+        return writeStaged(out, m_pages, outPath);
 
     } catch (const std::exception &ex) {
         qWarning() << "[QPDF] organizer vector save failed:" << ex.what();
@@ -137,7 +149,6 @@ bool OrganizerWriter::writeVector(const QString &outPath)
 
 bool OrganizerWriter::verifyWritten(const QString &path) const
 {
-#ifdef HAVE_PDF_RENDERING
     if (!QFileInfo::exists(path) || QFileInfo(path).size() == 0) {
         qWarning() << "[Organizer] nothing was written to" << path;
         return false;
@@ -163,10 +174,6 @@ bool OrganizerWriter::verifyWritten(const QString &path) const
         return false;
     }
     return true;
-#else
-    Q_UNUSED(path)
-    return true;
-#endif
 }
 
 OrganizerWriter::Result OrganizerWriter::write(const WriteGrant &outPathGrant)
@@ -180,7 +187,6 @@ OrganizerWriter::Result OrganizerWriter::write(const WriteGrant &outPathGrant)
     }
     qWarning() << "[Organizer] falling back to raster save for" << outPath;
 #endif
-#ifdef HAVE_PDF_RENDERING
     constexpr int   SAVE_DPI = 150;
     constexpr qreal scale    = SAVE_DPI / 72.0;
 
@@ -262,8 +268,4 @@ OrganizerWriter::Result OrganizerWriter::write(const WriteGrant &outPathGrant)
     }
     qInfo() << "[Organizer] saved" << m_pages.size() << "pages (raster) to" << outPath;
     return { true, Error::None, 0, int(m_pages.size()) };
-#else
-    Q_UNUSED(outPath)
-    return { false, Error::NoBackend, 0, 0 };
-#endif
 }

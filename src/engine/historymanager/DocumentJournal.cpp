@@ -9,9 +9,7 @@
 #include <QFileInfo>
 #include <QUndoStack>
 
-#ifdef HAVE_PDF_RENDERING
-#  include "engine/edit/EditSession.hpp"
-#endif
+#include "engine/edit/EditSession.hpp"
 
 DocumentJournal::DocumentJournal()
     : m_history(std::make_unique<DocumentHistory>())
@@ -105,9 +103,7 @@ void DocumentJournal::closed()
 
 void DocumentJournal::editsDiscarded()
 {
-#ifdef HAVE_PDF_RENDERING
     if (m_session) m_savedImageRevision = m_session->imageRevision();
-#endif
 }
 
 void DocumentJournal::recordChange(const DocumentHistory::Change &c,
@@ -175,7 +171,6 @@ void DocumentJournal::recordSaved(const QString &path, const QString &snapshotSo
     recordChange(saved, snapshotSource);
 }
 
-#ifdef HAVE_PDF_RENDERING
 void DocumentJournal::markSaved(const QString &path)
 {
     m_undo->setClean();
@@ -190,12 +185,6 @@ void DocumentJournal::markSaved(const QString &path)
 
     recordSaved(path, QString());
 }
-#else
-void DocumentJournal::markSaved(const QString &path)
-{
-    Q_UNUSED(path)
-}
-#endif
 
 void DocumentJournal::savedOverBase(const QString &path, bool reopened)
 {
@@ -220,14 +209,10 @@ bool DocumentJournal::hasUnsavedContentEdits() const
 
 bool DocumentJournal::hasUnsavedSessionEdits() const
 {
-#ifdef HAVE_PDF_RENDERING
     if (!m_session) return false;
 
     return !m_undo->isClean()
         || m_session->imageRevision() != m_savedImageRevision;
-#else
-    return false;
-#endif
 }
 
 QString DocumentJournal::copyToWorkingFile(const QString &source, const QString &like) const

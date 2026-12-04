@@ -15,13 +15,10 @@ ExportCopy::ExportCopy(DocumentView *view)
 
 ExportCopy::~ExportCopy()
 {
-#ifdef HAVE_PDF_RENDERING
     m_source.close();
-#endif
     if (!m_path.isEmpty()) PdfPwStore::forget(m_path);
 }
 
-#ifdef HAVE_PDF_RENDERING
 bool ExportCopy::open()
 {
     if (m_path.isEmpty()) return false;
@@ -40,4 +37,3 @@ DocumentExporter::Sources ExportCopy::sources() const
     src.backend   = m_source.backend();
     return src;
 }
-#endif

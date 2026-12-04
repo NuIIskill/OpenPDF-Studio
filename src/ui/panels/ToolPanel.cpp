@@ -13,9 +13,9 @@ ToolPanel::ToolPanel(QWidget *parent)
     layout->setSpacing(4);
 
     const struct Section { const char *title; const char *hint; } sections[] = {
-        { "Dokument", "Metadaten, Seitenanzahl …" },
-        { "Seite",    "Format, Ausrichtung, Ränder …" },
-        { "Objekt",   "Kein Objekt ausgewählt." },
+        { "Document", "Metadata, page count …" },
+        { "Page",     "Format, orientation, margins …" },
+        { "Object",   "No object selected." },
     };
 
     for (const auto &s : sections) {

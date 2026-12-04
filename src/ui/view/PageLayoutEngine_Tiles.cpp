@@ -1,10 +1,8 @@
 #include "ui/view/PageLayoutEngine.hpp"
 #include "ui/view/PageView.hpp"
 
-#ifdef HAVE_PDF_RENDERING
-#  include "engine/document/PdfBackend.hpp"
-#  include "engine/render/PdfRenderer.hpp"
-#endif
+#include "engine/document/PdfBackend.hpp"
+#include "engine/render/PdfRenderer.hpp"
 
 #include <QLabel>
 #include <QWidget>
@@ -22,7 +20,6 @@ namespace {
     constexpr qint64 kBasePixels = 8'000'000;
 }
 
-#ifdef HAVE_PDF_RENDERING
 qreal PageLayoutEngine::deviceScale() const
 {
     return PdfRenderer::screenScale(m_zoom) * m_canvas->devicePixelRatioF();
@@ -150,4 +147,3 @@ void PageLayoutEngine::showBase(int page, QImage image)
     PageView::setPicture(lbl, pm);
     m_rendered.insert(page, { pm, m_zoom, version });
 }
-#endif

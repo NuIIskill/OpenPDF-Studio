@@ -12,15 +12,15 @@
 # Qt Multimedia is not needed for Windows: the media module plays through
 # DirectShow with MFPlay behind it, both part of Windows itself.
 #
-# Zwei Abhängigkeiten kommen NICHT aus den Fedora-Paketen und müssen einmalig
-# beschafft werden. Ohne sie fehlen ganze Funktionen:
+# These dependencies do NOT come from the Fedora packages and have to be
+# obtained once. PDFium is required; without the other two whole functions
+# are missing:
 #
-#   packaging/fetch-pdfium.sh                  PDF-Anzeige, -Text und -Speichern
-#   packaging/windows/build-qpdf-mingw.sh      PDF-Export mit Optionen, Organizer
+#   packaging/fetch-pdfium.sh                  PDF display, text and saving
+#   packaging/windows/build-qpdf-mingw.sh      PDF export with options, organizer
 #   packaging/windows/build-ffmpeg-mingw.sh    video Windows cannot read (AC3 sound)
 #
-# Poppler und Qt6::Pdf werden nicht mehr gebraucht: beide Plattformen laufen
-# auf PDFium.
+# Poppler and Qt6::Pdf are not needed: both platforms run on PDFium.
 set -euo pipefail
 
 BUILD_DIR="${BUILD_DIR:-build-win}"
@@ -53,24 +53,23 @@ if [[ -z "$TOOLCHAIN_FILE" ]]; then
     exit 1
 fi
 
-# ── Cross-gebaute Abhängigkeiten ─────────────────────────────────────────────
-# Fedora liefert kein mingw64-qpdf. Ohne qpdf fehlen im Windows-Build der
-# PDF-Export mit Optionen und der vektorielle Save des Organizers, beides
-# ersatzlos, nicht bloß eingeschränkt.
+# ── Cross-built dependencies ─────────────────────────────────────────────────
+# Fedora ships no mingw64-qpdf. Without qpdf the Windows build lacks the PDF
+# export with options and the organizer's vector save, both entirely, not
+# merely in part.
 QPDF_PREFIX="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/third_party/mingw64"
 MINGW_SYSROOT="${MINGW_SYSROOT:-/usr/x86_64-w64-mingw32/sys-root/mingw}"
 if [[ -f "${QPDF_PREFIX}/lib/cmake/qpdf/qpdfConfig.cmake" ]]; then
     echo "==> qpdf: ${QPDF_PREFIX}"
-    # Weder CMAKE_PREFIX_PATH noch CMAKE_FIND_ROOT_PATH helfen hier:
-    # die mingw-Toolchain setzt CMAKE_FIND_ROOT_PATH_MODE_PACKAGE auf ONLY
-    # (damit sucht find_package() nur noch unterhalb von CMAKE_FIND_ROOT_PATH)
-    # und überschreibt diesen Pfad anschließend mit einem schlichten SET(),
-    # das auch ein -D von der Kommandozeile aussticht. Ein direkt gesetztes
-    # <Paket>_DIR wird dagegen unverändert verwendet.
+    # Neither CMAKE_PREFIX_PATH nor CMAKE_FIND_ROOT_PATH helps here: the
+    # mingw toolchain sets CMAKE_FIND_ROOT_PATH_MODE_PACKAGE to ONLY (so
+    # find_package() only searches below CMAKE_FIND_ROOT_PATH) and then
+    # overwrites that path with a plain SET(), which also beats a -D from the
+    # command line. A <Package>_DIR set directly is used unchanged.
     PREFIX_ARGS=(-Dqpdf_DIR="${QPDF_PREFIX}/lib/cmake/qpdf")
 else
-    echo "==> qpdf: nicht gebaut. PDF-Export und Organizer-Vektorsave fehlen."
-    echo "    Bauen mit: packaging/windows/build-qpdf-mingw.sh"
+    echo "==> qpdf: not built. PDF export and the organizer's vector save are missing."
+    echo "    Build with: packaging/windows/build-qpdf-mingw.sh"
     PREFIX_ARGS=()
 fi
 
@@ -104,7 +103,7 @@ if [[ -d "$QT_BIN" ]]; then
     # Runs after the plugins are in place, see deploy_dependencies below.
     deploy_dependencies() {
         local objdump=x86_64-w64-mingw32-objdump
-        command -v "$objdump" >/dev/null || { echo "  WARNUNG: kein $objdump"; return; }
+        command -v "$objdump" >/dev/null || { echo "  WARNING: no $objdump"; return; }
 
         local -A seen=()
         local queue=() added=0
@@ -131,18 +130,18 @@ if [[ -d "$QT_BIN" ]]; then
             done < <("$objdump" -p "$file" 2>/dev/null \
                      | sed -n 's/^\s*DLL Name:\s*//p')
         done
-        echo "  Abhängigkeiten: ${added} DLL(s) aus dem Sysroot ergänzt"
+        echo "  Dependencies: ${added} DLL(s) added from the sysroot"
     }
 
-    # PDFium kommt als vorgebautes Binary (packaging/fetch-pdfium.sh) und liegt
-    # ebenfalls außerhalb des Sysroots.
+    # PDFium comes as a prebuilt binary (packaging/fetch-pdfium.sh) and also
+    # lies outside the sysroot.
     PDFIUM_BIN="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/third_party/pdfium/win-x64/bin"
     if [[ -f "${PDFIUM_BIN}/pdfium.dll" ]]; then
         cp -u "${PDFIUM_BIN}/pdfium.dll" "${BUILD_DIR}/"
         echo "  pdfium: pdfium.dll deployed"
     fi
 
-    # qpdf liegt nicht im Qt-Sysroot, sondern im projektlokalen Prefix.
+    # qpdf is not in the Qt sysroot but in the project-local prefix.
     if [[ -d "${QPDF_PREFIX}/bin" ]]; then
         cp -u "${QPDF_PREFIX}"/bin/qpdf*.dll "${BUILD_DIR}/" 2>/dev/null && \
             echo "  qpdf: $(basename "$(ls "${QPDF_PREFIX}"/bin/qpdf*.dll | head -1)") deployed"
@@ -185,19 +184,18 @@ if [[ -d "$QT_BIN" ]]; then
         cp -u "${PLUGIN_DIR}/styles/"*.dll "${BUILD_DIR}/styles/" 2>/dev/null || true
     fi
 
-    # TLS-Backend: ohne das Plugin scheitert jedes https, und die
-    # Update-Prüfung ist die einzige Verbindung, die das Programm aufbaut.
-    # Nur Schannel: das nimmt Windows' eigenen Zertifikatsspeicher und braucht
-    # keine mitgelieferte CA-Liste. Das OpenSSL-Backend bliebe ohne
-    # libssl-3-x64.dll ohnehin ungeladen. (libcrypto-3-x64.dll oben ist davon
-    # unabhängig: Qt6Network.dll importiert sie fest, ohne sie startet die
-    # .exe gar nicht.)
+    # TLS backend: without the plugin every https request fails, and the
+    # update check is the only connection the program opens. Schannel only: it
+    # uses Windows' own certificate store and needs no shipped CA list. The
+    # OpenSSL backend would stay unloaded without libssl-3-x64.dll anyway.
+    # (libcrypto-3-x64.dll above is independent of that: Qt6Network.dll imports
+    # it statically, without it the .exe does not start at all.)
     if [[ -d "${PLUGIN_DIR}/tls" ]]; then
         mkdir -p "${BUILD_DIR}/tls"
         cp -u "${PLUGIN_DIR}/tls/qschannelbackend.dll" "${BUILD_DIR}/tls/" 2>/dev/null || true
     fi
 
-    # Meldet, ob überhaupt ein Netz da ist.
+    # Reports whether there is a network at all.
     if [[ -d "${PLUGIN_DIR}/networkinformation" ]]; then
         mkdir -p "${BUILD_DIR}/networkinformation"
         cp -u "${PLUGIN_DIR}/networkinformation/"*.dll "${BUILD_DIR}/networkinformation/" 2>/dev/null || true
@@ -213,7 +211,7 @@ if [[ -d "$QT_BIN" ]]; then
             if [[ -f "${TESSDATA_SRC}/${lang}.traineddata" ]]; then
                 cp -u "${TESSDATA_SRC}/${lang}.traineddata" "${BUILD_DIR}/share/tessdata/"
             else
-                echo "  WARNUNG: ${lang}.traineddata fehlt (sudo dnf install tesseract-langpack-${lang})"
+                echo "  WARNING: ${lang}.traineddata is missing (sudo dnf install tesseract-langpack-${lang})"
             fi
         done
         echo "  tesseract: $(ls "${BUILD_DIR}/share/tessdata" | tr '\n' ' ')"

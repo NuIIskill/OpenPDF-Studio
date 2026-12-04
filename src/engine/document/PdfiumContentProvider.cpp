@@ -1,15 +1,13 @@
 #include "engine/document/PdfiumContentProvider.hpp"
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
 #include "engine/document/PdfiumLock.hpp"
 #include "engine/document/PdfiumPageSpace.hpp"
 #include "engine/document/PdfiumTextRules.hpp"
 #include "engine/edit/ContentMap.hpp"
 
-#include "fpdf_annot.h"
-#include "fpdf_edit.h"
-#include "fpdf_text.h"
+#include <fpdf_annot.h>
+#include <fpdf_edit.h>
+#include <fpdf_text.h>
 
 #include <QColor>
 #include <QHash>
@@ -167,32 +165,31 @@ QList<ContentItem> PdfiumContentProvider::buildPageItems(int page,
     return result;
 }
 
-QMap<int, QList<ContentCluster>> PdfiumContentProvider::collectWords(FPDF_TEXTPAGE tp,
-                                                                     const PdfiumPageSpace &space,
-                                                                     bool byTurn,
-                                                                     const QList<QRectF> &boxes,
-                                                                     double *slope) const
-{
-    QMap<int, QList<ContentCluster>> words;
-    const int count = FPDFText_CountChars(tp);
+namespace {
 
-    // An OCR layer over a page scanned a little askew slopes with it, each
-    // word by its matrix, as PDFium's character angle leans with how far a
-    // word is squeezed: it is read level, sheared by the page's slope.
-    constexpr double kAskew = 0.0524;
-    const auto tiltOf = [&](int i) {
-        FPDF_PAGEOBJECT object = FPDFText_GetTextObject(tp, i);
-        FS_MATRIX m;
-        if (!object || FPDFTextObj_GetTextRenderMode(object) != FPDF_TEXTRENDERMODE_INVISIBLE
-                || !FPDFText_GetMatrix(tp, i, &m) || (m.a == 0.0f && m.b == 0.0f))
-            return qQNaN();
-        const double shown = space.shownAngle(std::fmod(2.0 * M_PI - std::atan2(double(m.b), double(m.a)), 2.0 * M_PI));
-        const double tilt = shown > M_PI ? shown - 2.0 * M_PI : shown;
-        return std::abs(tilt) <= kAskew ? tilt : qQNaN();
-    };
+constexpr double kAskew = 0.0524;
+
+// An OCR layer over a page scanned a little askew slopes with it, each
+// word by its matrix, as PDFium's character angle leans with how far a
+// word is squeezed: it is read level, sheared by the page's slope.
+double tiltOf(FPDF_TEXTPAGE tp, int i, const PdfiumPageSpace &space)
+{
+    FPDF_PAGEOBJECT object = FPDFText_GetTextObject(tp, i);
+    FS_MATRIX m;
+    if (!object || FPDFTextObj_GetTextRenderMode(object) != FPDF_TEXTRENDERMODE_INVISIBLE
+            || !FPDFText_GetMatrix(tp, i, &m) || (m.a == 0.0f && m.b == 0.0f))
+        return qQNaN();
+    const double shown = space.shownAngle(std::fmod(2.0 * M_PI - std::atan2(double(m.b), double(m.a)), 2.0 * M_PI));
+    const double tilt = shown > M_PI ? shown - 2.0 * M_PI : shown;
+    return std::abs(tilt) <= kAskew ? tilt : qQNaN();
+}
+
+double pageShear(FPDF_TEXTPAGE tp, const PdfiumPageSpace &space, bool byTurn, const QList<QRectF> &boxes)
+{
+    const int count = FPDFText_CountChars(tp);
     QList<double> slopes;
     for (int i = 0; byTurn && i < count && boxes.isEmpty(); ++i)
-        if (const double tilt = tiltOf(i); !std::isnan(tilt) && tilt != 0.0) slopes.append(std::tan(tilt));
+        if (const double tilt = tiltOf(tp, i, space); !std::isnan(tilt) && tilt != 0.0) slopes.append(std::tan(tilt));
     // What the app's OCR read is set level line by line, its characters'
     // boxes where OCR found them: the slope is that of the letters standing
     // on the baseline along each long line.
@@ -213,7 +210,21 @@ QMap<int, QList<ContentCluster>> PdfiumContentProvider::collectWords(FPDF_TEXTPA
         if (sxx > 0.0 && std::abs(sxy / sxx) <= std::tan(kAskew)) slopes.append(sxy / sxx);
     }
     std::sort(slopes.begin(), slopes.end());
-    const double shear = slopes.isEmpty() ? 0.0 : slopes.at(slopes.size() / 2);
+    return slopes.isEmpty() ? 0.0 : slopes.at(slopes.size() / 2);
+}
+
+}
+
+QMap<int, QList<ContentCluster>> PdfiumContentProvider::collectWords(FPDF_TEXTPAGE tp,
+                                                                     const PdfiumPageSpace &space,
+                                                                     bool byTurn,
+                                                                     const QList<QRectF> &boxes,
+                                                                     double *slope) const
+{
+    QMap<int, QList<ContentCluster>> words;
+    const int count = FPDFText_CountChars(tp);
+
+    const double shear = pageShear(tp, space, byTurn, boxes);
     if (slope) *slope = shear;
 
     ContentCluster current;
@@ -236,7 +247,7 @@ QMap<int, QList<ContentCluster>> PdfiumContentProvider::collectWords(FPDF_TEXTPA
         const QChar ch(static_cast<char16_t>(FPDFText_GetUnicode(tp, i)));
         if (ch.isNull()) continue;
         // Text turned otherwise than by whole quarters cannot be edited.
-        const bool askew = byTurn && !std::isnan(tiltOf(i));
+        const bool askew = byTurn && !std::isnan(tiltOf(tp, i, space));
         const int turn = byTurn && !askew ? space.quarterTurn(FPDFText_GetCharAngle(tp, i)) : 0;
         if (turn < 0) { flush(); continue; }
         if (ch.isSpace() || (open && turn != currentTurn)) flush();
@@ -346,5 +357,3 @@ void PdfiumContentProvider::collectAnnotations(FPDF_PAGE pg, const PdfiumPageSpa
         FPDFPage_CloseAnnot(annot);
     }
 }
-
-#endif

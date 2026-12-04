@@ -117,8 +117,8 @@ private:
     void   keepInsidePage();
     void   keepHeldUnderCursor();
 
-    qreal  freieBreitePt() const;
-    qreal  freieHoehePt() const;
+    qreal  freeWidthPt() const;
+    qreal  freeHeightPt() const;
     void   setOverflow(bool overflow);
 
     void   syncLayoutBox();

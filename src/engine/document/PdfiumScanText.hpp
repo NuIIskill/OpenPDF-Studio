@@ -1,11 +1,9 @@
 #pragma once
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
 #include "engine/document/PdfBackend.hpp"
 
-#include "fpdf_text.h"
-#include "fpdfview.h"
+#include <fpdf_text.h>
+#include <fpdfview.h>
 
 #include <QHash>
 #include <QList>
@@ -45,5 +43,3 @@ private:
     QHash<int, Page>        m_pages;
     QHash<QString, QRawFont> m_faces;
 };
-
-#endif

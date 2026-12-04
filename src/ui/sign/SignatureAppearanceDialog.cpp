@@ -1,6 +1,7 @@
 #include "ui/sign/SignatureAppearanceDialog.hpp"
 #include "ui/sign/SignOption.hpp"
 #include "ui/theme/Theme.hpp"
+#include "ui/widgets/Divider.hpp"
 
 #include <QComboBox>
 #include <QFileDialog>
@@ -24,14 +25,6 @@ QLabel *fieldLabel(const QString &text)
     auto *label = new QLabel(text);
     label->setObjectName(QStringLiteral("SField"));
     return label;
-}
-
-QFrame *divider()
-{
-    auto *line = new QFrame;
-    line->setObjectName(QStringLiteral("SDivider"));
-    line->setFixedHeight(1);
-    return line;
 }
 
 }
@@ -70,11 +63,11 @@ SignatureAppearanceDialog::SignatureAppearanceDialog(const SignatureAppearance &
     for (int c = 0; c < 3; ++c) profileRow->setColumnStretch(c, 1);
     root->addLayout(profileRow);
     root->addWidget(buildFields(appearance));
-    root->addWidget(divider());
+    root->addWidget(Divider::line(QStringLiteral("SDivider")));
     root->addWidget(fieldLabel(tr("Show in signature")));
     root->addWidget(buildOptions(appearance));
     root->addWidget(buildLogoRow());
-    root->addWidget(divider());
+    root->addWidget(Divider::line(QStringLiteral("SDivider")));
     root->addWidget(fieldLabel(tr("Preview")));
     root->addWidget(buildPreview());
     root->addWidget(buildButtons());

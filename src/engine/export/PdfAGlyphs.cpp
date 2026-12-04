@@ -2,6 +2,7 @@
 
 #ifdef HAVE_QPDF
 
+#include "engine/document/QpdfNames.hpp"
 #include "engine/export/FontProgram.hpp"
 #include "engine/export/GlyphNames.hpp"
 
@@ -17,10 +18,7 @@ namespace {
 
 enum class Verdict { Fine, Missing, Widths, Setup, Unknown };
 
-bool nameIs(QPDFObjectHandle object, const char *name)
-{
-    return object.isName() && object.getName() == name;
-}
+using QpdfNames::nameIs;
 
 QByteArray streamData(QPDFObjectHandle stream)
 {

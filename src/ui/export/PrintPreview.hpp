@@ -2,7 +2,7 @@
 
 #include <QFrame>
 
-#if defined(HAVE_QT_PRINT) && defined(HAVE_PDF_RENDERING)
+#ifdef HAVE_QT_PRINT
 
 #include "engine/export/PrintSheets.hpp"
 

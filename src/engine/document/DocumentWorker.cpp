@@ -1,7 +1,5 @@
 #include "engine/document/DocumentWorker.hpp"
 
-#ifdef HAVE_PDF_RENDERING
-
 #include "engine/document/PdfiumLock.hpp"
 #include "engine/document/RenderPool.hpp"
 #include "app/PdfPwStore.hpp"
@@ -516,5 +514,3 @@ void DocumentWorker::postCopyFailed(const QString &output)
     QMetaObject::invokeMethod(this, [this, output] { Q_EMIT copyWritten(output, false); },
                               Qt::QueuedConnection);
 }
-
-#endif

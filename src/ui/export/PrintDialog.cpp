@@ -1,12 +1,13 @@
 #include "ui/export/PrintDialog.hpp"
 
-#if defined(HAVE_QT_PRINT) && defined(HAVE_PDF_RENDERING)
+#ifdef HAVE_QT_PRINT
 
 #include "ui/DocumentView.hpp"
 #include "ui/export/PageRange.hpp"
 #include "ui/export/PrintPreview.hpp"
 #include "ui/theme/Theme.hpp"
 #include "ui/widgets/CheckBoxStyle.hpp"
+#include "ui/widgets/Divider.hpp"
 
 #include <QButtonGroup>
 #include <QCheckBox>
@@ -90,9 +91,7 @@ QFrame *section(const QString &icon, const QString &title, QVBoxLayout **body)
 
 QWidget *divider()
 {
-    auto *line = new QFrame;
-    line->setObjectName(QStringLiteral("XDivider"));
-    line->setFixedHeight(1);
+    auto *line = Divider::line(QStringLiteral("XDivider"));
     auto *wrap = new QWidget;
     auto *hl = new QHBoxLayout(wrap);
     hl->setContentsMargins(20, 0, 20, 0);

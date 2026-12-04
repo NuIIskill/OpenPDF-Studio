@@ -6,11 +6,9 @@
 #include <QLabel>
 #include <QWidget>
 
-#ifdef HAVE_PDF_RENDERING
-#  include "engine/edit/ContentMap.hpp"
-#  include "engine/edit/ContentModel.hpp"
-#  include "engine/edit/EditSession.hpp"
-#endif
+#include "engine/edit/ContentMap.hpp"
+#include "engine/edit/ContentModel.hpp"
+#include "engine/edit/EditSession.hpp"
 
 HoverHighlight::HoverHighlight(PageCanvas *canvas, QObject *parent)
     : QObject(parent)
@@ -28,8 +26,6 @@ void HoverHighlight::hide()
     m_page   = -1;
     m_bounds = QRectF();
 }
-
-#ifdef HAVE_PDF_RENDERING
 
 void HoverHighlight::setSource(ContentProvider *provider, EditSession *session)
 {
@@ -103,12 +99,3 @@ void HoverHighlight::showAt(const QPoint &canvasPos)
     m_frame->raise();
     m_frame->show();
 }
-
-#else
-
-void HoverHighlight::showAt(const QPoint &canvasPos)
-{
-    Q_UNUSED(canvasPos)
-}
-
-#endif

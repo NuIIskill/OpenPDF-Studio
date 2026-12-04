@@ -1,17 +1,17 @@
 PDFium — BSD-3-Clause
 ===================
 
-OpenPDF Studio benutzt PDFium als PDF-Engine (Anzeige, Text, Speichern).
-Bezogen als vorgebautes Binary; Version und Prüfsummen stehen in
+OpenPDF Studio uses PDFium as its PDF engine (display, text, saving).
+Obtained as a prebuilt binary; version and checksums are in
 packaging/fetch-pdfium.sh.
 
-Diese Datei ist die vollständige Sammlung der Lizenztexte, die dem
-verwendeten Build beiliegen — PDFium selbst und alles, was darin
-mitkompiliert ist. Alle sind permissiv; kein Copyleft.
+This file is the complete collection of the license texts that come with
+the build in use: PDFium itself and everything compiled into it. All of
+them are permissive; no copyleft.
 
 Version: 153.0.8009.0
 
-Enthaltene Komponenten:
+Components included:
   - abseil
   - agg23
   - fast_float
@@ -26,19 +26,19 @@ Enthaltene Komponenten:
   - simdutf
   - zlib
 
-Hinweis zu zwei Stellen, die beim Lesen auffallen und in Ordnung sind:
+A note on places that stand out when reading and are fine:
 
-  * agg23 ist die FREIE Fassung von Anti-Grain Geometry (2.3):
+  * agg23 is the FREE version of Anti-Grain Geometry (2.3):
     "Permission to copy, use, modify, sell and distribute this software
     is granted provided this copyright notice appears in all copies."
-    Erst AGG ab Version 2.5 steht unter der GPL; die steckt hier nicht drin.
+    Only AGG from version 2.5 on is under the GPL; that one is not in here.
 
-  * icu enthält GPL-Hinweise. Sie betreffen ausschließlich Dateien des
-    Build-Systems (aclocal.m4, config.guess) mit der üblichen
-    Autoconf-Ausnahme. In kein Binary geht davon etwas ein.
+  * icu contains GPL notices. They concern only files of the build
+    system (aclocal.m4, config.guess) with the usual Autoconf
+    exception. None of it goes into any binary.
 
-  * llvm-libc nennt die GPLv2 in einer Ausnahmeklausel, die eine
-    Kombination mit GPL-Code ausdrücklich ERLAUBT.
+  * llvm-libc names the GPLv2 in an exception clause that expressly
+    ALLOWS combining it with GPL code.
 
 ===============================================================================
 

@@ -49,7 +49,7 @@ from the system.
 | Component | License | Notes |
 | --- | --- | --- |
 | Qt 6 (Core, Widgets, Gui, PrintSupport) | LGPL-3.0-or-later | dynamically linked, open-source edition |
-| PDFium (+ FreeType, libjpeg-turbo, lcms, OpenJPEG, libpng, zlib, ICU, AGG 2.3, abseil, simdutf, fast_float) | BSD-3-Clause und weitere permissive | die PDF-Engine; vollständige Sammlung in `PDFIUM.txt` |
+| PDFium (+ FreeType, libjpeg-turbo, lcms, OpenJPEG, libpng, zlib, ICU, AGG 2.3, abseil, simdutf, fast_float) | BSD-3-Clause and other permissive licenses | the PDF engine; complete collection in `PDFIUM.txt` |
 | qpdf | Apache-2.0 | optional, vector PDF save and export options |
 | Tesseract (+ Leptonica) | Apache-2.0 / BSD-2-Clause | optional, OCR; texts in `TESSERACT.txt` |
 | FFmpeg 7.1.1 (+ dav1d 1.5.1) | LGPL-2.1-or-later (dav1d BSD-2-Clause) | Windows packages only, a separate ffmpeg.exe for video conversion, built without GPL parts; texts and sources in `FFMPEG.txt` |

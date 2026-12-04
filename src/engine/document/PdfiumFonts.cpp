@@ -1,14 +1,13 @@
 #include "engine/document/PdfiumFonts.hpp"
 
 #include "engine/document/CffFont.hpp"
+#include "engine/document/SfntFont.hpp"
 
 #include "engine/edit/ContentMap.hpp"
 #include "engine/edit/StandardFont.hpp"
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
-#include "fpdf_edit.h"
-#include "fpdf_text.h"
+#include <fpdf_edit.h>
+#include <fpdf_text.h>
 
 #include <QByteArray>
 #include <QCryptographicHash>
@@ -28,7 +27,6 @@
 #include <QSet>
 #include <QStringList>
 
-#include <algorithm>
 #include <cstring>
 #include <utility>
 
@@ -63,144 +61,12 @@ QString writableFamily(const QString &family)
     return renamedFamilies().value(family, family);
 }
 
-constexpr const char *kSfntTags[] = {
-    "BASE", "CFF ", "DSIG", "GDEF", "GPOS", "GSUB", "LTSH", "MATH", "OS/2",
-    "PCLT", "VDMX", "VORG", "cmap", "cvt ", "fpgm", "gasp", "glyf", "hdmx",
-    "head", "hhea", "hmtx", "kern", "loca", "maxp", "name", "post", "prep",
-    "vhea", "vmtx"
-};
-
-void put16(QByteArray &out, quint16 v)
-{
-    out.append(char(v >> 8)).append(char(v & 0xFF));
-}
-
-void put32(QByteArray &out, quint32 v)
-{
-    out.append(char(v >> 24)).append(char((v >> 16) & 0xFF));
-    out.append(char((v >> 8) & 0xFF)).append(char(v & 0xFF));
-}
-
-quint32 tableSum(const QByteArray &table)
-{
-    quint32 sum = 0;
-    for (int i = 0; i < table.size(); i += 4) {
-        quint32 wort = 0;
-        for (int b = 0; b < 4; ++b)
-            wort = (wort << 8)
-                 | (i + b < table.size() ? quint8(table.at(i + b)) : 0);
-        sum += wort;
-    }
-    return sum;
-}
-
-using Tables = QList<QPair<QByteArray, QByteArray>>;
-
-QByteArray assembleSfnt(Tables tabellen, bool cff)
-{
-    std::sort(tabellen.begin(), tabellen.end(),
-              [](const auto &a, const auto &b) { return a.first < b.first; });
-
-    const int anzahl = tabellen.size();
-    int potenz = 1;
-    while (potenz * 2 <= anzahl) potenz *= 2;
-    int stellen = 0;
-    for (int p = potenz; p > 1; p >>= 1) ++stellen;
-
-    QByteArray kopf;
-    put32(kopf, cff ? 0x4F54544F : 0x00010000);
-    put16(kopf, quint16(anzahl));
-    put16(kopf, quint16(potenz * 16));
-    put16(kopf, quint16(stellen));
-    put16(kopf, quint16((anzahl - potenz) * 16));
-
-    QByteArray verzeichnis, rumpf;
-    quint32 versatz = quint32(12 + 16 * anzahl);
-    for (const auto &t : std::as_const(tabellen)) {
-        verzeichnis.append(t.first);
-        put32(verzeichnis, tableSum(t.second));
-        put32(verzeichnis, versatz);
-        put32(verzeichnis, quint32(t.second.size()));
-        rumpf.append(t.second);
-        const int fuellung = (4 - (t.second.size() % 4)) % 4;
-        rumpf.append(QByteArray(fuellung, '\0'));
-        versatz += quint32(t.second.size() + fuellung);
-    }
-    return kopf + verzeichnis + rumpf;
-}
-
-QByteArray buildSfnt(const QRawFont &raw)
-{
-    Tables tabellen;
-    for (const char *tag : kSfntTags) {
-        const QByteArray daten = raw.fontTable(tag);
-        if (!daten.isEmpty()) tabellen.append({ QByteArray(tag), daten });
-    }
-    const auto hat = [&tabellen](const char *tag) {
-        return std::any_of(tabellen.cbegin(), tabellen.cend(),
-                           [tag](const auto &t) { return t.first == tag; });
-    };
-    const bool cff = hat("CFF ");
-    if (!cff && !hat("glyf")) return {};
-    return assembleSfnt(tabellen, cff);
-}
-
-QString postScriptName(const QString &family, const QString &style)
-{
-    QString out;
-    for (const QChar c : family + u'-' + style)
-        if (c.unicode() < 128 && (c.isLetterOrNumber() || c == u'-')) out += c;
-    return out;
-}
-
-QByteArray nameTable(const QString &family, const QString &style, const QString &postScript)
-{
-    const QList<QPair<quint16, QString>> names = {
-        { 1, family }, { 2, style }, { 4, family + u' ' + style }, { 6, postScript } };
-
-    QByteArray records, strings;
-    for (const auto &name : names) {
-        QByteArray utf16;
-        for (const QChar c : name.second) put16(utf16, c.unicode());
-        put16(records, 3);
-        put16(records, 1);
-        put16(records, 0x409);
-        put16(records, name.first);
-        put16(records, quint16(utf16.size()));
-        put16(records, quint16(strings.size()));
-        strings += utf16;
-    }
-    QByteArray table;
-    put16(table, 0);
-    put16(table, quint16(names.size()));
-    put16(table, quint16(6 + 12 * names.size()));
-    return table + records + strings;
-}
-
-QByteArray renamedSfnt(const QByteArray &font, const QString &family, const QString &style,
-                       const QString &postScript)
-{
-    const auto u16 = [&font](qsizetype at) {
-        return quint16((quint8(font.at(at)) << 8) | quint8(font.at(at + 1)));
-    };
-    const auto u32 = [&u16](qsizetype at) { return (quint32(u16(at)) << 16) | u16(at + 2); };
-    if (font.size() < 12) return {};
-    const quint32 version = u32(0);
-    if (version != 0x00010000 && version != 0x74727565 && version != 0x4F54544F) return {};
-    const int count = u16(4);
-    if (12 + 16 * qsizetype(count) > font.size()) return {};
-
-    Tables tables;
-    for (int i = 0; i < count; ++i) {
-        const qsizetype at = 12 + 16 * qsizetype(i);
-        const QByteArray tag = font.mid(at, 4);
-        const quint32 offset = u32(at + 8), length = u32(at + 12);
-        if (quint64(offset) + length > quint64(font.size())) return {};
-        if (tag != "name") tables.append({ tag, font.mid(offset, length) });
-    }
-    tables.append({ QByteArrayLiteral("name"), nameTable(family, style, postScript) });
-    return assembleSfnt(tables, version == 0x4F54544F);
-}
+using SfntFont::Tables;
+using SfntFont::assembleSfnt;
+using SfntFont::buildSfnt;
+using SfntFont::nameTable;
+using SfntFont::postScriptName;
+using SfntFont::renamedSfnt;
 
 const QRawFont &face(const QString &family, bool bold, bool italic)
 {
@@ -296,13 +162,13 @@ QRawFont staticFace(const QRawFont &variable, bool italic)
 
 QByteArray PdfiumFonts::fontData(const QString &family, bool bold, bool italic)
 {
-    const QString schluessel = family + (bold ? QStringLiteral("|f") : QString())
+    const QString key = family + (bold ? QStringLiteral("|f") : QString())
                                       + (italic ? QStringLiteral("|k") : QString());
-    static QHash<QString, QByteArray> speicher;
-    const auto da = speicher.constFind(schluessel);
-    if (da != speicher.cend()) return *da;
+    static QHash<QString, QByteArray> cache;
+    const auto cached = cache.constFind(key);
+    if (cached != cache.cend()) return *cached;
 
-    QByteArray daten;
+    QByteArray data;
     QRawFont raw = face(writableFamily(family), bold, italic);
     if (raw.isValid() && bold && !raw.fontTable("fvar").isEmpty()) raw = staticFace(raw, italic);
     if (raw.isValid()) {
@@ -314,13 +180,13 @@ QByteArray PdfiumFonts::fontData(const QString &family, bool bold, bool italic)
         // named like a font already in the document would be written as that
         // font; the subset prefix keeps ours apart.
         if ((fsType & 0x000F) != 0x0002)
-            daten = renamedSfnt(buildSfnt(raw), plainFamily(raw.familyName()), raw.styleName(),
-                                subsetTag(schluessel)
+            data = renamedSfnt(buildSfnt(raw), plainFamily(raw.familyName()), raw.styleName(),
+                                subsetTag(key)
                                     + postScriptName(plainFamily(raw.familyName()),
                                                      raw.styleName()));
     }
-    speicher.insert(schluessel, daten);
-    return daten;
+    cache.insert(key, data);
+    return data;
 }
 
 QByteArray PdfiumFonts::standardFontFor(const QString &family, bool bold, bool italic)
@@ -839,7 +705,7 @@ QString PdfiumFonts::familyName(FPDF_FONT font)
 bool PdfiumFonts::hasFace(const QString &family, bool bold, bool italic)
 {
     // Qt answers an unknown family or style with some other face.
-    const QRawFont &raw = face(writableFamily(family), bold, italic);
+    const QRawFont raw = face(writableFamily(family), bold, italic);
     return raw.isValid()
         && plainFamily(raw.familyName()).compare(plainFamily(writableFamily(family)),
                                                  Qt::CaseInsensitive) == 0
@@ -927,5 +793,3 @@ QString PdfiumFonts::registerWithQt(FPDF_FONT font)
     if (!family.isEmpty() && registered != data) renamedFamilies().insert(family, own);
     return family;
 }
-
-#endif

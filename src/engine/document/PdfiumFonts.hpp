@@ -1,8 +1,6 @@
 #pragma once
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
-#include "fpdfview.h"
+#include <fpdfview.h>
 
 #include <QByteArray>
 #include <QHash>
@@ -59,5 +57,3 @@ QHash<QByteArray, QMap<quint32, uint>> writtenGlyphs(FPDF_DOCUMENT doc);
 void releaseFonts(FPDF_DOCUMENT doc);
 
 }
-
-#endif

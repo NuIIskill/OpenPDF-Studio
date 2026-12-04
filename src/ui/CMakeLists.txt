@@ -4,11 +4,13 @@ target_sources(OpenPDFStudio PRIVATE
     DocumentView_Edit.cpp
     DocumentView.hpp
     MainWindow.cpp
+    MainWindow_Connections.cpp
+    MainWindow_Files.cpp
+    MainWindow_Tools.cpp
     MainWindow.hpp
+    MainWindow_Tabs.cpp
     PresentationWindow.cpp
     PresentationWindow.hpp
-    SaveIndicator.cpp
-    SaveIndicator.hpp
     ShellFileDrop.cpp
     ShellFileDrop.hpp
 )

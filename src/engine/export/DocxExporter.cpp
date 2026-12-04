@@ -26,8 +26,6 @@ static QString sectionXml(const QSizeF &size, const QString &margins)
     return x + QStringLiteral("/>") + margins + QStringLiteral("</w:sectPr>");
 }
 
-/// Ends the previous page with a section of its own when the next page has
-/// another size; otherwise a plain page break is enough.
 static QString pageBoundary(const QList<DocxPage> &pages, int pg, const QSizeF &fallback,
                             const QString &margins, const QString &pageBreak)
 {
@@ -196,6 +194,99 @@ static QByteArray buildSemanticDocument(const QList<DocxPage> &pages)
     return x.toUtf8();
 }
 
+static QMarginsF sectionMargins(const QList<DocxPage> &pages)
+{
+    QMarginsF section = pages.isEmpty() ? QMarginsF(56, 45, 56, 45)
+                                        : pages.first().marginsPt;
+    for (const DocxPage &page : pages) {
+        section.setLeft  (qMin(section.left(),   page.marginsPt.left()));
+        section.setTop   (qMin(section.top(),    page.marginsPt.top()));
+        section.setRight (qMin(section.right(),  page.marginsPt.right()));
+        section.setBottom(qMin(section.bottom(), page.marginsPt.bottom()));
+    }
+    return section;
+}
+
+static QString anchoredXml(const DocxPage &page, int pg, int &mediaId, int &drawingId,
+                           QList<MediaPart> *media)
+{
+    QString anchors;
+
+    if (page.blocks.isEmpty() && !page.background.isNull()) {
+        DocxBlock scan;
+        scan.kind    = DocxBlock::Kind::Picture;
+        scan.bounds  = QRectF(QPointF(0.0, 0.0), page.pageSizePt);
+        MediaPart part;
+        part.name  = QStringLiteral("scan%1.%2").arg(pg + 1).arg(page.background.ext);
+        part.relId = QStringLiteral("rIdImg%1").arg(mediaId);
+        part.png   = page.background.data;
+        anchors += pictureXml(scan, part.relId, drawingId++);
+        media->append(std::move(part));
+        ++mediaId;
+    }
+    for (const DocxBlock &block : page.blocks) {
+        if (block.kind == DocxBlock::Kind::Shape) {
+            anchors += shapeXml(block, drawingId++);
+            continue;
+        }
+        if (block.kind == DocxBlock::Kind::TextBox) {
+            anchors += textBoxXml(block, drawingId++);
+            continue;
+        }
+        if (block.kind != DocxBlock::Kind::Picture || block.picture.isNull()) continue;
+        MediaPart part;
+        part.name  = QStringLiteral("image%1.%2").arg(mediaId).arg(block.picture.ext);
+        part.relId = QStringLiteral("rIdImg%1").arg(mediaId);
+        part.png   = block.picture.data;
+        anchors += pictureXml(block, part.relId, drawingId++);
+        media->append(std::move(part));
+        ++mediaId;
+    }
+    return anchors;
+}
+
+static QString flowingXml(const DocxPage &page, const QMarginsF &section)
+{
+    const double indentShift = page.marginsPt.left() - section.left();
+    QString body;
+    double cursor = section.top();
+    for (const DocxBlock &block : page.blocks) {
+        if (block.kind == DocxBlock::Kind::Picture
+                || block.kind == DocxBlock::Kind::Shape
+                || block.kind == DocxBlock::Kind::TextBox)
+            continue;
+        const double top = flowTop(block);
+        const double gap = top - cursor;
+        double rendered = 0.0;
+        if (block.kind == DocxBlock::Kind::Table) {
+            for (double h : block.table.rowHeightsPt) rendered += h;
+        } else if (!block.lines.isEmpty()) {
+            rendered = block.lines.size() * linePitchTwips(block) / 20.0;
+        }
+        if (block.kind == DocxBlock::Kind::Table) {
+
+            if (gap > 1.0)
+                body += QStringLiteral("<w:p><w:pPr><w:spacing w:before=\"0\" "
+                                       "w:after=\"0\" w:line=\"")
+                      + twips(gap) + QStringLiteral("\" w:lineRule=\"exact\"/>"
+                                                    "<w:rPr><w:sz w:val=\"2\"/>"
+                                                    "</w:rPr></w:pPr></w:p>");
+            DocxBlock shifted = block;
+            shifted.table.indentPt += indentShift;
+            body += tableXml(shifted);
+        } else {
+            DocxBlock shifted = block;
+            shifted.indentPt += indentShift;
+            if (shifted.rightIndentPt > 0.0)
+                shifted.rightIndentPt += page.marginsPt.right() - section.right();
+            body += paragraphXml(shifted, qMax(0.0, gap), false);
+        }
+
+        cursor = qMax(top, cursor) + rendered;
+    }
+    return body;
+}
+
 static QByteArray buildStructuredDocument(const QList<DocxPage> &pages,
                                           QList<MediaPart> *media)
 {
@@ -211,14 +302,7 @@ static QByteArray buildStructuredDocument(const QList<DocxPage> &pages,
         "xmlns:o=\"urn:schemas-microsoft-com:office:office\">"
         "<w:body>");
 
-    QMarginsF section = pages.isEmpty() ? QMarginsF(56, 45, 56, 45)
-                                        : pages.first().marginsPt;
-    for (const DocxPage &page : pages) {
-        section.setLeft  (qMin(section.left(),   page.marginsPt.left()));
-        section.setTop   (qMin(section.top(),    page.marginsPt.top()));
-        section.setRight (qMin(section.right(),  page.marginsPt.right()));
-        section.setBottom(qMin(section.bottom(), page.marginsPt.bottom()));
-    }
+    const QMarginsF section = sectionMargins(pages);
 
     const QSizeF fallback(595.28, 841.89);
     const QString margins = QStringLiteral("<w:pgMar w:top=\"") + twips(section.top())
@@ -231,40 +315,7 @@ static QByteArray buildStructuredDocument(const QList<DocxPage> &pages,
     int drawingId = 1;
     for (int pg = 0; pg < pages.size(); ++pg) {
         const DocxPage &page = pages[pg];
-        const double indentShift = page.marginsPt.left() - section.left();
-
-        QString anchors;
-
-        if (page.blocks.isEmpty() && !page.background.isNull()) {
-            DocxBlock scan;
-            scan.kind    = DocxBlock::Kind::Picture;
-            scan.bounds  = QRectF(QPointF(0.0, 0.0), page.pageSizePt);
-            MediaPart part;
-            part.name  = QStringLiteral("scan%1.%2").arg(pg + 1).arg(page.background.ext);
-            part.relId = QStringLiteral("rIdImg%1").arg(mediaId);
-            part.png   = page.background.data;
-            anchors += pictureXml(scan, part.relId, drawingId++);
-            media->append(std::move(part));
-            ++mediaId;
-        }
-        for (const DocxBlock &block : page.blocks) {
-            if (block.kind == DocxBlock::Kind::Shape) {
-                anchors += shapeXml(block, drawingId++);
-                continue;
-            }
-            if (block.kind == DocxBlock::Kind::TextBox) {
-                anchors += textBoxXml(block, drawingId++);
-                continue;
-            }
-            if (block.kind != DocxBlock::Kind::Picture || block.picture.isNull()) continue;
-            MediaPart part;
-            part.name  = QStringLiteral("image%1.%2").arg(mediaId).arg(block.picture.ext);
-            part.relId = QStringLiteral("rIdImg%1").arg(mediaId);
-            part.png   = block.picture.data;
-            anchors += pictureXml(block, part.relId, drawingId++);
-            media->append(std::move(part));
-            ++mediaId;
-        }
+        const QString anchors = anchoredXml(page, pg, mediaId, drawingId, media);
 
         QString body;
         if (pg > 0)
@@ -279,41 +330,7 @@ static QByteArray buildStructuredDocument(const QList<DocxPage> &pages,
                                    "<w:rPr><w:sz w:val=\"2\"/></w:rPr></w:pPr>")
                   + anchors + QStringLiteral("</w:p>");
 
-        double cursor = section.top();
-        for (const DocxBlock &block : page.blocks) {
-            if (block.kind == DocxBlock::Kind::Picture
-                    || block.kind == DocxBlock::Kind::Shape
-                    || block.kind == DocxBlock::Kind::TextBox)
-                continue;
-            const double top = flowTop(block);
-            const double gap = top - cursor;
-            double rendered = 0.0;
-            if (block.kind == DocxBlock::Kind::Table) {
-                for (double h : block.table.rowHeightsPt) rendered += h;
-            } else if (!block.lines.isEmpty()) {
-                rendered = block.lines.size() * linePitchTwips(block) / 20.0;
-            }
-            if (block.kind == DocxBlock::Kind::Table) {
-
-                if (gap > 1.0)
-                    body += QStringLiteral("<w:p><w:pPr><w:spacing w:before=\"0\" "
-                                           "w:after=\"0\" w:line=\"")
-                          + twips(gap) + QStringLiteral("\" w:lineRule=\"exact\"/>"
-                                                        "<w:rPr><w:sz w:val=\"2\"/>"
-                                                        "</w:rPr></w:pPr></w:p>");
-                DocxBlock shifted = block;
-                shifted.table.indentPt += indentShift;
-                body += tableXml(shifted);
-            } else {
-                DocxBlock shifted = block;
-                shifted.indentPt += indentShift;
-                if (shifted.rightIndentPt > 0.0)
-                    shifted.rightIndentPt += page.marginsPt.right() - section.right();
-                body += paragraphXml(shifted, qMax(0.0, gap), false);
-            }
-
-            cursor = qMax(top, cursor) + rendered;
-        }
+        body += flowingXml(page, section);
         x += body;
     }
 
@@ -388,9 +405,10 @@ static QByteArray buildPositionedDocument(const QList<DocxPage> &pages,
                                       r.width() + qMax(3.0, fontPt * 0.45));
             const double height = qMax(r.height() + qMax(3.0, fontPt * 0.30),
                                        fontPt * 1.30);
+            const int shape = shapeId++;
             x += QStringLiteral("<w:r><w:pict><v:shape id=\"pdfText")
-                 + QString::number(shapeId++)
-                 + QStringLiteral("\" o:spid=\"_x0000_s") + QString::number(shapeId + 1024)
+                 + QString::number(shape)
+                 + QStringLiteral("\" o:spid=\"_x0000_s") + QString::number(shape + 1024)
                  + QStringLiteral("\" type=\"#_x0000_t202\" stroked=\"f\" style=\"")
                  + QStringLiteral("position:absolute;left:0;top:0;width:%1pt;height:%2pt;")
                        .arg(QString::number(qMax(1.0, width), 'f', 2),

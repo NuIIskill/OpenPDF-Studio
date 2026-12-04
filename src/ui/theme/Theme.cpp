@@ -23,6 +23,11 @@ QColor IconChecked  { "#2563EB" };
 QColor IconDisabled { "#D1D5DB" };
 QColor Success      { "#22C55E" };
 
+QColor dangerColor()
+{
+    return DarkMode ? QColor(QStringLiteral("#F87171")) : QColor(QStringLiteral("#DC2626"));
+}
+
 QString loadStyleSheet()
 {
     const QString path = DarkMode ? QStringLiteral(":/theme/Style.dark.qss")

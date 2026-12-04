@@ -52,14 +52,14 @@ InlineEditor::InlineEditor(QWidget *parent)
             if (value != 0 && usesEngineLayout()) bar->setValue(0);
         });
     connect(this, &QTextEdit::textChanged, this, [this]() {
-        const QString jetzt = toPlainText();
-        if (jetzt != m_lastText && !m_caretPinned) {
+        const QString now = toPlainText();
+        if (now != m_lastText && !m_caretPinned) {
             m_caretOn = true;
             m_caretTimer->start();
         }
-        m_lastText = jetzt;
+        m_lastText = now;
         relayout();
-        Q_EMIT changed(jetzt);
+        Q_EMIT changed(now);
         QTimer::singleShot(0, this, &InlineEditor::updateVerticalAlignment);
     });
     connect(this, &QTextEdit::cursorPositionChanged, this, [this]() {
@@ -104,13 +104,13 @@ void InlineEditor::applyStyle()
 
     QString family = m_family;
     family.remove(u'\'').remove(u'"');
-    QStringList kandidaten;
-    if (!m_standardFace && !family.isEmpty()) kandidaten << family;
-    kandidaten << StandardFont::qtFamilies(StandardFont::kindOf(m_family));
-    QStringList zitiert;
-    for (const QString &k : std::as_const(kandidaten))
-        zitiert << QStringLiteral("'%1'").arg(k);
-    const QString familyList = zitiert.join(QStringLiteral(", "));
+    QStringList candidates;
+    if (!m_standardFace && !family.isEmpty()) candidates << family;
+    candidates << StandardFont::qtFamilies(StandardFont::kindOf(m_family));
+    QStringList quoted;
+    for (const QString &k : std::as_const(candidates))
+        quoted << QStringLiteral("'%1'").arg(k);
+    const QString familyList = quoted.join(QStringLiteral(", "));
     const qreal pad = usesEngineLayout() ? 0.0 : qMax(0.0, m_box.paddingPt * m_scale);
     const qreal tracking = m_box.characterSpacingPt * m_scale;
     QFont doc = styledFont(m_currentFontPx);
@@ -500,11 +500,11 @@ double InlineEditor::contentWidthPt() const
             width = qMax(width, m_origin.x() + line.x - line.alignShift + line.width);
         return width + m_box.paddingPt;
     }
-    qreal breit = 0.0;
+    qreal widest = 0.0;
     const QFontMetricsF fm(styledFont(m_currentFontPx));
     for (QTextBlock b = document()->begin(); b.isValid(); b = b.next())
-        breit = qMax(breit, fm.horizontalAdvance(b.text()) / qMax(0.01, m_scale));
-    return breit;
+        widest = qMax(widest, fm.horizontalAdvance(b.text()) / qMax(0.01, m_scale));
+    return widest;
 }
 
 double InlineEditor::contentHeightPt() const
@@ -557,14 +557,14 @@ void InlineEditor::paintSelection(QPainter &p) const
 {
     const QTextCursor c = textCursor();
     if (!c.hasSelection()) return;
-    const int von = qMin(c.anchor(), c.position());
-    const int bis = qMax(c.anchor(), c.position());
+    const int from = qMin(c.anchor(), c.position());
+    const int to = qMax(c.anchor(), c.position());
     p.setPen(Qt::NoPen);
     p.setBrush(QColor(59, 130, 246, 38));
     const double sizePx = m_sizePt * m_scale;
     for (const TextLayout::Line &line : m_lines) {
-        const int a = qMax(von, line.start);
-        const int b = qMin(bis, line.start + line.length);
+        const int a = qMax(from, line.start);
+        const int b = qMin(to, line.start + line.length);
         if (a >= b) continue;
         const double x0 = (m_origin.x() + line.x + advanceTo(line, a)) * m_scale + m_pixelOffset.x();
         const double x1 = (m_origin.x() + line.x + advanceTo(line, b)) * m_scale + m_pixelOffset.x();

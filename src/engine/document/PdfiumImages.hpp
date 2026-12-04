@@ -1,10 +1,8 @@
 #pragma once
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
 #include "engine/edit/EditSession.hpp"
 
-#include "fpdfview.h"
+#include <fpdfview.h>
 
 #include <QImage>
 #include <QList>
@@ -34,5 +32,3 @@ void apply(FPDF_DOCUMENT doc, FPDF_PAGE page, const QList<EditSession::ImageChan
            std::vector<FPDF_PAGEOBJECT> &removed);
 
 }
-
-#endif

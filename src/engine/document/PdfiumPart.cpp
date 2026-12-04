@@ -1,8 +1,6 @@
 #include "engine/document/PdfiumPart.hpp"
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
-#include "fpdf_edit.h"
+#include <fpdf_edit.h>
 
 #include <QList>
 
@@ -77,5 +75,3 @@ QImage PdfiumPart::cut(FPDF_BITMAP bitmap, const Frame &frame, const QSize &part
     return QImage(buffer + qsizetype(frame.part.y()) * stride + qsizetype(frame.part.x()) * 4, part.width(), part.height(),
                   stride, format).copy();
 }
-
-#endif

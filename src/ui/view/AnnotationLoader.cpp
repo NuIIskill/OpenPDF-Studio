@@ -3,10 +3,8 @@
 #include "ui/notes/NoteLayer.hpp"
 #include "ui/view/LinkAnnotationLayer.hpp"
 
-#ifdef HAVE_PDF_RENDERING
-#  include "engine/document/DocumentWorker.hpp"
-#  include "engine/document/PdfBackend.hpp"
-#endif
+#include "engine/document/DocumentWorker.hpp"
+#include "engine/document/PdfBackend.hpp"
 
 #include <QElapsedTimer>
 #include <QTimer>
@@ -25,7 +23,6 @@ void AnnotationLoader::setSource(PdfBackend *backend, DocumentWorker *worker)
 {
     m_backend = backend;
     m_worker  = worker;
-#ifdef HAVE_PDF_RENDERING
     if (!m_worker) return;
     connect(m_worker, &DocumentWorker::annotationsRead, this,
             [this](int page, const QList<PdfBackend::Link> &links,
@@ -40,7 +37,6 @@ void AnnotationLoader::setSource(PdfBackend *backend, DocumentWorker *worker)
     connect(m_worker, &DocumentWorker::stopped, this, [this] {
         QTimer::singleShot(0, this, &AnnotationLoader::resume);
     });
-#endif
 }
 
 void AnnotationLoader::start(int pageCount)
@@ -59,15 +55,12 @@ void AnnotationLoader::start(int pageCount)
 void AnnotationLoader::finish()
 {
     if (m_remaining <= 0) return;
-#ifdef HAVE_PDF_RENDERING
     if (m_worker) m_worker->readAnnotations({});
-#endif
     readHere(-1);
 }
 
 void AnnotationLoader::readHere(int budgetMs)
 {
-#ifdef HAVE_PDF_RENDERING
     if (!m_backend) return;
     QElapsedTimer clock;
     clock.start();
@@ -78,9 +71,6 @@ void AnnotationLoader::readHere(int budgetMs)
         m_links->addPage(page, m_backend->pageLinks(page));
         m_notes->addPage(page, m_backend->pageNotes(page));
     }
-#else
-    Q_UNUSED(budgetMs)
-#endif
 }
 
 QList<int> AnnotationLoader::remainingPages() const
@@ -93,7 +83,5 @@ QList<int> AnnotationLoader::remainingPages() const
 
 void AnnotationLoader::resume()
 {
-#ifdef HAVE_PDF_RENDERING
     if (m_worker) m_worker->readAnnotations(m_remaining > 0 ? remainingPages() : QList<int>());
-#endif
 }

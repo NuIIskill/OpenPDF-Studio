@@ -4,8 +4,8 @@
 #include <QHash>
 #include <QKeySequence>
 #include <QMap>
-#include <QTranslator>
 
+class QHBoxLayout;
 class TopToolbar;
 class LeftSidebar;
 class BookmarkPanel;
@@ -34,8 +34,8 @@ class MainWindow : public QMainWindow
     Q_OBJECT
 
 public:
-    explicit MainWindow(AppSettings *settings, QWidget *parent = nullptr);
-    ~MainWindow() override = default;
+    explicit MainWindow(AppSettings *settings, MainWindow *origin = nullptr);
+    ~MainWindow() override;
 
     [[nodiscard]] TopToolbar   *topToolbar()   const { return m_topToolbar;   }
     [[nodiscard]] LeftSidebar  *leftSidebar()  const { return m_leftSidebar;  }
@@ -56,10 +56,16 @@ public Q_SLOTS:
 protected:
     void changeEvent(QEvent *e) override;
     void closeEvent(QCloseEvent *e) override;
+    void dragEnterEvent(QDragEnterEvent *e) override;
+    void dragMoveEvent(QDragMoveEvent *e) override;
+    void dragLeaveEvent(QDragLeaveEvent *e) override;
+    void dropEvent(QDropEvent *e) override;
 
 private:
     void retranslateUi();
     void buildUi();
+    void loadNotePalette();
+    void addToolPanels(QWidget *central, QHBoxLayout *row);
     void connectSignals();
     void connectBars();
     void connectPanels();
@@ -68,6 +74,13 @@ private:
 
     DocumentView *addDocView();
     DocumentView *currentDocView() const;
+    void attachView(DocumentView *dv, int index);
+    void connectDocument(DocumentView *dv);
+    void connectEditor(DocumentView *dv);
+    DocumentView *detachView(int index);
+    void adoptView(DocumentView *dv, int index);
+    void sendTab(int index, MainWindow *target, int targetIndex);
+    void pullOutTab(int index, const QPoint &windowPos);
 
     void onNewTab();
     void onTabActivated(int index);
@@ -106,6 +119,7 @@ private:
     void loadHintAnimations();
 
     SettingsPanel *openSettings();
+    void refreshTheme();
 
     void showLicenseNotices();
 
@@ -142,7 +156,8 @@ private:
 
     struct Shortcut { QShortcut *shortcut { nullptr }; QKeySequence defaultKey; };
     QMap<QString, Shortcut> m_shortcuts;
-    QTranslator m_translator;
+    static QList<MainWindow *> s_windows;
+    bool        m_first                  { true };
     int         m_zoom                   { 100 };
     QString     m_activeTool             { QStringLiteral("select") };
     bool        m_editMode               { false };

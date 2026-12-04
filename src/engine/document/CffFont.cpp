@@ -1,5 +1,7 @@
 #include "engine/document/CffFont.hpp"
 
+#include "engine/document/BigEndian.hpp"
+
 #include <QRawFont>
 #include <QString>
 
@@ -9,16 +11,8 @@
 
 namespace {
 
-void put16(QByteArray &out, quint32 v)
-{
-    out.append(char((v >> 8) & 0xFF)).append(char(v & 0xFF));
-}
-
-void put32(QByteArray &out, quint32 v)
-{
-    put16(out, v >> 16);
-    put16(out, v & 0xFFFF);
-}
+using BigEndian::put16;
+using BigEndian::put32;
 
 struct Index { int count { 0 }; qsizetype dataStart { 0 }; QList<qsizetype> offsets; qsizetype end { 0 }; };
 
@@ -136,6 +130,89 @@ QByteArray cmapTable(const QList<QPair<quint32, quint32>> &map)
     return table + sub;
 }
 
+quint32 s16(int v) { return quint32(quint16(qint16(v))); }
+
+QByteArray headTable(qreal unitsPerEm, const QList<double> &box, bool bold)
+{
+    QByteArray head;
+    put32(head, 0x00010000);
+    put32(head, 0x00010000);
+    put32(head, 0);
+    put32(head, 0x5F0F3CF5);
+    put16(head, 3);
+    put16(head, quint32(unitsPerEm));
+    for (int i = 0; i < 4; ++i) put32(head, 0);
+    for (const double v : box) put16(head, s16(int(v)));
+    put16(head, bold ? 1 : 0);
+    put16(head, 8);
+    put16(head, 2);
+    put16(head, 0);
+    put16(head, 0);
+    return head;
+}
+
+QByteArray hheaTable(int ascent, int descent, quint32 widest, const QList<double> &box, quint32 count)
+{
+    QByteArray hhea;
+    put32(hhea, 0x00010000);
+    put16(hhea, s16(ascent));
+    put16(hhea, s16(descent));
+    put16(hhea, 0);
+    put16(hhea, widest);
+    put16(hhea, 0);
+    put16(hhea, 0);
+    put16(hhea, s16(int(box.at(2))));
+    put16(hhea, 1);
+    put16(hhea, 0);
+    put16(hhea, 0);
+    for (int i = 0; i < 4; ++i) put16(hhea, 0);
+    put16(hhea, 0);
+    put16(hhea, count);
+    return hhea;
+}
+
+QByteArray os2Table(quint32 widest, bool bold, const QList<QPair<quint32, quint32>> &map, int ascent, int descent)
+{
+    QByteArray os2;
+    put16(os2, 4);
+    put16(os2, s16(int(widest / 2)));
+    put16(os2, bold ? 700 : 400);
+    put16(os2, 5);
+    put16(os2, 0);
+    for (int i = 0; i < 11; ++i) put16(os2, 0);
+    for (int i = 0; i < 10; ++i) os2.append('\0');
+    put32(os2, 1);
+    for (int i = 0; i < 3; ++i) put32(os2, 0);
+    os2.append("OPD ", 4);
+    put16(os2, bold ? 0x20 : 0x40);
+    put16(os2, map.first().first);
+    put16(os2, qMin<quint32>(map.last().first, 0xFFFF));
+    put16(os2, s16(ascent));
+    put16(os2, s16(descent));
+    put16(os2, 0);
+    put16(os2, quint32(qMax(0, ascent)));
+    put16(os2, quint32(qMax(0, -descent)));
+    put32(os2, 1);
+    put32(os2, 0);
+    put16(os2, s16(int(ascent * 0.5)));
+    put16(os2, s16(int(ascent * 0.7)));
+    put16(os2, 0);
+    put16(os2, 32);
+    put16(os2, 1);
+    return os2;
+}
+
+QByteArray postTable()
+{
+    QByteArray post;
+    put32(post, 0x00030000);
+    put32(post, 0);
+    put16(post, s16(-100));
+    put16(post, 50);
+    for (int i = 0; i < 5; ++i) put32(post, 0);
+    return post;
+}
+
 }
 
 namespace CffFont {
@@ -190,76 +267,16 @@ QList<QPair<QByteArray, QByteArray>> tables(const QByteArray &cff, bool bold)
         put16(hmtx, 0);
     }
     const int ascent = int(std::round(raw.ascent())), descent = -int(std::round(raw.descent()));
-    const auto s16 = [](int v) { return quint32(quint16(qint16(v))); };
 
-    QByteArray head;
-    put32(head, 0x00010000);
-    put32(head, 0x00010000);
-    put32(head, 0);
-    put32(head, 0x5F0F3CF5);
-    put16(head, 3);
-    put16(head, quint32(unitsPerEm));
-    for (int i = 0; i < 4; ++i) put32(head, 0);
-    for (const double v : box) put16(head, s16(int(v)));
-    put16(head, bold ? 1 : 0);
-    put16(head, 8);
-    put16(head, 2);
-    put16(head, 0);
-    put16(head, 0);
-
-    QByteArray hhea;
-    put32(hhea, 0x00010000);
-    put16(hhea, s16(ascent));
-    put16(hhea, s16(descent));
-    put16(hhea, 0);
-    put16(hhea, widest);
-    put16(hhea, 0);
-    put16(hhea, 0);
-    put16(hhea, s16(int(box.at(2))));
-    put16(hhea, 1);
-    put16(hhea, 0);
-    put16(hhea, 0);
-    for (int i = 0; i < 4; ++i) put16(hhea, 0);
-    put16(hhea, 0);
-    put16(hhea, count);
+    const QByteArray head = headTable(unitsPerEm, box, bold);
+    const QByteArray hhea = hheaTable(ascent, descent, widest, box, count);
 
     QByteArray maxp;
     put32(maxp, 0x00005000);
     put16(maxp, count);
 
-    QByteArray os2;
-    put16(os2, 4);
-    put16(os2, s16(int(widest / 2)));
-    put16(os2, bold ? 700 : 400);
-    put16(os2, 5);
-    put16(os2, 0);
-    for (int i = 0; i < 11; ++i) put16(os2, 0);
-    for (int i = 0; i < 10; ++i) os2.append('\0');
-    put32(os2, 1);
-    for (int i = 0; i < 3; ++i) put32(os2, 0);
-    os2.append("OPD ", 4);
-    put16(os2, bold ? 0x20 : 0x40);
-    put16(os2, map.first().first);
-    put16(os2, qMin<quint32>(map.last().first, 0xFFFF));
-    put16(os2, s16(ascent));
-    put16(os2, s16(descent));
-    put16(os2, 0);
-    put16(os2, quint32(qMax(0, ascent)));
-    put16(os2, quint32(qMax(0, -descent)));
-    put32(os2, 1);
-    put32(os2, 0);
-    put16(os2, s16(int(ascent * 0.5)));
-    put16(os2, s16(int(ascent * 0.7)));
-    put16(os2, 0);
-    put16(os2, 32);
-    put16(os2, 1);
-
-    QByteArray post;
-    put32(post, 0x00030000);
-    put32(post, 0);
-    put16(post, s16(-100));
-    put16(post, 50);
-    for (int i = 0; i < 5; ++i) put32(post, 0);
+    const QByteArray os2 = os2Table(widest, bold, map, ascent, descent);
+    const QByteArray post = postTable();
 
     return { { QByteArrayLiteral("CFF "), cff }, { QByteArrayLiteral("OS/2"), os2 },
              { QByteArrayLiteral("cmap"), cmapTable(map) }, { QByteArrayLiteral("head"), head },

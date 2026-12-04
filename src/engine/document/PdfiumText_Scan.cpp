@@ -1,11 +1,9 @@
 #include "engine/document/PdfiumText.hpp"
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
 #include "engine/document/PdfiumFonts.hpp"
 #include "engine/document/PdfiumScanInk.hpp"
 
-#include "fpdf_edit.h"
+#include <fpdf_edit.h>
 
 #include <QTransform>
 
@@ -689,5 +687,3 @@ QList<Typeset::ScanInk> Typeset::keptOnScan(bool words) const
     return out;
 }
 }
-
-#endif

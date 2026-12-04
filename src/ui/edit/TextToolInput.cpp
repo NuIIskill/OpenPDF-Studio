@@ -53,9 +53,7 @@ void TextToolInput::press(const QPoint &canvasPos, bool shift)
     m_lines    = shift;
     if (m_lines) {
         m_hover->hide();
-#ifdef HAVE_PDF_RENDERING
         m_edit->startFrame();
-#endif
     }
 }
 
@@ -95,9 +93,7 @@ bool TextToolInput::move(const QPoint &canvasPos, const QPoint &scroll, bool shi
     if (m_dragging) {
         m_band->setGeometry(QRect(m_start - scroll, canvasPos - scroll).normalized());
         m_band->show();
-#ifdef HAVE_PDF_RENDERING
         if (m_lines) markTaken(m_edit->framedText(m_start, canvasPos));
-#endif
     }
     return true;
 }
@@ -115,21 +111,15 @@ bool TextToolInput::release(const QPoint &canvasPos)
     if (m_lines && dragged) {
         // Shift: the text inside the drawn frame is edited, whatever the detection found.
         m_lines = false;
-#ifdef HAVE_PDF_RENDERING
         m_edit->handleFrame(m_start, canvasPos);
-#endif
         return true;
     }
     m_lines = false;
     if (dragged) {
-#ifdef HAVE_PDF_RENDERING
         if (band.width() > 30 && band.height() > 15)
             m_edit->createTextFrame(band);
-#endif
         return true;
     }
-#ifdef HAVE_PDF_RENDERING
     m_edit->handleClick(m_start);
-#endif
     return true;
 }

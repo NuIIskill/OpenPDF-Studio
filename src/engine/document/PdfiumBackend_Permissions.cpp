@@ -1,7 +1,5 @@
 #include "engine/document/PdfiumBackend.hpp"
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
 #include "engine/document/PdfiumLock.hpp"
 
 namespace {
@@ -46,5 +44,3 @@ bool PdfiumBackend::isOwnerPassword(const QString &file, const QString &password
     FPDF_CloseDocument(doc);
     return owner;
 }
-
-#endif

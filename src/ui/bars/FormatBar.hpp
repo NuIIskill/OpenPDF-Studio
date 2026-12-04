@@ -8,6 +8,7 @@
 #include "engine/edit/TextBoxProperties.hpp"
 
 QT_BEGIN_NAMESPACE
+class QHBoxLayout;
 class QComboBox;
 class QLabel;
 class QPushButton;
@@ -53,6 +54,14 @@ private:
     static QPushButton *makeFmtBtn(const QIcon &icon, QWidget *parent);
     static QPushButton *makeAlignBtn(const QString &iconName, const QString &fallback,
                                      const QString &tip, QWidget *parent);
+    void addFontGroup(QHBoxLayout *h);
+    void addSizeGroup(QHBoxLayout *h);
+    void addStyleGroup(QHBoxLayout *h);
+    void addColorGroup(QHBoxLayout *h);
+    void addAlignGroup(QHBoxLayout *h);
+    void addListGroup(QHBoxLayout *h);
+    void addSpacingGroup(QHBoxLayout *h);
+    void addAdvancedGroup(QHBoxLayout *h);
     void updateColorSwatch(const QColor &c);
 
     QFontComboBox *m_fontFamily { nullptr };

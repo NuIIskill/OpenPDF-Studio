@@ -1,18 +1,15 @@
 #include "ui/view/PageLayoutEngine.hpp"
 #include "ui/view/PageView.hpp"
 
-#ifdef HAVE_PDF_RENDERING
-#  include "engine/document/DocumentWorker.hpp"
-#  include "engine/edit/EditSession.hpp"
-#  include "engine/render/PdfRenderer.hpp"
-#endif
+#include "engine/document/DocumentWorker.hpp"
+#include "engine/edit/EditSession.hpp"
+#include "engine/render/PdfRenderer.hpp"
 
 #include <QLabel>
 #include <QPointer>
 #include <QTimer>
 #include <QWidget>
 
-#ifdef HAVE_PDF_RENDERING
 namespace {
 
 // The offset that turns one list of edits into the other, when the only
@@ -301,4 +298,3 @@ void PageLayoutEngine::clearDrag()
     m_drag = {};
     if (m_dragTimer) m_dragTimer->stop();
 }
-#endif

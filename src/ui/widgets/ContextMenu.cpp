@@ -5,16 +5,6 @@
 #include <QAction>
 #include <QStyleOptionMenuItem>
 
-namespace {
-
-QColor dangerColor()
-{
-    return Theme::DarkMode ? QColor(QStringLiteral("#F87171"))
-                           : QColor(QStringLiteral("#DC2626"));
-}
-
-}
-
 ContextMenu::ContextMenu(QWidget *parent)
     : QMenu(parent)
 {
@@ -29,7 +19,7 @@ QAction *ContextMenu::addAction(const char *icon, const QString &text)
 QAction *ContextMenu::addDangerAction(const char *icon, const QString &text)
 {
     m_danger = QMenu::addAction(
-        Theme::makeIcon(QString::fromLatin1(icon), dangerColor(), dangerColor()), text);
+        Theme::makeIcon(QString::fromLatin1(icon), Theme::dangerColor(), Theme::dangerColor()), text);
     return m_danger;
 }
 
@@ -37,7 +27,7 @@ void ContextMenu::initStyleOption(QStyleOptionMenuItem *option, const QAction *a
 {
     QMenu::initStyleOption(option, action);
     if (!action->isEnabled()) return;
-    const QColor text = action == m_danger ? dangerColor()
+    const QColor text = action == m_danger ? Theme::dangerColor()
                                            : option->palette.color(QPalette::ButtonText);
     for (const QPalette::ColorRole role : { QPalette::Text, QPalette::ButtonText,
                                             QPalette::WindowText, QPalette::HighlightedText })

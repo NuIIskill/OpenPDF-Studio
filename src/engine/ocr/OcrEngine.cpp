@@ -18,6 +18,7 @@
 #include <cmath>
 #include <limits>
 
+#ifdef HAVE_TESSERACT
 namespace {
 
 // Words set close, in small print or before a sign, OCR reads as one: gaps
@@ -90,6 +91,7 @@ void splitAtGaps(QList<OcrEngine::Line> &lines)
 }
 
 }
+#endif
 
 OcrEngine::OcrEngine()
 {
@@ -280,6 +282,97 @@ void OcrEngine::readMissedRows(QList<Line> &lines, const QImage &straight, qreal
     }
 }
 
+#ifdef HAVE_TESSERACT
+namespace {
+
+// The words Tesseract read, line by line, with the paragraph each belongs to.
+QList<OcrEngine::Line> readLines(tesseract::ResultIterator *ri, int &paragraph)
+{
+    QList<OcrEngine::Line> lines;
+    const auto bounds = [&](tesseract::PageIteratorLevel level) {
+        int x1 = 0, y1 = 0, x2 = 0, y2 = 0;
+        if (!ri->BoundingBox(level, &x1, &y1, &x2, &y2)) return QRectF();
+        return QRectF(x1, y1, x2 - x1, y2 - y1);
+    };
+
+    OcrEngine::Line line;
+    OcrEngine::Word word;
+    bool skip = false;
+    const auto endWord = [&]() {
+        if (!word.text.trimmed().isEmpty()) line.append(word);
+        word = OcrEngine::Word();
+    };
+    do {
+        if (ri->Empty(tesseract::RIL_SYMBOL)) continue;
+        if (ri->IsAtBeginningOf(tesseract::RIL_WORD)) {
+            endWord();
+            if (ri->IsAtBeginningOf(tesseract::RIL_TEXTLINE) && !line.isEmpty()) {
+                lines.append(line);
+                line.clear();
+            }
+            if (ri->IsAtBeginningOf(tesseract::RIL_PARA)) ++paragraph;
+            word.pdfBounds = bounds(tesseract::RIL_WORD);
+            word.paragraph = paragraph;
+            skip = word.pdfBounds.isEmpty();
+            int x1 = 0, y1 = 0, x2 = 0, y2 = 0;
+            const double mid = word.pdfBounds.center().x();
+            word.baseline = ri->Baseline(tesseract::RIL_TEXTLINE, &x1, &y1, &x2, &y2)
+                ? (x2 != x1 ? y1 + (y2 - y1) * (mid - x1) / double(x2 - x1) : double(y1))
+                : word.pdfBounds.bottom();
+        }
+        if (skip) continue;
+        const char *raw = ri->GetUTF8Text(tesseract::RIL_SYMBOL);
+        if (!raw) continue;
+        const QString symbol = QString::fromUtf8(raw);
+        delete[] raw;
+        const QRectF box = bounds(tesseract::RIL_SYMBOL);
+        for (const QChar c : symbol) {
+            word.text += c;
+            word.chars.append(box);
+        }
+    } while (ri->Next(tesseract::RIL_SYMBOL));
+    endWord();
+    if (!line.isEmpty()) lines.append(line);
+    return lines;
+}
+
+// A speck of dust beside a line is read as a mark of its own, far smaller than the words: it is no word.
+void dropSpecks(QList<OcrEngine::Line> &lines)
+{
+    for (OcrEngine::Line &l : lines) {
+        if (l.size() < 2) continue;
+        QList<double> heights;
+        for (const OcrEngine::Word &w : std::as_const(l)) heights.append(w.pdfBounds.height());
+        std::sort(heights.begin(), heights.end());
+        const double small = heights.at(heights.size() / 2) * 0.25;
+        const auto speck = [small](const OcrEngine::Word &w) {
+            return w.pdfBounds.width() < small && w.pdfBounds.height() < small
+                && std::none_of(w.text.cbegin(), w.text.cend(), [](QChar c) { return c.isLetterOrNumber(); });
+        };
+        while (l.size() > 1 && speck(l.last())) l.removeLast();
+        while (l.size() > 1 && speck(l.first())) l.removeFirst();
+    }
+}
+
+// What was found on the straightened pixels is turned back onto the page.
+void turnBack(QList<OcrEngine::Line> &lines, const QTransform &toPage, const QSizeF &pageSizePts)
+{
+    const QRectF pageRect(QPointF(0, 0), pageSizePts);
+    for (OcrEngine::Line &l : lines) {
+        for (OcrEngine::Word &w : l) {
+            w.baseline = toPage.map(QPointF(w.pdfBounds.center().x(), w.baseline)).y();
+            w.pdfBounds = toPage.mapRect(w.pdfBounds).intersected(pageRect);
+            for (QRectF &c : w.chars)
+                if (!c.isEmpty()) c = toPage.mapRect(c).intersected(pageRect);
+        }
+        l.erase(std::remove_if(l.begin(), l.end(), [](const OcrEngine::Word &w) { return w.pdfBounds.isEmpty(); }), l.end());
+    }
+    lines.erase(std::remove_if(lines.begin(), lines.end(), [](const OcrEngine::Line &l) { return l.isEmpty(); }), lines.end());
+}
+
+}
+#endif
+
 QList<OcrEngine::Line> OcrEngine::recognizeLines(const QImage &pageImage,
                                                  const QSizeF  &pageSizePts,
                                                  qreal          renderScale,
@@ -329,51 +422,8 @@ QList<OcrEngine::Line> OcrEngine::recognizeLines(const QImage &pageImage,
     tesseract::ResultIterator *ri = api->GetIterator();
     if (!ri) { api->Clear(); return lines; }
 
-    const auto bounds = [&](tesseract::PageIteratorLevel level) {
-        int x1 = 0, y1 = 0, x2 = 0, y2 = 0;
-        if (!ri->BoundingBox(level, &x1, &y1, &x2, &y2)) return QRectF();
-        return QRectF(x1, y1, x2 - x1, y2 - y1);
-    };
-
-    Line line;
-    Word word;
-    bool skip = false;
     int paragraph = 0;
-    const auto endWord = [&]() {
-        if (!word.text.trimmed().isEmpty()) line.append(word);
-        word = Word();
-    };
-    do {
-        if (ri->Empty(tesseract::RIL_SYMBOL)) continue;
-        if (ri->IsAtBeginningOf(tesseract::RIL_WORD)) {
-            endWord();
-            if (ri->IsAtBeginningOf(tesseract::RIL_TEXTLINE) && !line.isEmpty()) {
-                lines.append(line);
-                line.clear();
-            }
-            if (ri->IsAtBeginningOf(tesseract::RIL_PARA)) ++paragraph;
-            word.pdfBounds = bounds(tesseract::RIL_WORD);
-            word.paragraph = paragraph;
-            skip = word.pdfBounds.isEmpty();
-            int x1 = 0, y1 = 0, x2 = 0, y2 = 0;
-            const double mid = word.pdfBounds.center().x();
-            word.baseline = ri->Baseline(tesseract::RIL_TEXTLINE, &x1, &y1, &x2, &y2)
-                ? (x2 != x1 ? y1 + (y2 - y1) * (mid - x1) / double(x2 - x1) : double(y1))
-                : word.pdfBounds.bottom();
-        }
-        if (skip) continue;
-        const char *raw = ri->GetUTF8Text(tesseract::RIL_SYMBOL);
-        if (!raw) continue;
-        const QString symbol = QString::fromUtf8(raw);
-        delete[] raw;
-        const QRectF box = bounds(tesseract::RIL_SYMBOL);
-        for (const QChar c : symbol) {
-            word.text += c;
-            word.chars.append(box);
-        }
-    } while (ri->Next(tesseract::RIL_SYMBOL));
-    endWord();
-    if (!line.isEmpty()) lines.append(line);
+    lines = readLines(ri, paragraph);
 
     delete ri;
     api->Clear();
@@ -382,20 +432,7 @@ QList<OcrEngine::Line> OcrEngine::recognizeLines(const QImage &pageImage,
 
     for (Line &l : lines) splitAtSpaces(l);
     splitAtGaps(lines);
-    // A speck of dust beside a line is read as a mark of its own, far smaller than the words: it is no word.
-    for (Line &l : lines) {
-        if (l.size() < 2) continue;
-        QList<double> heights;
-        for (const Word &w : std::as_const(l)) heights.append(w.pdfBounds.height());
-        std::sort(heights.begin(), heights.end());
-        const double small = heights.at(heights.size() / 2) * 0.25;
-        const auto speck = [small](const Word &w) {
-            return w.pdfBounds.width() < small && w.pdfBounds.height() < small
-                && std::none_of(w.text.cbegin(), w.text.cend(), [](QChar c) { return c.isLetterOrNumber(); });
-        };
-        while (l.size() > 1 && speck(l.last())) l.removeLast();
-        while (l.size() > 1 && speck(l.first())) l.removeFirst();
-    }
+    dropSpecks(lines);
 
     report(kReading);
     if (settle)
@@ -404,18 +441,7 @@ QList<OcrEngine::Line> OcrEngine::recognizeLines(const QImage &pageImage,
         });
     if (cancelled && cancelled()) return {};
 
-    // What was found on the straightened pixels is turned back onto the page.
-    const QRectF pageRect(QPointF(0, 0), pageSizePts);
-    for (Line &l : lines) {
-        for (Word &w : l) {
-            w.baseline = toPage.map(QPointF(w.pdfBounds.center().x(), w.baseline)).y();
-            w.pdfBounds = toPage.mapRect(w.pdfBounds).intersected(pageRect);
-            for (QRectF &c : w.chars)
-                if (!c.isEmpty()) c = toPage.mapRect(c).intersected(pageRect);
-        }
-        l.erase(std::remove_if(l.begin(), l.end(), [](const Word &w) { return w.pdfBounds.isEmpty(); }), l.end());
-    }
-    lines.erase(std::remove_if(lines.begin(), lines.end(), [](const Line &l) { return l.isEmpty(); }), lines.end());
+    turnBack(lines, toPage, pageSizePts);
 #else
     Q_UNUSED(pageImage)
     Q_UNUSED(pageSizePts)
@@ -499,6 +525,131 @@ QString OcrEngine::Table::toPlainText() const
     return out.trimmed();
 }
 
+#ifdef HAVE_TESSERACT
+namespace {
+
+/// Stores a detected table region in image coordinates.
+struct TableRegion { int x1, y1, x2, y2; };
+
+/// Stores an OCR word and its image bounds.
+struct TableWord { int x1, y1, x2, y2; QString text; };
+
+QList<TableRegion> tableRegionsOf(tesseract::TessBaseAPI *api)
+{
+    QList<TableRegion> tableRegions;
+    tesseract::ResultIterator *ri = api->GetIterator();
+    if (ri) {
+        do {
+            if (ri->BlockType() == tesseract::PT_TABLE) {
+                int bx1 = 0, by1 = 0, bx2 = 0, by2 = 0;
+                if (ri->BoundingBox(tesseract::RIL_BLOCK, &bx1, &by1, &bx2, &by2))
+                    tableRegions.append({ bx1, by1, bx2, by2 });
+            }
+        } while (ri->Next(tesseract::RIL_BLOCK));
+        delete ri;
+    }
+    return tableRegions;
+}
+
+QList<TableWord> wordsIn(tesseract::TessBaseAPI *api, const TableRegion &tr)
+{
+    QList<TableWord> words;
+    tesseract::ResultIterator *ri = api->GetIterator();
+    if (!ri) return words;
+
+    do {
+        int bx1 = 0, by1 = 0, bx2 = 0, by2 = 0;
+        if (!ri->BoundingBox(tesseract::RIL_BLOCK, &bx1, &by1, &bx2, &by2)) continue;
+        if (bx1 != tr.x1 || by1 != tr.y1) continue;
+
+        do {
+            const char *raw = ri->GetUTF8Text(tesseract::RIL_WORD);
+            if (!raw) { if (ri->IsAtFinalElement(tesseract::RIL_BLOCK, tesseract::RIL_WORD)) break; continue; }
+            const QString text = QString::fromUtf8(raw).trimmed();
+            delete[] raw;
+
+            int wx1 = 0, wy1 = 0, wx2 = 0, wy2 = 0;
+            if (!text.isEmpty() && ri->BoundingBox(tesseract::RIL_WORD, &wx1, &wy1, &wx2, &wy2))
+                words.append({ wx1, wy1, wx2, wy2, text });
+
+            if (ri->IsAtFinalElement(tesseract::RIL_BLOCK, tesseract::RIL_WORD)) break;
+        } while (ri->Next(tesseract::RIL_WORD));
+        break;
+    } while (ri->Next(tesseract::RIL_BLOCK));
+    delete ri;
+    return words;
+}
+
+// The words in rows by where they stand, each row from left to right.
+QList<QList<TableWord>> rowGroupsOf(QList<TableWord> words)
+{
+    const int rowTol = [&]() {
+        int sumH = 0;
+        for (const TableWord &w : words) sumH += (w.y2 - w.y1);
+        return qMax(4, sumH / words.size() / 2);
+    }();
+
+    std::sort(words.begin(), words.end(), [](const TableWord &a, const TableWord &b) {
+        return a.y1 < b.y1 || (a.y1 == b.y1 && a.x1 < b.x1);
+    });
+
+    QList<QList<TableWord>> rowGroups;
+    for (const TableWord &w : words) {
+        const int yc = (w.y1 + w.y2) / 2;
+        bool placed = false;
+        for (auto &rg : rowGroups) {
+            const int rgYc = (rg.first().y1 + rg.first().y2) / 2;
+            if (qAbs(yc - rgYc) <= rowTol) {
+                rg.append(w);
+                placed = true;
+                break;
+            }
+        }
+        if (!placed) rowGroups.append({ w });
+    }
+
+    for (auto &rg : rowGroups)
+        std::sort(rg.begin(), rg.end(), [](const TableWord &a, const TableWord &b) {
+            return a.x1 < b.x1;
+        });
+    return rowGroups;
+}
+
+// A row's words joined into cells, a wide gap between two of them starting the next cell.
+OcrEngine::TableRow rowOf(const QList<TableWord> &rg, qreal renderScale, const QRectF &pageRect)
+{
+    const int avgW = [&]() {
+        int sum = 0;
+        for (const TableWord &w : rg) sum += (w.x2 - w.x1);
+        return qMax(1, sum / rg.size());
+    }();
+    const int cellGapThresh = avgW * 2;
+
+    OcrEngine::TableRow row;
+    QString cellText;
+    QRectF  cellBounds;
+
+    for (int wi = 0; wi < rg.size(); ++wi) {
+        const TableWord &w = rg[wi];
+        const QRectF wb(w.x1 / renderScale, w.y1 / renderScale,
+                        (w.x2 - w.x1) / renderScale, (w.y2 - w.y1) / renderScale);
+
+        if (!cellText.isEmpty() && (w.x1 - rg[wi - 1].x2) > cellGapThresh) {
+            row.cells.append({ cellBounds.intersected(pageRect), cellText.trimmed() });
+            cellText.clear();
+            cellBounds = {};
+        }
+        cellText   += (cellText.isEmpty() ? QString() : QStringLiteral(" ")) + w.text;
+        cellBounds  = cellBounds.isEmpty() ? wb : cellBounds.united(wb);
+    }
+    if (!cellText.isEmpty())
+        row.cells.append({ cellBounds.intersected(pageRect), cellText.trimmed() });
+    return row;
+}
+
+}
+#endif
+
 QList<OcrEngine::Table> OcrEngine::recognizeTables(const QImage &pageImage,
                                                      const QSizeF  &pageSizePts,
                                                      qreal          renderScale) const
@@ -522,22 +673,7 @@ QList<OcrEngine::Table> OcrEngine::recognizeTables(const QImage &pageImage,
 
     const QRectF pageRect(QPointF(0, 0), pageSizePts);
 
-    /// Stores a detected table region in image coordinates.
-    struct TableRegion { int x1, y1, x2, y2; };
-    QList<TableRegion> tableRegions;
-    {
-        tesseract::ResultIterator *ri = api->GetIterator();
-        if (ri) {
-            do {
-                if (ri->BlockType() == tesseract::PT_TABLE) {
-                    int bx1 = 0, by1 = 0, bx2 = 0, by2 = 0;
-                    if (ri->BoundingBox(tesseract::RIL_BLOCK, &bx1, &by1, &bx2, &by2))
-                        tableRegions.append({ bx1, by1, bx2, by2 });
-                }
-            } while (ri->Next(tesseract::RIL_BLOCK));
-            delete ri;
-        }
-    }
+    const QList<TableRegion> tableRegions = tableRegionsOf(api);
 
     if (tableRegions.isEmpty()) {
         api->Clear();
@@ -545,65 +681,9 @@ QList<OcrEngine::Table> OcrEngine::recognizeTables(const QImage &pageImage,
     }
 
     for (const TableRegion &tr : tableRegions) {
-        tesseract::ResultIterator *ri = api->GetIterator();
-        if (!ri) continue;
-
-        /// Stores an OCR word and its image bounds.
-        struct Word { int x1, y1, x2, y2; QString text; };
-        QList<Word> words;
-
-        do {
-            int bx1 = 0, by1 = 0, bx2 = 0, by2 = 0;
-            if (!ri->BoundingBox(tesseract::RIL_BLOCK, &bx1, &by1, &bx2, &by2)) continue;
-            if (bx1 != tr.x1 || by1 != tr.y1) continue;
-
-            do {
-                const char *raw = ri->GetUTF8Text(tesseract::RIL_WORD);
-                if (!raw) { if (ri->IsAtFinalElement(tesseract::RIL_BLOCK, tesseract::RIL_WORD)) break; continue; }
-                const QString text = QString::fromUtf8(raw).trimmed();
-                delete[] raw;
-
-                int wx1 = 0, wy1 = 0, wx2 = 0, wy2 = 0;
-                if (!text.isEmpty() && ri->BoundingBox(tesseract::RIL_WORD, &wx1, &wy1, &wx2, &wy2))
-                    words.append({ wx1, wy1, wx2, wy2, text });
-
-                if (ri->IsAtFinalElement(tesseract::RIL_BLOCK, tesseract::RIL_WORD)) break;
-            } while (ri->Next(tesseract::RIL_WORD));
-            break;
-        } while (ri->Next(tesseract::RIL_BLOCK));
-        delete ri;
-
+        const QList<TableWord> words = wordsIn(api, tr);
         if (words.isEmpty()) continue;
-
-        const int rowTol = [&]() {
-            int sumH = 0;
-            for (const Word &w : words) sumH += (w.y2 - w.y1);
-            return qMax(4, sumH / words.size() / 2);
-        }();
-
-        std::sort(words.begin(), words.end(), [](const Word &a, const Word &b) {
-            return a.y1 < b.y1 || (a.y1 == b.y1 && a.x1 < b.x1);
-        });
-
-        QList<QList<Word>> rowGroups;
-        for (const Word &w : words) {
-            const int yc = (w.y1 + w.y2) / 2;
-            bool placed = false;
-            for (auto &rg : rowGroups) {
-                const int rgYc = (rg.first().y1 + rg.first().y2) / 2;
-                if (qAbs(yc - rgYc) <= rowTol) {
-                    rg.append(w);
-                    placed = true;
-                    break;
-                }
-            }
-            if (!placed) rowGroups.append({ w });
-        }
-
-        for (auto &rg : rowGroups)
-            std::sort(rg.begin(), rg.end(), [](const Word &a, const Word &b) {
-                return a.x1 < b.x1;
-            });
+        const QList<QList<TableWord>> rowGroups = rowGroupsOf(words);
 
         Table table;
         table.pdfBounds = QRectF(tr.x1 / renderScale, tr.y1 / renderScale,
@@ -612,34 +692,7 @@ QList<OcrEngine::Table> OcrEngine::recognizeTables(const QImage &pageImage,
                           .intersected(pageRect);
 
         for (const auto &rg : rowGroups) {
-
-            const int avgW = [&]() {
-                int sum = 0;
-                for (const Word &w : rg) sum += (w.x2 - w.x1);
-                return qMax(1, sum / rg.size());
-            }();
-            const int cellGapThresh = avgW * 2;
-
-            TableRow row;
-            QString cellText;
-            QRectF  cellBounds;
-
-            for (int wi = 0; wi < rg.size(); ++wi) {
-                const Word &w = rg[wi];
-                const QRectF wb(w.x1 / renderScale, w.y1 / renderScale,
-                                (w.x2 - w.x1) / renderScale, (w.y2 - w.y1) / renderScale);
-
-                if (!cellText.isEmpty() && (w.x1 - rg[wi - 1].x2) > cellGapThresh) {
-                    row.cells.append({ cellBounds.intersected(pageRect), cellText.trimmed() });
-                    cellText.clear();
-                    cellBounds = {};
-                }
-                cellText   += (cellText.isEmpty() ? QString() : QStringLiteral(" ")) + w.text;
-                cellBounds  = cellBounds.isEmpty() ? wb : cellBounds.united(wb);
-            }
-            if (!cellText.isEmpty())
-                row.cells.append({ cellBounds.intersected(pageRect), cellText.trimmed() });
-
+            const TableRow row = rowOf(rg, renderScale, pageRect);
             if (!row.cells.isEmpty())
                 table.rows.append(row);
         }

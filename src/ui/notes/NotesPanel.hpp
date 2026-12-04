@@ -66,6 +66,8 @@ private:
     void openDraft();
     void closeDraft();
     QWidget *makeCard(const NoteData &note);
+    void fillCard(QWidget *card, QVBoxLayout *content, const NoteData &note, bool selected);
+    void addCardFooter(QWidget *card, QVBoxLayout *content, const NoteData &note, bool selected);
     QWidget *makeDraft();
     NoteColorRow *makeColorRow(QWidget *parent);
     void colorDropped(const QColor &color, const QPoint &globalPos, int fromSlot);

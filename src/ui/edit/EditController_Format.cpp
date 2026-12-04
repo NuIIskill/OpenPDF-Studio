@@ -4,20 +4,17 @@
 
 #include <algorithm>
 
-#ifdef HAVE_PDF_RENDERING
-#  include "engine/document/DocumentSource.hpp"
-#  include "engine/document/PdfBackend.hpp"
-#  include "engine/render/PdfRenderer.hpp"
-#  include "ui/edit/TextBoxFrame.hpp"
-#  include "ui/view/ZoomController.hpp"
+#include "engine/document/DocumentSource.hpp"
+#include "engine/document/PdfBackend.hpp"
+#include "engine/render/PdfRenderer.hpp"
+#include "ui/edit/TextBoxFrame.hpp"
+#include "ui/view/ZoomController.hpp"
 
-#  include <QLabel>
-#  include <cmath>
-#endif
+#include <QLabel>
+#include <cmath>
 
 void EditController::refreshFontLive()
 {
-#ifdef HAVE_PDF_RENDERING
     if (activeEditPage < 0 || !m_frame->isVisible()) return;
     refreshAdvanceMeasure();
     m_frame->setTextFont(currentEditorFontFamily, currentEditorBold,
@@ -25,31 +22,21 @@ void EditController::refreshFontLive()
     syncBoundsFromFrame();
     notifyBoundsChanged();
     refreshLivePreview();
-#endif
 }
 
 bool EditController::markSelection(const TextLayout::Mark &mark)
 {
-#ifdef HAVE_PDF_RENDERING
     // With part of the text selected, what is picked goes for that part alone.
     if (activeEditPage < 0 || !m_frame->isVisible() || !m_frame->markSelection(mark)) return false;
     if (!mark.family.isEmpty() || mark.bold || mark.italic || mark.scale > 0.0) activeEditLaid = false;
     showLook();
     return true;
-#else
-    Q_UNUSED(mark)
-    return false;
-#endif
 }
 
 void EditController::unmark(const TextLayout::Mark &fields)
 {
-#ifdef HAVE_PDF_RENDERING
     // What is picked for the whole box replaces what parts of it had.
     if (activeEditPage >= 0 && m_frame->isVisible()) m_frame->unmark(fields);
-#else
-    Q_UNUSED(fields)
-#endif
 }
 
 bool EditController::openedAll(const std::function<bool(const TextLayout::Appearance &)> &has,
@@ -65,7 +52,6 @@ bool EditController::openedAll(const std::function<bool(const TextLayout::Appear
 
 void EditController::setFontFamily(const QString &family)
 {
-#ifdef HAVE_PDF_RENDERING
     if (family.isEmpty() || markSelection({ .family = family })) return;
     unmark({ .family = family });
     if (openedAll([&family](const TextLayout::Appearance &a) { return a.family == family; },
@@ -79,14 +65,10 @@ void EditController::setFontFamily(const QString &family)
         activeEditLaid            = false;
     }
     refreshFontLive();
-#else
-    Q_UNUSED(family)
-#endif
 }
 
 void EditController::setBold(bool on)
 {
-#ifdef HAVE_PDF_RENDERING
     if (markSelection({ .bold = on })) return;
     unmark({ .bold = on });
     if (openedAll([on](const TextLayout::Appearance &a) { return a.bold == on; },
@@ -100,14 +82,10 @@ void EditController::setBold(bool on)
         activeEditLaid          = false;
     }
     refreshFontLive();
-#else
-    Q_UNUSED(on)
-#endif
 }
 
 void EditController::setItalic(bool on)
 {
-#ifdef HAVE_PDF_RENDERING
     if (markSelection({ .italic = on })) return;
     unmark({ .italic = on });
     if (openedAll([on](const TextLayout::Appearance &a) { return a.italic == on; },
@@ -121,28 +99,20 @@ void EditController::setItalic(bool on)
         activeEditLaid            = false;
     }
     refreshFontLive();
-#else
-    Q_UNUSED(on)
-#endif
 }
 
 void EditController::setUnderline(bool on)
 {
-#ifdef HAVE_PDF_RENDERING
     if (markSelection({ .underline = on })) return;
     unmark({ .underline = on });
     if (on == currentEditorUnderline) return;
     currentEditorUnderline = on;
 
     refreshFontLive();
-#else
-    Q_UNUSED(on)
-#endif
 }
 
 void EditController::setFontSize(double ptSize)
 {
-#ifdef HAVE_PDF_RENDERING
     if (ptSize < 4.0 || ptSize > 400.0) return;
     if (m_shown.isValid() && m_shown.sizePt > 0.0 && m_frame->isVisible() && m_frame->hasSelection()) {
         if (std::abs(m_shown.sizePt - ptSize) >= 0.005)
@@ -165,12 +135,8 @@ void EditController::setFontSize(double ptSize)
         resizeText(boxPt);
         if (!m_shown.isValid()) break;
     }
-#else
-    Q_UNUSED(ptSize)
-#endif
 }
 
-#ifdef HAVE_PDF_RENDERING
 void EditController::resizeText(double ptSize)
 {
     const qreal scale = PdfRenderer::screenScale(m_zoom->zoom());
@@ -181,10 +147,10 @@ void EditController::resizeText(double ptSize)
         activeEditBounds = QRectF(anchor, activeEditBounds.size() * ratio);
 
         if (m_src->renderer()) {
-            const qreal seite =
+            const qreal pageWidth =
                 m_src->renderer()->pageSizePts(activeEditPage).width();
-            if (activeEditBounds.right() > seite)
-                activeEditBounds.setRight(qMax(anchor.x() + 1.0, seite));
+            if (activeEditBounds.right() > pageWidth)
+                activeEditBounds.setRight(qMax(anchor.x() + 1.0, pageWidth));
         }
         clampToPdfPage(activeEditPage, activeEditBounds);
 
@@ -219,11 +185,9 @@ void EditController::resizeText(double ptSize)
     notifyBoundsChanged();
     refreshLivePreview();
 }
-#endif
 
 void EditController::setTextColor(const QColor &color)
 {
-#ifdef HAVE_PDF_RENDERING
     if (!color.isValid() || markSelection({ .color = color })) return;
     unmark({ .color = color });
     if (openedAll([&color](const TextLayout::Appearance &a) { return a.color == color; },
@@ -239,14 +203,10 @@ void EditController::setTextColor(const QColor &color)
         refreshAdvanceMeasure();
         refreshLivePreview();
     }
-#else
-    Q_UNUSED(color)
-#endif
 }
 
 void EditController::showLook()
 {
-#ifdef HAVE_PDF_RENDERING
     if (activeEditPage < 0) return;
     // The character clicked or at the caret; the box's own style where the
     // editor knows no style per character.
@@ -260,7 +220,6 @@ void EditController::showLook()
                        shown.bold, shown.italic,
                        m_frame->lookMark().underline.value_or(currentEditorUnderline));
     Q_EMIT textColorChanged(shown.color);
-#endif
 }
 
 void EditController::emitLineSpacing()

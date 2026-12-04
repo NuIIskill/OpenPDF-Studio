@@ -2,10 +2,8 @@
 #include "app/AppSettings.hpp"
 #include "ui/widgets/ContextMenu.hpp"
 
-#ifdef HAVE_PDF_RENDERING
-#  include "engine/document/PdfBackend.hpp"
-#  include "engine/edit/EditSession.hpp"
-#endif
+#include "engine/document/PdfBackend.hpp"
+#include "engine/edit/EditSession.hpp"
 
 #include <QAction>
 #include <QApplication>
@@ -57,7 +55,6 @@ LinkAnnotationLayer::LinkAnnotationLayer(PageCanvas *canvas, QObject *parent)
     , m_canvas(canvas)
 {}
 
-#ifdef HAVE_PDF_RENDERING
 void LinkAnnotationLayer::setSource(PdfBackend *backend, EditSession *session,
                                     QUndoStack *undo)
 {
@@ -65,9 +62,7 @@ void LinkAnnotationLayer::setSource(PdfBackend *backend, EditSession *session,
     m_session = session;
     m_undo    = undo;
 }
-#endif
 
-#ifdef HAVE_PDF_RENDERING
 void LinkAnnotationLayer::addPage(int page, const QList<PdfBackend::Link> &links)
 {
     for (const PdfBackend::Link &link : links) {
@@ -84,7 +79,6 @@ void LinkAnnotationLayer::addPage(int page, const QList<PdfBackend::Link> &links
     }
     if (!links.isEmpty()) relayout();
 }
-#endif
 
 void LinkAnnotationLayer::clear()
 {
@@ -284,7 +278,6 @@ bool LinkAnnotationLayer::showEmptyContextMenu(
 bool LinkAnnotationLayer::addSelection(
     const QList<TextSelectionController::SelectionPart> &selection)
 {
-#ifdef HAVE_PDF_RENDERING
     if (!m_session) return false;
     const QString url = askForUrl();
     if (url.isEmpty()) return false;
@@ -314,10 +307,6 @@ bool LinkAnnotationLayer::addSelection(
     for (int page : std::as_const(pages)) Q_EMIT pageNeedsRerender(page);
     Q_EMIT linkAdded(pages.first(), pages.size());
     return true;
-#else
-    Q_UNUSED(selection)
-    return false;
-#endif
 }
 
 void LinkAnnotationLayer::addAt(const QPoint &canvasPos)
@@ -333,7 +322,6 @@ void LinkAnnotationLayer::addAt(const QPoint &canvasPos)
 
 void LinkAnnotationLayer::addInRect(const QRect &canvasRect)
 {
-#ifdef HAVE_PDF_RENDERING
     auto [page, label] = m_canvas->pageAtCanvasPos(canvasRect.center());
     if (page < 0 || !label || !m_session) return;
     const QString url = askForUrl();
@@ -355,14 +343,10 @@ void LinkAnnotationLayer::addInRect(const QRect &canvasRect)
     pushUndo(before, tr("Add link"));
     Q_EMIT pageNeedsRerender(page);
     Q_EMIT linkAdded(page, 1);
-#else
-    Q_UNUSED(canvasRect)
-#endif
 }
 
 void LinkAnnotationLayer::syncSession()
 {
-#ifdef HAVE_PDF_RENDERING
     if (!m_session) return;
     QList<EditSession::LinkEdit> edits;
     for (const Entry &entry : std::as_const(m_entries)) {
@@ -384,7 +368,6 @@ void LinkAnnotationLayer::syncSession()
         edits.append(std::move(edit));
     }
     m_session->replaceLinkEdits(std::move(edits));
-#endif
 }
 
 QList<LinkAnnotationLayer::State> LinkAnnotationLayer::state() const
@@ -471,14 +454,9 @@ void LinkAnnotationLayer::restoreEncoded(const QByteArray &data)
 
 void LinkAnnotationLayer::pushUndo(const QList<State> &before, const QString &text)
 {
-#ifdef HAVE_PDF_RENDERING
     const QList<State> after = state();
     if (!m_undo || before == after) return;
     m_undo->push(new LinkUndoCommand(this, before, after, text));
-#else
-    Q_UNUSED(before)
-    Q_UNUSED(text)
-#endif
 }
 
 void LinkAnnotationLayer::relayout()

@@ -37,12 +37,12 @@ int shotHistoryDialog(const QStringList &args)
     if (args.size() >= 4 && args.at(3) == QLatin1String("dark"))
         Theme::apply(QStringLiteral("dark"));
     DocumentHistory history;
-    history.record({ Kind::Opened, -1, 4, 0, QStringLiteral("Vertrag.pdf") }, 0);
+    history.record({ Kind::Opened, -1, 4, 0, QStringLiteral("Contract.pdf") }, 0);
     history.record({ Kind::PageDeleted, 3 }, 0);
     history.record({ Kind::PageRotated, 0, 1, 90 }, 0);
     history.record({ Kind::ImageInserted, 1 }, 0);
     history.record({ Kind::TextEdited, 0 }, 1);
-    HistoryDialog dlg(&history, QStringLiteral("Vertrag.pdf"));
+    HistoryDialog dlg(&history, QStringLiteral("Contract.pdf"));
     dlg.setUndoRedoAvailable(true, false);
     dlg.show();
     QApplication::processEvents();

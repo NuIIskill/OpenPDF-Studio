@@ -1,5 +1,6 @@
 target_sources(OpenPDFStudio PRIVATE
     EditController.cpp
+    EditController_Open.cpp
     EditController_Clipboard.cpp
     EditController_Format.cpp
     EditController_Frame.cpp
@@ -10,6 +11,7 @@ target_sources(OpenPDFStudio PRIVATE
     EditNotice.cpp
     EditNotice.hpp
     EditOpener.cpp
+    EditOpener_Frame.cpp
     EditOpener.hpp
     EditOpener_Scan.cpp
     EditOpener_ScanPlace.cpp

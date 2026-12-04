@@ -5,8 +5,6 @@
 #include <QRectF>
 #include <QSize>
 
-#ifdef HAVE_PDF_RENDERING
-
 #include "engine/export/DocumentExporter.hpp"
 
 QT_BEGIN_NAMESPACE
@@ -66,5 +64,3 @@ private:
     PrintJob                  m_job;
     mutable RenderedPage      m_cache;
 };
-
-#endif

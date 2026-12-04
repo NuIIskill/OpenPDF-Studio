@@ -1,7 +1,5 @@
 #include "engine/export/PrintSheets.hpp"
 
-#ifdef HAVE_PDF_RENDERING
-
 #include "engine/render/PdfRenderer.hpp"
 
 #include <QPainter>
@@ -231,6 +229,4 @@ bool PrintSheets::print(QPrinter *printer) const
     painter.end();
     return true;
 }
-#endif
-
 #endif

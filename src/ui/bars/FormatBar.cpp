@@ -245,234 +245,256 @@ FormatBar::FormatBar(QWidget *parent) : QFrame(parent)
 
     h->addStretch(1);
 
-    {
-        m_fontFamily = new QFontComboBox(this);
-        m_fontFamily->setObjectName(QStringLiteral("FormatBarCombo"));
-        m_fontFamily->setCurrentFont(QFont(QStringLiteral("Noto Sans")));
-        m_fontFamily->setFixedWidth(192);
-        m_fontFamily->setFixedHeight(30);
-        // Only a family the user picks: the list rebuilds itself whenever a
-        // document's font is registered, and that picks nothing.
-        connect(m_fontFamily, &QComboBox::activated, this,
-                [this]() { Q_EMIT fontFamilyChanged(m_fontFamily->currentFont().family()); });
-        auto *hl = new QHBoxLayout();
-        hl->setSpacing(0);
-        hl->addWidget(m_fontFamily);
-        h->addWidget(makeGroup(tr("Font"), hl, this, &m_lblFont));
-    }
+    addFontGroup(h);
 
     h->addSpacing(8);
 
-    {
-        m_fontSize = new QComboBox(this);
-        m_fontSize->setObjectName(QStringLiteral("FormatBarCombo"));
-        for (const int s : {8,9,10,11,12,14,16,18,20,24,28,32,36,48,64,72})
-            m_fontSize->addItem(QString::number(s));
-        m_fontSize->setCurrentText(QStringLiteral("14"));
-        m_fontSize->setEditable(true);
-        m_fontSize->setFixedWidth(66);
-        m_fontSize->setFixedHeight(30);
-        // A size is taken when it is picked or the entry is finished; taking
-        // every keystroke would set 6 pt on the way to 65.
-        const auto take = [this]() {
-            QString t = m_fontSize->currentText().trimmed();
-            t.replace(QLatin1Char(','), QLatin1Char('.'));
-            bool ok = false;
-            const double pt = t.toDouble(&ok);
-            if (!ok || pt < 4.0 || pt > 400.0) {
-                QSignalBlocker b(m_fontSize);
-                m_fontSize->setCurrentText(QString::number(m_lastFontSize));
-                return;
-            }
-            if (qFuzzyCompare(pt, m_lastFontSize)) return;
-            m_lastFontSize = pt;
-            Q_EMIT fontSizeChanged(pt);
-        };
-        connect(m_fontSize, &QComboBox::textActivated, this, take);
-        connect(m_fontSize->lineEdit(), &QLineEdit::editingFinished, this, take);
-        auto *hl = new QHBoxLayout();
-        hl->setSpacing(0);
-        hl->addWidget(m_fontSize);
-        h->addWidget(makeGroup(tr("Size"), hl, this, &m_lblSize));
-    }
+    addSizeGroup(h);
 
     h->addSpacing(10);
     h->addWidget(makeSep(this));
     h->addSpacing(10);
 
-    {
-        m_bold      = makeFmtBtn(makeBoldIcon(),      this);
-        m_italic    = makeFmtBtn(makeItalicIcon(),    this);
-        m_underline = makeFmtBtn(makeUnderlineIcon(), this);
-        m_bold->setToolTip(tr("Bold"));
-        m_italic->setToolTip(tr("Italic"));
-        m_underline->setToolTip(tr("Underline"));
-        connect(m_bold,      &QPushButton::toggled, this, &FormatBar::boldToggled);
-        connect(m_italic,    &QPushButton::toggled, this, &FormatBar::italicToggled);
-        connect(m_underline, &QPushButton::toggled, this, &FormatBar::underlineToggled);
-        auto *hl = new QHBoxLayout();
-        hl->setSpacing(2);
-        hl->addWidget(m_bold);
-        hl->addWidget(m_italic);
-        hl->addWidget(m_underline);
-
-        h->addWidget(makeGroup(QStringLiteral(" "), hl, this));
-    }
+    addStyleGroup(h);
 
     h->addSpacing(8);
 
-    {
-        m_color = new QPushButton(this);
-        m_color->setProperty("formatButton", true);
-        m_color->setFlat(true);
-        m_color->setFixedSize(44, 30);
-        m_color->setToolTip(tr("Color"));
-        updateColorSwatch(Qt::black);
-        connect(m_color, &QPushButton::clicked, this, [this]() {
-            const QColor c = QColorDialog::getColor(m_currentColor, this, tr("Choose text color"));
-            if (c.isValid()) {
-                m_currentColor = c;
-                updateColorSwatch(c);
-                Q_EMIT textColorChanged(c);
-            }
-        });
-        auto *hl = new QHBoxLayout();
-        hl->setSpacing(0);
-        hl->addWidget(m_color);
-        h->addWidget(makeGroup(tr("Color"), hl, this, &m_lblColor));
-    }
+    addColorGroup(h);
 
     h->addSpacing(10);
     h->addWidget(makeSep(this));
     h->addSpacing(10);
 
-    {
-
-        struct AlignDef { const char *tip; Qt::Alignment align; };
-        const AlignDef defs[] = {
-            { QT_TR_NOOP("Align Left"),  Qt::AlignLeft    },
-            { QT_TR_NOOP("Center"),      Qt::AlignHCenter },
-            { QT_TR_NOOP("Align Right"), Qt::AlignRight   },
-            { QT_TR_NOOP("Justify"),     Qt::AlignJustify },
-        };
-        const QIcon icons[] = {
-            makeAlignIcon({1.f, 0.7f, 0.85f, 0.6f},  {0.f, 0.f,  0.f,  0.f }),
-            makeAlignIcon({1.f, 0.6f, 0.8f,  0.55f}, {0.f, 0.5f, 0.5f, 0.5f}),
-            makeAlignIcon({1.f, 0.7f, 0.85f, 0.6f},  {0.f, 1.f,  1.f,  1.f }),
-            makeAlignIcon({1.f, 1.f,  1.f,   0.65f}, {0.f, 0.f,  0.f,  0.f }),
-        };
-
-        auto *grp = new QButtonGroup(this);
-        grp->setExclusive(true);
-        auto *hl = new QHBoxLayout();
-        hl->setSpacing(2);
-        for (int i = 0; i < 4; ++i) {
-            auto *btn = makeAlignBtn({}, {}, tr(defs[i].tip), this);
-            btn->setIcon(icons[i]);
-            if (i == 0) btn->setChecked(true);
-            grp->addButton(btn);
-            m_alignButtons.append(btn);
-            hl->addWidget(btn);
-            const Qt::Alignment al = defs[i].align;
-            connect(btn, &QPushButton::clicked, this, [this, al]() {
-                Q_EMIT alignmentChanged(al);
-            });
-        }
-        h->addWidget(makeGroup(tr("Alignment"), hl, this, &m_lblAlign));
-    }
+    addAlignGroup(h);
 
     h->addSpacing(10);
     h->addWidget(makeSep(this));
     h->addSpacing(10);
 
-    {
-        m_list = new QPushButton(this);
-        m_list->setFixedSize(36, 30);
-        m_list->setToolTip(tr("List"));
-        m_list->setIcon(makeListIcon(false));
-        m_list->setIconSize({14, 14});
-        m_list->setText(QStringLiteral(" ▾"));
-        m_list->setProperty("menuButton", true);
-
-        m_indent = new QPushButton(this);
-        m_indent->setFixedSize(36, 30);
-        m_indent->setToolTip(tr("Indent"));
-        m_indent->setIcon(makeIndentIcon());
-        m_indent->setIconSize({14, 14});
-        m_indent->setText(QStringLiteral(" ▾"));
-        m_indent->setProperty("menuButton", true);
-
-        auto *listMenu = new QMenu(m_list);
-        listMenu->setObjectName(QStringLiteral("FormatBarMenu"));
-        auto *none = listMenu->addAction(tr("No List"));
-        auto *bullets = listMenu->addAction(tr("Bulleted List"));
-        auto *numbers = listMenu->addAction(tr("Numbered List"));
-        connect(none, &QAction::triggered, this, [this] { Q_EMIT listStyleChanged(TextBoxProperties::ListStyle::None); });
-        connect(bullets, &QAction::triggered, this, [this] { Q_EMIT listStyleChanged(TextBoxProperties::ListStyle::Bullets); });
-        connect(numbers, &QAction::triggered, this, [this] { Q_EMIT listStyleChanged(TextBoxProperties::ListStyle::Numbered); });
-        connect(m_list, &QPushButton::clicked, this, [this, listMenu] {
-            listMenu->popup(m_list->mapToGlobal(QPoint(0, m_list->height() + 4)));
-        });
-
-        auto *indentMenu = new QMenu(m_indent);
-        indentMenu->setObjectName(QStringLiteral("FormatBarMenu"));
-        auto *decrease = indentMenu->addAction(tr("Decrease Indent"));
-        auto *increase = indentMenu->addAction(tr("Increase Indent"));
-        connect(decrease, &QAction::triggered, this, [this] { Q_EMIT indentChanged(-1); });
-        connect(increase, &QAction::triggered, this, [this] { Q_EMIT indentChanged(1); });
-        connect(m_indent, &QPushButton::clicked, this, [this, indentMenu] {
-            indentMenu->popup(m_indent->mapToGlobal(QPoint(0, m_indent->height() + 4)));
-        });
-
-        auto *hl = new QHBoxLayout();
-        hl->setSpacing(4);
-        hl->addWidget(m_list);
-        hl->addWidget(m_indent);
-        h->addWidget(makeGroup(tr("List / Spacing"), hl, this, &m_lblList));
-    }
+    addListGroup(h);
 
     h->addSpacing(8);
 
-    {
-        m_spacing = new QComboBox(this);
-        m_spacing->setObjectName(QStringLiteral("FormatBarCombo"));
-        m_spacing->addItems({QStringLiteral("1,0"), QStringLiteral("1,15"),
-                             QStringLiteral("1,5"), QStringLiteral("2,0")});
-        m_spacing->setCurrentIndex(2);
-        m_spacing->setFixedWidth(68);
-        m_spacing->setFixedHeight(30);
-        connect(m_spacing, &QComboBox::currentIndexChanged, this, [this](int index) {
-            static constexpr double values[] = {1.0, 1.15, 1.5, 2.0};
-            if (index >= 0 && index < 4) Q_EMIT lineSpacingChanged(values[index]);
-        });
-        auto *hl = new QHBoxLayout();
-        hl->setSpacing(0);
-        hl->addWidget(m_spacing);
-        h->addWidget(makeGroup(tr("Line Spacing"), hl, this, &m_lblSpacing));
-    }
+    addSpacingGroup(h);
 
     h->addSpacing(10);
     h->addWidget(makeSep(this));
     h->addSpacing(10);
 
-    {
-
-        m_advanced = new QPushButton(QStringLiteral(" ") + tr("Advanced"), this);
-        m_advanced->setFixedHeight(30);
-        m_advanced->setIconSize({16, 16});
-        m_advanced->setToolTip(tr("All text box options"));
-        m_advanced->setCheckable(true);
-        m_advanced->setProperty("formatButton", true);
-        connect(m_advanced, &QPushButton::toggled, this, &FormatBar::advancedToggled);
-        auto *hl = new QHBoxLayout();
-        hl->setSpacing(0);
-        hl->addWidget(m_advanced);
-        h->addWidget(makeGroup(QStringLiteral(" "), hl, this));
-    }
+    addAdvancedGroup(h);
 
     h->addStretch(1);
 
     refreshTheme();
+}
+
+void FormatBar::addFontGroup(QHBoxLayout *h)
+{
+    m_fontFamily = new QFontComboBox(this);
+    m_fontFamily->setObjectName(QStringLiteral("FormatBarCombo"));
+    m_fontFamily->setCurrentFont(QFont(QStringLiteral("Noto Sans")));
+    m_fontFamily->setFixedWidth(192);
+    m_fontFamily->setFixedHeight(30);
+    // Only a family the user picks: the list rebuilds itself whenever a
+    // document's font is registered, and that picks nothing.
+    connect(m_fontFamily, &QComboBox::activated, this,
+            [this]() { Q_EMIT fontFamilyChanged(m_fontFamily->currentFont().family()); });
+    auto *hl = new QHBoxLayout();
+    hl->setSpacing(0);
+    hl->addWidget(m_fontFamily);
+    h->addWidget(makeGroup(tr("Font"), hl, this, &m_lblFont));
+}
+
+void FormatBar::addSizeGroup(QHBoxLayout *h)
+{
+    m_fontSize = new QComboBox(this);
+    m_fontSize->setObjectName(QStringLiteral("FormatBarCombo"));
+    for (const int s : {8,9,10,11,12,14,16,18,20,24,28,32,36,48,64,72})
+        m_fontSize->addItem(QString::number(s));
+    m_fontSize->setCurrentText(QStringLiteral("14"));
+    m_fontSize->setEditable(true);
+    m_fontSize->setFixedWidth(66);
+    m_fontSize->setFixedHeight(30);
+    // A size is taken when it is picked or the entry is finished; taking
+    // every keystroke would set 6 pt on the way to 65.
+    const auto take = [this]() {
+        QString t = m_fontSize->currentText().trimmed();
+        t.replace(QLatin1Char(','), QLatin1Char('.'));
+        bool ok = false;
+        const double pt = t.toDouble(&ok);
+        if (!ok || pt < 4.0 || pt > 400.0) {
+            QSignalBlocker b(m_fontSize);
+            m_fontSize->setCurrentText(QString::number(m_lastFontSize));
+            return;
+        }
+        if (qFuzzyCompare(pt, m_lastFontSize)) return;
+        m_lastFontSize = pt;
+        Q_EMIT fontSizeChanged(pt);
+    };
+    connect(m_fontSize, &QComboBox::textActivated, this, take);
+    connect(m_fontSize->lineEdit(), &QLineEdit::editingFinished, this, take);
+    auto *hl = new QHBoxLayout();
+    hl->setSpacing(0);
+    hl->addWidget(m_fontSize);
+    h->addWidget(makeGroup(tr("Size"), hl, this, &m_lblSize));
+}
+
+void FormatBar::addStyleGroup(QHBoxLayout *h)
+{
+    m_bold      = makeFmtBtn(makeBoldIcon(),      this);
+    m_italic    = makeFmtBtn(makeItalicIcon(),    this);
+    m_underline = makeFmtBtn(makeUnderlineIcon(), this);
+    m_bold->setToolTip(tr("Bold"));
+    m_italic->setToolTip(tr("Italic"));
+    m_underline->setToolTip(tr("Underline"));
+    connect(m_bold,      &QPushButton::toggled, this, &FormatBar::boldToggled);
+    connect(m_italic,    &QPushButton::toggled, this, &FormatBar::italicToggled);
+    connect(m_underline, &QPushButton::toggled, this, &FormatBar::underlineToggled);
+    auto *hl = new QHBoxLayout();
+    hl->setSpacing(2);
+    hl->addWidget(m_bold);
+    hl->addWidget(m_italic);
+    hl->addWidget(m_underline);
+
+    h->addWidget(makeGroup(QStringLiteral(" "), hl, this));
+}
+
+void FormatBar::addColorGroup(QHBoxLayout *h)
+{
+    m_color = new QPushButton(this);
+    m_color->setProperty("formatButton", true);
+    m_color->setFlat(true);
+    m_color->setFixedSize(44, 30);
+    m_color->setToolTip(tr("Color"));
+    updateColorSwatch(Qt::black);
+    connect(m_color, &QPushButton::clicked, this, [this]() {
+        const QColor c = QColorDialog::getColor(m_currentColor, this, tr("Choose text color"));
+        if (c.isValid()) {
+            m_currentColor = c;
+            updateColorSwatch(c);
+            Q_EMIT textColorChanged(c);
+        }
+    });
+    auto *hl = new QHBoxLayout();
+    hl->setSpacing(0);
+    hl->addWidget(m_color);
+    h->addWidget(makeGroup(tr("Color"), hl, this, &m_lblColor));
+}
+
+void FormatBar::addAlignGroup(QHBoxLayout *h)
+{
+    struct AlignDef { const char *tip; Qt::Alignment align; };
+    const AlignDef defs[] = {
+        { QT_TR_NOOP("Align Left"),  Qt::AlignLeft    },
+        { QT_TR_NOOP("Center"),      Qt::AlignHCenter },
+        { QT_TR_NOOP("Align Right"), Qt::AlignRight   },
+        { QT_TR_NOOP("Justify"),     Qt::AlignJustify },
+    };
+    const QIcon icons[] = {
+        makeAlignIcon({1.f, 0.7f, 0.85f, 0.6f},  {0.f, 0.f,  0.f,  0.f }),
+        makeAlignIcon({1.f, 0.6f, 0.8f,  0.55f}, {0.f, 0.5f, 0.5f, 0.5f}),
+        makeAlignIcon({1.f, 0.7f, 0.85f, 0.6f},  {0.f, 1.f,  1.f,  1.f }),
+        makeAlignIcon({1.f, 1.f,  1.f,   0.65f}, {0.f, 0.f,  0.f,  0.f }),
+    };
+
+    auto *grp = new QButtonGroup(this);
+    grp->setExclusive(true);
+    auto *hl = new QHBoxLayout();
+    hl->setSpacing(2);
+    for (int i = 0; i < 4; ++i) {
+        auto *btn = makeAlignBtn({}, {}, tr(defs[i].tip), this);
+        btn->setIcon(icons[i]);
+        if (i == 0) btn->setChecked(true);
+        grp->addButton(btn);
+        m_alignButtons.append(btn);
+        hl->addWidget(btn);
+        const Qt::Alignment al = defs[i].align;
+        connect(btn, &QPushButton::clicked, this, [this, al]() {
+            Q_EMIT alignmentChanged(al);
+        });
+    }
+    h->addWidget(makeGroup(tr("Alignment"), hl, this, &m_lblAlign));
+}
+
+void FormatBar::addListGroup(QHBoxLayout *h)
+{
+    m_list = new QPushButton(this);
+    m_list->setFixedSize(36, 30);
+    m_list->setToolTip(tr("List"));
+    m_list->setIcon(makeListIcon(false));
+    m_list->setIconSize({14, 14});
+    m_list->setText(QStringLiteral(" ▾"));
+    m_list->setProperty("menuButton", true);
+
+    m_indent = new QPushButton(this);
+    m_indent->setFixedSize(36, 30);
+    m_indent->setToolTip(tr("Indent"));
+    m_indent->setIcon(makeIndentIcon());
+    m_indent->setIconSize({14, 14});
+    m_indent->setText(QStringLiteral(" ▾"));
+    m_indent->setProperty("menuButton", true);
+
+    auto *listMenu = new QMenu(m_list);
+    listMenu->setObjectName(QStringLiteral("FormatBarMenu"));
+    auto *none = listMenu->addAction(tr("No List"));
+    auto *bullets = listMenu->addAction(tr("Bulleted List"));
+    auto *numbers = listMenu->addAction(tr("Numbered List"));
+    connect(none, &QAction::triggered, this, [this] { Q_EMIT listStyleChanged(TextBoxProperties::ListStyle::None); });
+    connect(bullets, &QAction::triggered, this, [this] { Q_EMIT listStyleChanged(TextBoxProperties::ListStyle::Bullets); });
+    connect(numbers, &QAction::triggered, this, [this] { Q_EMIT listStyleChanged(TextBoxProperties::ListStyle::Numbered); });
+    connect(m_list, &QPushButton::clicked, this, [this, listMenu] {
+        listMenu->popup(m_list->mapToGlobal(QPoint(0, m_list->height() + 4)));
+    });
+
+    auto *indentMenu = new QMenu(m_indent);
+    indentMenu->setObjectName(QStringLiteral("FormatBarMenu"));
+    auto *decrease = indentMenu->addAction(tr("Decrease Indent"));
+    auto *increase = indentMenu->addAction(tr("Increase Indent"));
+    connect(decrease, &QAction::triggered, this, [this] { Q_EMIT indentChanged(-1); });
+    connect(increase, &QAction::triggered, this, [this] { Q_EMIT indentChanged(1); });
+    connect(m_indent, &QPushButton::clicked, this, [this, indentMenu] {
+        indentMenu->popup(m_indent->mapToGlobal(QPoint(0, m_indent->height() + 4)));
+    });
+
+    auto *hl = new QHBoxLayout();
+    hl->setSpacing(4);
+    hl->addWidget(m_list);
+    hl->addWidget(m_indent);
+    h->addWidget(makeGroup(tr("List / Spacing"), hl, this, &m_lblList));
+}
+
+void FormatBar::addSpacingGroup(QHBoxLayout *h)
+{
+    m_spacing = new QComboBox(this);
+    m_spacing->setObjectName(QStringLiteral("FormatBarCombo"));
+    m_spacing->addItems({QStringLiteral("1,0"), QStringLiteral("1,15"),
+                         QStringLiteral("1,5"), QStringLiteral("2,0")});
+    m_spacing->setCurrentIndex(2);
+    m_spacing->setFixedWidth(68);
+    m_spacing->setFixedHeight(30);
+    connect(m_spacing, &QComboBox::currentIndexChanged, this, [this](int index) {
+        static constexpr double values[] = {1.0, 1.15, 1.5, 2.0};
+        if (index >= 0 && index < 4) Q_EMIT lineSpacingChanged(values[index]);
+    });
+    auto *hl = new QHBoxLayout();
+    hl->setSpacing(0);
+    hl->addWidget(m_spacing);
+    h->addWidget(makeGroup(tr("Line Spacing"), hl, this, &m_lblSpacing));
+}
+
+void FormatBar::addAdvancedGroup(QHBoxLayout *h)
+{
+    m_advanced = new QPushButton(QStringLiteral(" ") + tr("Advanced"), this);
+    m_advanced->setFixedHeight(30);
+    m_advanced->setIconSize({16, 16});
+    m_advanced->setToolTip(tr("All text box options"));
+    m_advanced->setCheckable(true);
+    m_advanced->setProperty("formatButton", true);
+    connect(m_advanced, &QPushButton::toggled, this, &FormatBar::advancedToggled);
+    auto *hl = new QHBoxLayout();
+    hl->setSpacing(0);
+    hl->addWidget(m_advanced);
+    h->addWidget(makeGroup(QStringLiteral(" "), hl, this));
 }
 
 void FormatBar::setFontSize(double ptSize)

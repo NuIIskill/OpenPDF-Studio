@@ -1,16 +1,14 @@
 #include "engine/export/FontProgram.hpp"
 
+#include "engine/document/BigEndian.hpp"
+
 #include <cmath>
 #include <limits>
 
 namespace {
 
-quint16 u16(const QByteArray &d, qsizetype at)
-{
-    return at >= 0 && at + 2 <= d.size() ? quint16((quint8(d.at(at)) << 8) | quint8(d.at(at + 1))) : 0;
-}
-
-quint32 u32(const QByteArray &d, qsizetype at) { return (quint32(u16(d, at)) << 16) | u16(d, at + 2); }
+using BigEndian::u16;
+using BigEndian::u32;
 
 QByteArray sfntTable(const QByteArray &font, const char *tag)
 {

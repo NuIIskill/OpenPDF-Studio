@@ -28,23 +28,8 @@ LicensePage::LicensePage(QWidget *parent)
     applyTheme();
 }
 
-void LicensePage::buildUi()
+void LicensePage::addStatus(QVBoxLayout *vbox)
 {
-    auto *vbox = new QVBoxLayout(this);
-    vbox->setContentsMargins(32, 28, 32, 32);
-    vbox->setSpacing(0);
-
-    m_title = new QLabel(this);
-    m_title->setObjectName(QStringLiteral("SettingsSectionTitle"));
-    vbox->addWidget(m_title);
-    vbox->addSpacing(6);
-
-    m_desc = new QLabel(this);
-    m_desc->setObjectName(QStringLiteral("SettingsSectionDesc"));
-    m_desc->setWordWrap(true);
-    vbox->addWidget(m_desc);
-    vbox->addSpacing(24);
-
     m_statusGroup = new QLabel(this);
     m_statusGroup->setObjectName(QStringLiteral("SettingsGroupLabel"));
     vbox->addWidget(m_statusGroup);
@@ -75,7 +60,10 @@ void LicensePage::buildUi()
 
     vbox->addWidget(m_statusCard);
     vbox->addSpacing(24);
+}
 
+void LicensePage::addActivation(QVBoxLayout *vbox)
+{
     m_activateGroup = new QLabel(this);
     m_activateGroup->setObjectName(QStringLiteral("SettingsGroupLabel"));
     vbox->addWidget(m_activateGroup);
@@ -110,6 +98,28 @@ void LicensePage::buildUi()
     m_feedback->hide();
     vbox->addWidget(m_feedback);
     vbox->addSpacing(20);
+}
+
+void LicensePage::buildUi()
+{
+    auto *vbox = new QVBoxLayout(this);
+    vbox->setContentsMargins(32, 28, 32, 32);
+    vbox->setSpacing(0);
+
+    m_title = new QLabel(this);
+    m_title->setObjectName(QStringLiteral("SettingsSectionTitle"));
+    vbox->addWidget(m_title);
+    vbox->addSpacing(6);
+
+    m_desc = new QLabel(this);
+    m_desc->setObjectName(QStringLiteral("SettingsSectionDesc"));
+    m_desc->setWordWrap(true);
+    vbox->addWidget(m_desc);
+    vbox->addSpacing(24);
+
+    addStatus(vbox);
+
+    addActivation(vbox);
 
     m_needGroup = new QLabel(this);
     m_needGroup->setObjectName(QStringLiteral("SettingsGroupLabel"));

@@ -7,10 +7,8 @@
 
 #include <optional>
 
-/// Character and paragraph properties as docx and odt both express them.
-///
-/// Every field is optional so that a style and the direct formatting on top of
-/// it merge by overwriting only what the outer level actually states.
+/// Character and paragraph properties as docx and odt both express them, each
+/// optional so that direct formatting overwrites only what it states.
 struct TextStyle {
     std::optional<bool>    bold;
     std::optional<bool>    italic;

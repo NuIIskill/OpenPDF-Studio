@@ -1,6 +1,6 @@
 #include "ui/export/PrintPreview.hpp"
 
-#if defined(HAVE_QT_PRINT) && defined(HAVE_PDF_RENDERING)
+#ifdef HAVE_QT_PRINT
 
 #include "ui/theme/Theme.hpp"
 

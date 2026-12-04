@@ -58,6 +58,8 @@ private:
     void startSearch(const QString &needle);
     void addMatches(int search, int page, const QList<QRectF> &rects);
     void placeProgress();
+    void buildBar(QWidget *viewport);
+    void connectWorker();
 
     PageCanvas    *m_canvas   { nullptr };
     QWidget       *m_viewport { nullptr };

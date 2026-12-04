@@ -32,7 +32,6 @@ constexpr int kAppearanceFlags = (1 << 12) | (1 << 13) | (1 << 24);
 using Kind = FormSpec::Kind;
 
 QPDFObjectHandle text(const QString &s)  { return QPDFObjectHandle::newUnicodeString(s.toStdString()); }
-QPDFObjectHandle name(const QString &s)  { return QPDFObjectHandle::newName("/" + s.toStdString()); }
 QPDFObjectHandle real(double v)          { return QPDFObjectHandle::newReal(v, 3); }
 
 QString textOf(QPDFObjectHandle h)

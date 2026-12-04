@@ -156,7 +156,7 @@ private:
             && !v.back().getValue().empty();
     }
 
-    void handleOperator(const std::string &op)
+    bool handleGraphics(const std::string &op)
     {
         static const std::set<std::string> construction {
             "m", "l", "c", "v", "y", "h", "re" };
@@ -165,19 +165,19 @@ private:
         static const std::set<std::string> dropped {
             "Do", "sh", "BMC", "BDC", "EMC", "MP", "DP", "d0", "d1" };
 
-        if (construction.count(op)) { m_path += text(values(), op); return; }
-        if (op == "W" || op == "W*") { m_path += op + "\n"; m_clip = true; return; }
+        if (construction.count(op)) { m_path += text(values(), op); return true; }
+        if (op == "W" || op == "W*") { m_path += op + "\n"; m_clip = true; return true; }
         if (painting.count(op)) {
             if (m_clip) write(m_path + "n\n");
             m_path.clear();
             m_clip = false;
-            return;
+            return true;
         }
-        if (dropped.count(op)) return;
+        if (dropped.count(op)) return true;
         if (op == "q") {
             m_saved.push_back({ m_spacing, m_fontWritten, m_renderMode });
             emit(op);
-            return;
+            return true;
         }
         if (op == "Q") {
             if (!m_saved.empty()) {
@@ -187,40 +187,13 @@ private:
                 m_saved.pop_back();
             }
             emit(op);
-            return;
+            return true;
         }
-        if (op == "Tr") {
-            const std::vector<Token> v = values();
-            if (!v.empty()) m_renderMode = v.back().getRawValue();
-            emit(op);
-            return;
-        }
-        if (op == "BT" || op == "ET" || op == "Td" || op == "TD" || op == "Tm" || op == "T*")
-            m_pending.clear();
-        if (op == "Tc" || op == "Tw") {
-            const std::vector<Token> v = values();
-            if (!v.empty())
-                (op == "Tc" ? m_spacing.charSpacing : m_spacing.wordSpacing) = number(v.back());
-            emit(op);
-            return;
-        }
-        if (op == "gs") { emitRenamed(values(), op, "/ExtGState", 0); return; }
-        if (op == "cs" || op == "CS") { emitRenamed(values(), op, "/ColorSpace", 0); return; }
-        if (op == "scn" || op == "SCN") {
-            emitRenamed(values(), op, "/Pattern", values().empty() ? 0 : values().size() - 1);
-            return;
-        }
-        if (op == "Tf") {
-            m_fontOperands = values();
-            m_font = m_fontOperands.empty() ? std::string() : m_fontOperands.front().getValue();
-            m_fontSet = text(m_fontOperands, op);
-            return;
-        }
-        if (op != "Tj" && op != "TJ" && op != "'" && op != "\"") {
-            emit(op);
-            return;
-        }
+        return false;
+    }
 
+    void handleShow(const std::string &op)
+    {
         if (op == "\"") {
             const std::vector<Token> v = values();
             if (v.size() >= 2) {
@@ -256,6 +229,44 @@ private:
             return;
         }
         m_pending.push_back({ m_fontOperands, m_fontSet, text(values(), op) });
+    }
+
+    void handleOperator(const std::string &op)
+    {
+        if (handleGraphics(op)) return;
+        if (op == "Tr") {
+            const std::vector<Token> v = values();
+            if (!v.empty()) m_renderMode = v.back().getRawValue();
+            emit(op);
+            return;
+        }
+        if (op == "BT" || op == "ET" || op == "Td" || op == "TD" || op == "Tm" || op == "T*")
+            m_pending.clear();
+        if (op == "Tc" || op == "Tw") {
+            const std::vector<Token> v = values();
+            if (!v.empty())
+                (op == "Tc" ? m_spacing.charSpacing : m_spacing.wordSpacing) = number(v.back());
+            emit(op);
+            return;
+        }
+        if (op == "gs") { emitRenamed(values(), op, "/ExtGState", 0); return; }
+        if (op == "cs" || op == "CS") { emitRenamed(values(), op, "/ColorSpace", 0); return; }
+        if (op == "scn" || op == "SCN") {
+            emitRenamed(values(), op, "/Pattern", values().empty() ? 0 : values().size() - 1);
+            return;
+        }
+        if (op == "Tf") {
+            m_fontOperands = values();
+            m_font = m_fontOperands.empty() ? std::string() : m_fontOperands.front().getValue();
+            m_fontSet = text(m_fontOperands, op);
+            return;
+        }
+        if (op != "Tj" && op != "TJ" && op != "'" && op != "\"") {
+            emit(op);
+            return;
+        }
+
+        handleShow(op);
     }
 
     void writeFont(const std::vector<Token> &operands, const std::string &set)
@@ -382,7 +393,7 @@ bool KeptText::restore(const QString &source, const WriteGrant &target,
         QPDFWriter writer(out, temp.toLocal8Bit().constData());
         writer.write();
     } catch (const std::exception &ex) {
-        qWarning() << "[KeptText] konnte den Text nicht wiederherstellen:" << ex.what();
+        qWarning() << "[KeptText] could not restore the text:" << ex.what();
         QFile::remove(temp);
         return false;
     }
@@ -391,7 +402,7 @@ bool KeptText::restore(const QString &source, const WriteGrant &target,
 #else
     Q_UNUSED(source)
     Q_UNUSED(output)
-    qWarning() << "[KeptText] ohne qpdf geht Type3-Text beim Speichern verloren";
+    qWarning() << "[KeptText] without qpdf Type3 text is lost on saving";
     return false;
 #endif
 }

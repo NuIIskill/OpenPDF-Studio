@@ -4,6 +4,8 @@ target_sources(OpenPDFStudio PRIVATE
     DocxExporter.cpp
     DocxExporter.hpp
     DocxLayout.cpp
+    DocxLayout_Tables.cpp
+    DocxLayoutParts.hpp
     DocxLayout.hpp
     DocxXml.cpp
     DocxXml.hpp

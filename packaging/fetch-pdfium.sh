@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
-# Holt die vorgebauten PDFium-Bibliotheken für Linux und Windows nach
-# third_party/pdfium/ (gitignoriert).
+# Fetches the prebuilt PDFium libraries for Linux and Windows into
+# third_party/pdfium/ (git-ignored).
 #
-# PDFium ist das, was auch in Qt6::Pdf steckt, hier ohne die Qt-Hülle und für
-# beide Plattformen in derselben Version.
+# PDFium is what is also inside Qt6::Pdf, here without the Qt wrapper and in
+# the same version for both platforms.
 #
-# Bewusst OHNE V8: Formular-JavaScript wird nicht gebraucht, und die Variante
-# ohne V8 ist ein Vielfaches kleiner.
+# Deliberately WITHOUT V8: form JavaScript is not needed, and the variant
+# without V8 is many times smaller.
 #
-#   packaging/fetch-pdfium.sh           # holt, was fehlt
-#   packaging/fetch-pdfium.sh --force   # lädt in jedem Fall neu
+#   packaging/fetch-pdfium.sh           # fetches what is missing
+#   packaging/fetch-pdfium.sh --force   # downloads again in any case
 #
-# Version und Prüfsummen sind gepinnt. Für ein Produkt, das ausgeliefert wird,
-# ist ein fremdes Binary eine Lieferketten-Entscheidung: nicht "das neueste",
-# sondern genau dieses, nachprüfbar. Beim Hochziehen der Version müssen die
-# Prüfsummen mit, sonst bricht das Skript ab, und das ist so gewollt.
+# Version and checksums are pinned. For a product that is shipped, a foreign
+# binary is a supply-chain decision: not "the latest" but exactly this one,
+# verifiable. When the version is raised the checksums have to follow,
+# otherwise the script stops, and that is intended.
 set -euo pipefail
 
 PDFIUM_RELEASE="chromium/8009"     # PDFium 153.0.8009.0
@@ -33,21 +33,21 @@ fetch_one() {
     local asset="$1" sha="$2" target="$3"
 
     if [ "$FORCE" = 0 ] && [ -f "$DEST/$target/PDFiumConfig.cmake" ]; then
-        echo "==> $target liegt bereits vor"
+        echo "==> $target is already there"
         return 0
     fi
 
     local tarball="$CACHE/${asset}.tgz"
     if [ ! -f "$tarball" ]; then
-        echo "==> Lade ${asset}…"
+        echo "==> Downloading ${asset}…"
         curl -fsSL --retry 3 -o "$tarball.part" "${BASE}/${asset}.tgz"
         mv "$tarball.part" "$tarball"
     fi
 
     echo "${sha}  ${tarball}" | sha256sum -c - >/dev/null || {
-        echo "FEHLER: Prüfsumme für ${asset} stimmt nicht." >&2
-        echo "  Entweder wurde das Release ausgetauscht oder der Download ist kaputt." >&2
-        echo "  Datei prüfen und löschen: rm $tarball" >&2
+        echo "ERROR: checksum of ${asset} does not match." >&2
+        echo "  Either the release was replaced or the download is broken." >&2
+        echo "  Check the file and delete it: rm $tarball" >&2
         exit 1
     }
 
@@ -61,5 +61,5 @@ mkdir -p "$CACHE"
 fetch_one pdfium-linux-x64 "$PDFIUM_SHA256_LINUX" linux-x64
 fetch_one pdfium-win-x64   "$PDFIUM_SHA256_WIN"   win-x64
 
-echo "==> PDFium $(sed -n 's/^MAJOR=//p' "$DEST/linux-x64/VERSION").$(sed -n 's/^BUILD=//p' "$DEST/linux-x64/VERSION") bereit"
-echo "    Lizenztexte für die Auslieferung: $DEST/<plattform>/licenses/"
+echo "==> PDFium $(sed -n 's/^MAJOR=//p' "$DEST/linux-x64/VERSION").$(sed -n 's/^BUILD=//p' "$DEST/linux-x64/VERSION") ready"
+echo "    Licence texts for delivery: $DEST/<platform>/licenses/"

@@ -1,8 +1,6 @@
 #include "ui/view/TextSelectionController.hpp"
 
-#ifdef HAVE_PDF_RENDERING
-#  include "engine/document/PdfBackend.hpp"
-#endif
+#include "engine/document/PdfBackend.hpp"
 #include "engine/edit/SourcedText.hpp"
 
 #include <QApplication>
@@ -21,13 +19,11 @@ TextSelectionController::TextSelectionController(PageCanvas *canvas, QObject *pa
     , m_canvas(canvas)
 {}
 
-#ifdef HAVE_PDF_RENDERING
 void TextSelectionController::setSource(PdfRenderer *renderer, const DocumentSource *source)
 {
     m_renderer = renderer;
     m_src      = source;
 }
-#endif
 
 void TextSelectionController::handlePress(const QPoint &canvasPos, bool extend)
 {
@@ -69,7 +65,6 @@ bool TextSelectionController::handleRelease()
 bool TextSelectionController::anchorAt(const QPoint &canvasPos, int *page,
                                        QPointF *pdfPt) const
 {
-#ifdef HAVE_PDF_RENDERING
     const int labels = m_canvas->pageLabelCount();
     if (!m_renderer || labels == 0) return false;
 
@@ -92,15 +87,10 @@ bool TextSelectionController::anchorAt(const QPoint &canvasPos, int *page,
     *page  = best;
     *pdfPt = QPointF(clamped - g.topLeft()) / scale;
     return true;
-#else
-    Q_UNUSED(canvasPos) Q_UNUSED(page) Q_UNUSED(pdfPt)
-    return false;
-#endif
 }
 
 void TextSelectionController::updateSelection(const QPoint &canvasTo)
 {
-#ifdef HAVE_PDF_RENDERING
     m_parts.clear();
 
     int     pageA = m_anchorPage, pageB = -1;
@@ -139,15 +129,10 @@ void TextSelectionController::updateSelection(const QPoint &canvasTo)
     }
 
     updateOverlays();
-#else
-    Q_UNUSED(canvasTo)
-#endif
 }
 
 void TextSelectionController::updateOverlays()
 {
-#ifdef HAVE_PDF_RENDERING
-
     constexpr int kMaxOverlays = 600;
     int used = 0;
     const qreal scale = m_canvas->screenScale();
@@ -177,7 +162,6 @@ void TextSelectionController::updateOverlays()
     }
     for (int i = used; i < m_overlays.size(); ++i)
         m_overlays[i]->hide();
-#endif
 }
 
 void TextSelectionController::relayout()

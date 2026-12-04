@@ -4,11 +4,8 @@
 #include <QStringView>
 #include <QXmlStreamReader>
 
-/// Small shared helpers for the two office formats.
-///
-/// Attributes and elements are matched by local name only. Word writes the same
-/// document under two different namespace URIs depending on how strictly it was
-/// saved, and nothing here needs to tell those apart.
+/// Small shared helpers for the two office formats, matching attributes and elements
+/// by local name only because Word writes one document under two namespace URIs.
 namespace XmlRead {
 
 inline QStringView attribute(const QXmlStreamReader &xml, QStringView name)
@@ -23,7 +20,6 @@ inline bool hasAttribute(const QXmlStreamReader &xml, QStringView name)
     return !attribute(xml, name).isNull();
 }
 
-/// A w:val that is absent means on, "0", "false" and "none" mean off.
 inline bool onOff(QStringView value)
 {
     return value.isNull()
@@ -38,7 +34,6 @@ inline double twipsToPt(QStringView value)
     return ok ? twips / 20.0 : 0.0;
 }
 
-/// English Metric Units, the unit inside a DrawingML drawing.
 inline double emuToPt(QStringView value)
 {
     bool ok = false;
@@ -46,7 +41,6 @@ inline double emuToPt(QStringView value)
     return ok ? emu / 12700.0 : 0.0;
 }
 
-/// A border width, written in eighths of a point.
 inline double eighthPointsToPt(QStringView value)
 {
     bool ok = false;
@@ -63,7 +57,6 @@ inline QColor hexColor(QStringView value)
     return color.isValid() ? color : QColor();
 }
 
-/// An ODF length such as "2.54cm", "1in", "12pt" or "0.5in".
 inline double odfLengthToPt(QStringView value)
 {
     if (value.isEmpty()) return 0.0;
@@ -87,7 +80,6 @@ inline double odfLengthToPt(QStringView value)
     return number;   // pt, and anything unitless
 }
 
-/// An ODF border such as "0.5pt solid #bfbfbf", or "none".
 inline bool odfBorder(QStringView value, double *widthPt, QColor *color)
 {
     if (value.isEmpty() || value == QStringView(u"none")) return false;

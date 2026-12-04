@@ -1,12 +1,10 @@
 #pragma once
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
 #include "engine/document/PdfiumScanInk.hpp"
 #include "engine/edit/EditSession.hpp"
 #include "engine/edit/TextLayout.hpp"
 
-#include "fpdfview.h"
+#include <fpdfview.h>
 
 #include <QHash>
 
@@ -33,5 +31,3 @@ QList<TextLayout::OriginalLine> laidLines(FPDF_DOCUMENT doc, FPDF_PAGE page, FPD
                                           QList<QList<TextLayout::Mark>> *marks = nullptr);
 
 }
-
-#endif

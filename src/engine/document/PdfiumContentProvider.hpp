@@ -1,11 +1,9 @@
 #pragma once
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
 #include "engine/edit/ContentMap.hpp"
 #include "engine/edit/ContentModel.hpp"
 
-#include "fpdfview.h"
+#include <fpdfview.h>
 
 #include <QMap>
 
@@ -41,5 +39,3 @@ private:
     FPDF_DOCUMENT m_doc { nullptr };
     ScanText      m_scanText;
 };
-
-#endif

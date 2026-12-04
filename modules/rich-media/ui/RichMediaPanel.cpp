@@ -100,27 +100,8 @@ RichMediaPanel::RichMediaPanel(QWidget *parent)
     applyStyle();
 }
 
-void RichMediaPanel::buildUi()
+void RichMediaPanel::addHeader(QWidget *content, QVBoxLayout *root)
 {
-    auto *outer = new QVBoxLayout(this);
-    outer->setContentsMargins(0, 0, 0, 0);
-    outer->setSpacing(0);
-
-    auto *scroll = new QScrollArea(this);
-    scroll->setObjectName(QStringLiteral("MediaPanelScroll"));
-    scroll->setFrameShape(QFrame::NoFrame);
-    scroll->setWidgetResizable(true);
-    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    outer->addWidget(scroll, 1);
-
-    auto *content = new QWidget(scroll);
-    content->setObjectName(QStringLiteral("MediaPanelContent"));
-    scroll->setWidget(content);
-
-    auto *root = new QVBoxLayout(content);
-    root->setContentsMargins(16, 16, 16, 16);
-    root->setSpacing(0);
-
     auto *header = new QHBoxLayout;
     header->setContentsMargins(0, 0, 0, 0);
     header->setSpacing(12);
@@ -146,7 +127,10 @@ void RichMediaPanel::buildUi()
     header->addWidget(m_close, 0, Qt::AlignTop);
     root->addLayout(header);
     root->addSpacing(22);
+}
 
+void RichMediaPanel::addPosterPart(QWidget *content, QVBoxLayout *root)
+{
     m_posterLabel = sectionLabel(content);
     root->addWidget(m_posterLabel);
     root->addSpacing(10);
@@ -171,11 +155,10 @@ void RichMediaPanel::buildUi()
     });
     posterActions->addWidget(m_posterReset, 1);
     root->addLayout(posterActions);
+}
 
-    root->addSpacing(22);
-    root->addWidget(divider(content));
-    root->addSpacing(20);
-
+void RichMediaPanel::addPlaybackPart(QWidget *content, QVBoxLayout *root)
+{
     m_playbackLabel = new QLabel(content);
     m_playbackLabel->setObjectName(QStringLiteral("MediaPanelHeading"));
     root->addWidget(m_playbackLabel);
@@ -209,6 +192,38 @@ void RichMediaPanel::buildUi()
     root->addLayout(playbackGrid);
     for (QCheckBox *toggle : { m_autoPlay, m_loop, m_muted, m_controls })
         connect(toggle, &QCheckBox::toggled, this, &RichMediaPanel::updateApplyEnabled);
+}
+
+void RichMediaPanel::buildUi()
+{
+    auto *outer = new QVBoxLayout(this);
+    outer->setContentsMargins(0, 0, 0, 0);
+    outer->setSpacing(0);
+
+    auto *scroll = new QScrollArea(this);
+    scroll->setObjectName(QStringLiteral("MediaPanelScroll"));
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setWidgetResizable(true);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    outer->addWidget(scroll, 1);
+
+    auto *content = new QWidget(scroll);
+    content->setObjectName(QStringLiteral("MediaPanelContent"));
+    scroll->setWidget(content);
+
+    auto *root = new QVBoxLayout(content);
+    root->setContentsMargins(16, 16, 16, 16);
+    root->setSpacing(0);
+
+    addHeader(content, root);
+
+    addPosterPart(content, root);
+
+    root->addSpacing(22);
+    root->addWidget(divider(content));
+    root->addSpacing(20);
+
+    addPlaybackPart(content, root);
 
     root->addStretch(1);
 

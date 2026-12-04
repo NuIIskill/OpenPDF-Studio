@@ -14,8 +14,8 @@ in step when one of those flows changes.
 ```
 
 PDFium is the PDF engine - the same build on Linux and Windows, fetched by
-`packaging/fetch-pdfium.sh` (`HAVE_PDFIUM`, implies `HAVE_PDF_RENDERING`).
-Without it the application starts but has no document functions at all.
+`packaging/fetch-pdfium.sh`. It is required: configuring stops without it,
+and no code is guarded for its absence.
 
 The rest are optional and change what is compiled in, via `HAVE_*` defines:
 qpdf (`HAVE_QPDF`, PDF export options, the organizer's vector save and all
@@ -51,6 +51,7 @@ src/
                   change log, journal, restore, timeline archive
     import/       another format into a PDF: docx, odt, images
     ocr/          Tesseract wrapper
+    redact/       redaction: takes what the marked areas cover out of the pages
     render/       PdfRenderer - zoom and point-to-pixel, asks the backend
     sign/         digital signatures: certificates, signing, verification
   ui/             everything that is a widget; MainWindow, DocumentView and
@@ -66,7 +67,9 @@ src/
     organizer/    the page organizer and the widgets only it uses
     history/      the change-log timeline
     info/         the document information card and its status bar texts
+    open/         the start page of an empty tab
     protect/      protecting: password, encryption and permissions
+    redact/       redacting: the marked areas and their panel
     session/      crash recovery: what was open and how to get it back
     export/       the export dialog, running an export, printing
     forms/        filling in and designing forms: the overlay, the design

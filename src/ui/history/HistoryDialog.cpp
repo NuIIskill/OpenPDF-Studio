@@ -71,6 +71,67 @@ HistoryDialog *HistoryDialog::openFor(DocumentView *view, QWidget *parent)
     return dlg;
 }
 
+void HistoryDialog::addActions(QVBoxLayout *root)
+{
+    auto *actions = new QHBoxLayout;
+    actions->setContentsMargins(0, 16, 0, 0);
+    actions->setSpacing(10);
+
+    m_restoreBtn = new QPushButton(this);
+    m_restoreBtn->setObjectName(QStringLiteral("HistoryBtn"));
+    m_restoreBtn->setCursor(Qt::PointingHandCursor);
+    connect(m_restoreBtn, &QPushButton::clicked, this, [this]() {
+        requestRestore(m_selected);
+    });
+    actions->addWidget(m_restoreBtn, 1);
+
+    m_undoBtn = new QPushButton(this);
+    m_undoBtn->setObjectName(QStringLiteral("HistoryBtn"));
+    m_undoBtn->setCursor(Qt::PointingHandCursor);
+    connect(m_undoBtn, &QPushButton::clicked, this, &HistoryDialog::undoRequested);
+    actions->addWidget(m_undoBtn, 1);
+
+    m_redoBtn = new QPushButton(this);
+    m_redoBtn->setObjectName(QStringLiteral("HistoryBtn"));
+    m_redoBtn->setCursor(Qt::PointingHandCursor);
+    connect(m_redoBtn, &QPushButton::clicked, this, &HistoryDialog::redoRequested);
+    actions->addWidget(m_redoBtn, 1);
+
+    root->addLayout(actions);
+}
+
+void HistoryDialog::addFooter(QVBoxLayout *root)
+{
+    auto *footer = new QHBoxLayout;
+    footer->setContentsMargins(0, 14, 0, 0);
+    footer->setSpacing(10);
+
+    m_clearBtn = new QPushButton(this);
+    m_clearBtn->setObjectName(QStringLiteral("HistoryClearBtn"));
+    m_clearBtn->setCursor(Qt::PointingHandCursor);
+    connect(m_clearBtn, &QPushButton::clicked, this, [this]() {
+        if (!m_history || m_history->count() < 2) return;
+        const auto answer = QMessageBox::question(
+            this, tr("Clear history") + QStringLiteral(" - OpenPDF Studio"),
+            tr("Forget every recorded step except the one the document is at?\n\n"
+               "The document itself is not changed, only the list of states you "
+               "can go back to."),
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+        if (answer == QMessageBox::Yes) Q_EMIT clearRequested();
+    });
+    footer->addWidget(m_clearBtn);
+    footer->addStretch(1);
+
+    m_closeBtn = new QPushButton(this);
+    m_closeBtn->setObjectName(QStringLiteral("HistoryCloseBtn"));
+    m_closeBtn->setCursor(Qt::PointingHandCursor);
+    m_closeBtn->setDefault(true);
+    connect(m_closeBtn, &QPushButton::clicked, this, &QDialog::accept);
+    footer->addWidget(m_closeBtn);
+
+    root->addLayout(footer);
+}
+
 void HistoryDialog::buildUi()
 {
     auto *root = new QVBoxLayout(this);
@@ -117,60 +178,9 @@ void HistoryDialog::buildUi()
     m_empty->hide();
     root->addWidget(m_empty, 1);
 
-    auto *actions = new QHBoxLayout;
-    actions->setContentsMargins(0, 16, 0, 0);
-    actions->setSpacing(10);
+    addActions(root);
 
-    m_restoreBtn = new QPushButton(this);
-    m_restoreBtn->setObjectName(QStringLiteral("HistoryBtn"));
-    m_restoreBtn->setCursor(Qt::PointingHandCursor);
-    connect(m_restoreBtn, &QPushButton::clicked, this, [this]() {
-        requestRestore(m_selected);
-    });
-    actions->addWidget(m_restoreBtn, 1);
-
-    m_undoBtn = new QPushButton(this);
-    m_undoBtn->setObjectName(QStringLiteral("HistoryBtn"));
-    m_undoBtn->setCursor(Qt::PointingHandCursor);
-    connect(m_undoBtn, &QPushButton::clicked, this, &HistoryDialog::undoRequested);
-    actions->addWidget(m_undoBtn, 1);
-
-    m_redoBtn = new QPushButton(this);
-    m_redoBtn->setObjectName(QStringLiteral("HistoryBtn"));
-    m_redoBtn->setCursor(Qt::PointingHandCursor);
-    connect(m_redoBtn, &QPushButton::clicked, this, &HistoryDialog::redoRequested);
-    actions->addWidget(m_redoBtn, 1);
-
-    root->addLayout(actions);
-
-    auto *footer = new QHBoxLayout;
-    footer->setContentsMargins(0, 14, 0, 0);
-    footer->setSpacing(10);
-
-    m_clearBtn = new QPushButton(this);
-    m_clearBtn->setObjectName(QStringLiteral("HistoryClearBtn"));
-    m_clearBtn->setCursor(Qt::PointingHandCursor);
-    connect(m_clearBtn, &QPushButton::clicked, this, [this]() {
-        if (!m_history || m_history->count() < 2) return;
-        const auto answer = QMessageBox::question(
-            this, tr("Clear history") + QStringLiteral(" - OpenPDF Studio"),
-            tr("Forget every recorded step except the one the document is at?\n\n"
-               "The document itself is not changed, only the list of states you "
-               "can go back to."),
-            QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
-        if (answer == QMessageBox::Yes) Q_EMIT clearRequested();
-    });
-    footer->addWidget(m_clearBtn);
-    footer->addStretch(1);
-
-    m_closeBtn = new QPushButton(this);
-    m_closeBtn->setObjectName(QStringLiteral("HistoryCloseBtn"));
-    m_closeBtn->setCursor(Qt::PointingHandCursor);
-    m_closeBtn->setDefault(true);
-    connect(m_closeBtn, &QPushButton::clicked, this, &QDialog::accept);
-    footer->addWidget(m_closeBtn);
-
-    root->addLayout(footer);
+    addFooter(root);
 
     retranslateUi();
 }

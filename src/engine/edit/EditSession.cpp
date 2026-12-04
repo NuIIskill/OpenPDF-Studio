@@ -486,12 +486,10 @@ void EditSession::paintBlankEdit(QPainter &p, const QImage &img, const Edit &e,
     }
 }
 
-void EditSession::paintTextEdit(QPainter &p, const Edit &e, qreal scale)
+namespace {
+
+void paintBox(QPainter &p, const EditSession::Edit &e, const QRectF &px, qreal scale)
 {
-    const QRectF px(e.pdfBounds.topLeft() * scale, e.pdfBounds.size() * scale);
-    p.save();
-    p.setRenderHint(QPainter::Antialiasing, true);
-    p.setOpacity(qBound(0.0, e.box.opacity, 1.0));
     if (!qFuzzyIsNull(e.box.rotationDeg)) {
         p.translate(px.center());
         p.rotate(e.box.rotationDeg);
@@ -512,7 +510,10 @@ void EditSession::paintTextEdit(QPainter &p, const Edit &e, qreal scale)
         p.drawRoundedRect(px.adjusted(border.widthF()/2, border.widthF()/2,
                                      -border.widthF()/2, -border.widthF()/2), radius, radius);
     }
+}
 
+QFont fontOf(const EditSession::Edit &e, const QRectF &px, qreal scale)
+{
     const double sizePt = e.fontSizePt;
     int pixelSize;
     if (sizePt > 0.0) {
@@ -530,10 +531,11 @@ void EditSession::paintTextEdit(QPainter &p, const Edit &e, qreal scale)
     f.setUnderline(e.underline);
     if (!qFuzzyIsNull(e.box.characterSpacingPt))
         f.setLetterSpacing(QFont::AbsoluteSpacing, e.box.characterSpacingPt * scale);
-    p.setFont(f);
-    p.setPen(e.textColor.isValid() ? e.textColor : QColor(0x11, 0x11, 0x11));
+    return f;
+}
 
-    const QFontMetricsF fm(f);
+int alignmentOf(const EditSession::Edit &e)
+{
     int kFlags = Qt::AlignLeft | Qt::AlignTop | Qt::TextWordWrap;
     if (e.box.horizontalAlign == TextBoxProperties::HorizontalAlign::Center)
         kFlags = Qt::AlignHCenter | Qt::AlignTop | Qt::TextWordWrap;
@@ -541,6 +543,25 @@ void EditSession::paintTextEdit(QPainter &p, const Edit &e, qreal scale)
         kFlags = Qt::AlignRight | Qt::AlignTop | Qt::TextWordWrap;
     else if (e.box.horizontalAlign == TextBoxProperties::HorizontalAlign::Justify)
         kFlags = Qt::AlignJustify | Qt::AlignTop | Qt::TextWordWrap;
+    return kFlags;
+}
+
+}
+
+void EditSession::paintTextEdit(QPainter &p, const Edit &e, qreal scale)
+{
+    const QRectF px(e.pdfBounds.topLeft() * scale, e.pdfBounds.size() * scale);
+    p.save();
+    p.setRenderHint(QPainter::Antialiasing, true);
+    p.setOpacity(qBound(0.0, e.box.opacity, 1.0));
+    paintBox(p, e, px, scale);
+
+    const QFont f = fontOf(e, px, scale);
+    p.setFont(f);
+    p.setPen(e.textColor.isValid() ? e.textColor : QColor(0x11, 0x11, 0x11));
+
+    const QFontMetricsF fm(f);
+    const int kFlags = alignmentOf(e);
     const qreal pad = qMax(0.0, e.box.paddingPt * scale);
     QRectF target = px.adjusted(pad, pad, -pad, -pad);
     target.adjust(TextLayout::indentPt(e.box, e.pdfBounds.size(), e.fontSizePt) * scale, 0, 0, 0);

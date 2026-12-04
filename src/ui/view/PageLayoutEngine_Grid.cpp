@@ -1,10 +1,8 @@
 #include "ui/view/PageLayoutEngine.hpp"
 
-#ifdef HAVE_PDF_RENDERING
-#  include "engine/document/DocumentWorker.hpp"
-#  include "engine/edit/EditSession.hpp"
-#  include "engine/render/PdfRenderer.hpp"
-#endif
+#include "engine/document/DocumentWorker.hpp"
+#include "engine/edit/EditSession.hpp"
+#include "engine/render/PdfRenderer.hpp"
 
 #include <QCoreApplication>
 #include <QFrame>
@@ -40,9 +38,7 @@ void PageLayoutEngine::buildGridItems()
     clearGrid();
     m_gridActive = true;
 
-#ifdef HAVE_PDF_RENDERING
     if (!m_renderer) return;
-    const qreal dpr = m_canvas->devicePixelRatioF();
 
     for (int i = 0; i < m_pageCount; ++i) {
         auto *card = new QFrame(m_gridCanvas);
@@ -78,7 +74,6 @@ void PageLayoutEngine::buildGridItems()
     }
 
     if (!m_gridItems.isEmpty()) scheduleRender(0);
-#endif
 }
 
 void PageLayoutEngine::setGridVisibleRect(const QRect &rect)
@@ -90,7 +85,6 @@ void PageLayoutEngine::setGridVisibleRect(const QRect &rect)
 
 void PageLayoutEngine::renderGrid()
 {
-#ifdef HAVE_PDF_RENDERING
     if (!m_worker || !m_renderer) return;
     // Every thumbnail still missing, those in view and just below first.
     const QRect near = m_gridVisible.adjusted(0, 0, 0, m_gridVisible.height());
@@ -113,7 +107,6 @@ void PageLayoutEngine::renderGrid()
         (m_gridItems[index].card->geometry().intersects(near) ? inView : later).append(render);
     }
     m_worker->setRenders(inView + later);
-#endif
 }
 
 void PageLayoutEngine::showThumbnail(int index, int generation, const QImage &image)
@@ -143,13 +136,11 @@ void PageLayoutEngine::relayoutGrid(int availableWidth)
     const int thumbW = qMax(1, cardW - GridConst::V_PAD * 2);
 
     int thumbH = qRound(thumbW * 1.414);
-#ifdef HAVE_PDF_RENDERING
     if (m_renderer && m_pageCount > 0) {
         const QSize sz100 = m_renderer->pageDisplaySize(0, 100);
         if (sz100.width() > 0)
             thumbH = qRound(qreal(thumbW) * sz100.height() / sz100.width());
     }
-#endif
     const int cardH  = GridConst::V_PAD + thumbH + 6 + GridConst::LABEL_H + GridConst::V_PAD;
     const int rows   = (m_gridItems.size() + cols - 1) / cols;
     const int totalH = GridConst::MARGIN

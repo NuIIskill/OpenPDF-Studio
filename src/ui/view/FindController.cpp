@@ -20,12 +20,7 @@
 
 #include <algorithm>
 
-FindController::FindController(PageCanvas *canvas, QWidget *viewport,
-                               DocumentSource *source, QObject *parent)
-    : QObject(parent)
-    , m_canvas(canvas)
-    , m_viewport(viewport)
-    , m_source(source)
+void FindController::buildBar(QWidget *viewport)
 {
     m_panel = new QWidget(viewport);
     m_panel->setObjectName(QStringLiteral("DocumentFindOverlay"));
@@ -82,28 +77,10 @@ FindController::FindController(PageCanvas *canvas, QWidget *viewport,
     m_progress->setObjectName(QStringLiteral("DocumentFindProgress"));
     m_progress->setTextVisible(false);
     m_progress->hide();
+}
 
-    // Only a search that takes a while shows how far it has got.
-    m_progressDelay = new QTimer(this);
-    m_progressDelay->setSingleShot(true);
-    m_progressDelay->setInterval(300);
-    connect(m_progressDelay, &QTimer::timeout, this, [this]() {
-        if (!m_searching) return;
-        placeProgress();
-        m_progress->show();
-    });
-
-    m_timer = new QTimer(this);
-    m_timer->setSingleShot(true);
-    m_timer->setInterval(180);
-
-    // Matches arrive page by page; the highlights follow a little behind.
-    m_overlayTimer = new QTimer(this);
-    m_overlayTimer->setSingleShot(true);
-    m_overlayTimer->setInterval(60);
-    connect(m_overlayTimer, &QTimer::timeout, this, &FindController::updateOverlays);
-
-#ifdef HAVE_PDF_RENDERING
+void FindController::connectWorker()
+{
     if (DocumentWorker *worker = m_source ? m_source->worker() : nullptr) {
         connect(worker, &DocumentWorker::textFound, this,
                 [this](int search, int page, const QList<PdfBackend::TextMatch> &matches) {
@@ -127,7 +104,38 @@ FindController::FindController(PageCanvas *canvas, QWidget *viewport,
             updateCounter();
         });
     }
-#endif
+}
+
+FindController::FindController(PageCanvas *canvas, QWidget *viewport,
+                               DocumentSource *source, QObject *parent)
+    : QObject(parent)
+    , m_canvas(canvas)
+    , m_viewport(viewport)
+    , m_source(source)
+{
+    buildBar(viewport);
+
+    // Only a search that takes a while shows how far it has got.
+    m_progressDelay = new QTimer(this);
+    m_progressDelay->setSingleShot(true);
+    m_progressDelay->setInterval(300);
+    connect(m_progressDelay, &QTimer::timeout, this, [this]() {
+        if (!m_searching) return;
+        placeProgress();
+        m_progress->show();
+    });
+
+    m_timer = new QTimer(this);
+    m_timer->setSingleShot(true);
+    m_timer->setInterval(180);
+
+    // Matches arrive page by page; the highlights follow a little behind.
+    m_overlayTimer = new QTimer(this);
+    m_overlayTimer->setSingleShot(true);
+    m_overlayTimer->setInterval(60);
+    connect(m_overlayTimer, &QTimer::timeout, this, &FindController::updateOverlays);
+
+    connectWorker();
 
     connect(m_edit, &QLineEdit::textChanged, this, &FindController::scheduleSearch);
     connect(m_timer, &QTimer::timeout, this, &FindController::performSearch);
@@ -207,14 +215,10 @@ void FindController::startSearch(const QString &needle)
     m_searching = false;
     m_progressDelay->stop();
     m_progress->hide();
-#ifdef HAVE_PDF_RENDERING
     if (DocumentWorker *worker = m_source ? m_source->worker() : nullptr) {
         m_searching = !needle.isEmpty() && m_source->pageCount() > 0;
         worker->findText(m_searching ? m_search : 0, m_searching ? needle : QString());
     }
-#else
-    Q_UNUSED(needle)
-#endif
     if (!m_searching) return;
     m_reading.clear();
     m_progress->setRange(0, m_source->pageCount() * 100);

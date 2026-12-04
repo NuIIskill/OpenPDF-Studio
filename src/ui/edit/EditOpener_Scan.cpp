@@ -1,7 +1,5 @@
 #include "ui/edit/EditOpen.hpp"
 
-#ifdef HAVE_PDF_RENDERING
-
 #include "engine/document/DocumentSource.hpp"
 #include "ui/edit/ScanCleanup.hpp"
 
@@ -291,10 +289,8 @@ bool EditOpener::partScanFigures(EditOpen &o, QList<TextLayout::OriginalLine> &t
     return true;
 }
 
-void EditOpener::matchScanFace(EditOpen &o)
+bool EditOpener::readScanLines(EditOpen &o, QList<TextLayout::OriginalLine> &texts, bool &taken)
 {
-    bool taken = false;
-    QList<TextLayout::OriginalLine> texts = scanParagraph(o, taken);
     if (o.framedLines.isEmpty()) {
         // Only the line the click fell on or nearest to is looked at where the click was.
         qsizetype clicked = 0;
@@ -311,7 +307,7 @@ void EditOpener::matchScanFace(EditOpen &o)
         // What was read here is a form's rule, and no letters stand at the click: there is no text to open.
         if (texts.size() == 1 && !read.first() && o.ruleAlone(texts.first().rect)) {
             o.ruleOnly = true;
-            return;
+            return false;
         }
         // A row read whole takes in what OCR had as pieces of it.
         const auto within = [&](qsizetype i, qsizetype j) {
@@ -327,6 +323,39 @@ void EditOpener::matchScanFace(EditOpen &o)
                     break;
                 }
     }
+    return true;
+}
+
+bool EditOpener::settleFace(EditOpen &o, ScanFont::Match &face)
+{
+    QList<double> sizes, spacings, inks;
+    double bold = 0.0;
+    for (const ScanFont::Fit &f : std::as_const(face.lines)) {
+        if (f.sizePt <= 0.0) continue;
+        sizes.append(f.sizePt);
+        spacings.append(f.spacingPt);
+        if (f.inkGray >= 0.0) inks.append(f.inkGray);
+        bold += f.boldMargin;
+    }
+    if (sizes.isEmpty()) return false;
+    std::sort(sizes.begin(), sizes.end());
+    face.sizePt = sizes.at(sizes.size() / 2);
+    std::sort(inks.begin(), inks.end());
+    face.inkGray = inks.isEmpty() ? -1.0 : inks.at(inks.size() / 2);
+
+    face.bold = bold > 0.0;
+    // Letters printed apart keep their spacing, where most lines have it: a
+    // line OCR misread can measure apart alone.
+    std::sort(spacings.begin(), spacings.end());
+    if (const double apart = spacings.at((spacings.size() - 1) / 2); apart > 0.2) o.box.characterSpacingPt = apart;
+    return true;
+}
+
+void EditOpener::matchScanFace(EditOpen &o)
+{
+    bool taken = false;
+    QList<TextLayout::OriginalLine> texts = scanParagraph(o, taken);
+    if (!readScanLines(o, texts, taken)) return;
     // The edit holds the lines taken.
     const auto takeTexts = [&]() {
         if (!taken) return;
@@ -363,26 +392,7 @@ void EditOpener::matchScanFace(EditOpen &o)
     const double covered = face.lines.value(texts.size() > 1 ? 0 : wide).score;
     if (texts.size() > 1 && o.framedLines.isEmpty()) taken = narrowScanLines(o, texts, face, wide) || taken;
     takeTexts();
-    QList<double> sizes, spacings, inks;
-    double bold = 0.0;
-    for (const ScanFont::Fit &f : std::as_const(face.lines)) {
-        if (f.sizePt <= 0.0) continue;
-        sizes.append(f.sizePt);
-        spacings.append(f.spacingPt);
-        if (f.inkGray >= 0.0) inks.append(f.inkGray);
-        bold += f.boldMargin;
-    }
-    if (sizes.isEmpty()) return;
-    std::sort(sizes.begin(), sizes.end());
-    face.sizePt = sizes.at(sizes.size() / 2);
-    std::sort(inks.begin(), inks.end());
-    face.inkGray = inks.isEmpty() ? -1.0 : inks.at(inks.size() / 2);
-
-    face.bold = bold > 0.0;
-    // Letters printed apart keep their spacing, where most lines have it: a
-    // line OCR misread can measure apart alone.
-    std::sort(spacings.begin(), spacings.end());
-    if (const double apart = spacings.at((spacings.size() - 1) / 2); apart > 0.2) o.box.characterSpacingPt = apart;
+    if (!settleFace(o, face)) return;
     // A face found on a line long enough to tell, and covering it well, is tried first on the document's other lines.
     constexpr double kSure = 0.7;
     constexpr qsizetype kLetters = 20;
@@ -519,5 +529,3 @@ QList<TextLayout::OriginalLine> EditOpener::scanTextLines(const EditOpen &o) con
     }
     return lines;
 }
-
-#endif

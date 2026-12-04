@@ -66,7 +66,11 @@ private:
     void buildAddOnsOcr(QVBoxLayout *vl);
     void buildAddOnsFonts(QVBoxLayout *vl);
     QWidget *buildShortcutsPage();
+    void addShortcutHead(QWidget *page, QVBoxLayout *outer);
+    void addShortcutList(QWidget *page, QVBoxLayout *outer);
     QWidget *buildZoomPage();
+    void addZoomStepCard(QVBoxLayout *vl);
+    void addWheelActionCard(QVBoxLayout *vl);
     QWidget *buildSecurityPage();
     QWidget *buildAdvancedPage();
 

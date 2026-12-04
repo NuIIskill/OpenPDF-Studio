@@ -45,7 +45,10 @@ TextPropertiesPanel::TextPropertiesPanel(QWidget *parent) : QFrame(parent)
 
 void TextPropertiesPanel::emitProperties()
 {
-    if(m_syncing)return; auto &p=m_properties; p.opacity=m_opacity->value()/100.; Q_EMIT propertiesChanged(p);
+    if (m_syncing) return;
+    auto &p = m_properties;
+    p.opacity = m_opacity->value() / 100.;
+    Q_EMIT propertiesChanged(p);
 }
 
 void TextPropertiesPanel::setProperties(const TextBoxProperties &p)

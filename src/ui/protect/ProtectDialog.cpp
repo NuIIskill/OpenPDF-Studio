@@ -6,6 +6,7 @@
 #include "ui/theme/Theme.hpp"
 #include "ui/view/DocumentInfoLoader.hpp"
 #include "ui/widgets/CheckBoxStyle.hpp"
+#include "ui/widgets/Divider.hpp"
 #include "ui/widgets/IconTabBar.hpp"
 
 #include <QAction>
@@ -43,14 +44,6 @@ QFrame *note(const QString &icon, const QColor &tint, QLabel *text)
     row->addWidget(glyph, 0, Qt::AlignVCenter);
     row->addWidget(text, 1);
     return box;
-}
-
-QFrame *divider()
-{
-    auto *line = new QFrame;
-    line->setObjectName(QStringLiteral("PDivider"));
-    line->setFixedHeight(1);
-    return line;
 }
 
 QString cipherText(int index)
@@ -236,7 +229,7 @@ QWidget *ProtectDialog::buildPasswordPage(bool isProtected, bool hasDocument)
     grid->addWidget(m_confirm, 1, 1);
     vl->addLayout(grid);
     vl->addSpacing(4);
-    vl->addWidget(divider());
+    vl->addWidget(Divider::line(QStringLiteral("PDivider")));
 
     addSection(vl, tr("Encryption"), tr("Choose the encryption level for the PDF."));
     vl->addWidget(label(tr("Encryption level"), "PField"));
@@ -287,7 +280,7 @@ QWidget *ProtectDialog::buildPermissionsPage()
     vl->addWidget(label(tr("Needed to lift the restrictions later. If you leave it empty, "
                            "nobody can lift them."), "PMuted"));
     vl->addSpacing(8);
-    vl->addWidget(divider());
+    vl->addWidget(Divider::line(QStringLiteral("PDivider")));
     vl->addSpacing(4);
 
     vl->addWidget(label(tr("Allowed actions"), "PSectionTitle"));

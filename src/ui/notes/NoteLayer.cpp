@@ -5,17 +5,13 @@
 #include "ui/theme/Theme.hpp"
 #include "ui/view/TextSelectionController.hpp"
 
-#ifdef HAVE_PDF_RENDERING
-#  include "engine/document/PdfBackend.hpp"
-#  include "engine/edit/EditSession.hpp"
-#endif
+#include "engine/document/PdfBackend.hpp"
+#include "engine/edit/EditSession.hpp"
 
 #include <QDataStream>
 #include <QGraphicsOpacityEffect>
 #include <QLabel>
-#include <QPainter>
 #include <QPushButton>
-#include <QTimer>
 #include <QUndoCommand>
 #include <QUndoStack>
 #include <QUuid>
@@ -38,24 +34,6 @@ qreal area(const QRectF &rect)
 {
     return rect.width() * rect.height();
 }
-
-/// A text highlight drawn as the page draws one from the file: the note's color multiplied onto it.
-class Highlight : public QWidget
-{
-public:
-    Highlight(const QColor &color, QWidget *parent) : QWidget(parent), m_color(color) {}
-
-protected:
-    void paintEvent(QPaintEvent *) override
-    {
-        QPainter painter(this);
-        painter.setCompositionMode(QPainter::CompositionMode_Multiply);
-        painter.fillRect(rect(), m_color);
-    }
-
-private:
-    QColor m_color;
-};
 
 // Where the quote is set in the laid lines, one rect per line, the place nearest to `near`.
 QList<QRectF> quoteIn(const QList<TextLayout::OriginalLine> &lines, const QString &quote,
@@ -148,16 +126,13 @@ NoteLayer::NoteLayer(PageCanvas *canvas, QObject *parent)
     , m_canvas(canvas)
 {}
 
-#ifdef HAVE_PDF_RENDERING
 void NoteLayer::setSource(PdfBackend *backend, EditSession *session, QUndoStack *undo)
 {
     m_backend = backend;
     m_session = session;
     m_undo    = undo;
 }
-#endif
 
-#ifdef HAVE_PDF_RENDERING
 void NoteLayer::addPage(int page, const QList<PdfBackend::Note> &notes)
 {
     for (const PdfBackend::Note &item : notes) {
@@ -185,7 +160,6 @@ void NoteLayer::addPage(int page, const QList<PdfBackend::Note> &notes)
     relayout();
     notifyChanged();
 }
-#endif
 
 void NoteLayer::clear()
 {
@@ -259,7 +233,6 @@ NoteLayer::Target NoteLayer::targetAt(const QPoint &canvasPos, bool linkText) co
     const qreal scale = m_canvas->screenScale();
     target.page    = page;
     target.topLeft = onPage(page, QPointF(canvasPos - label->pos()) / scale);
-#ifdef HAVE_PDF_RENDERING
     // Let go over text, a note takes the sentence under the middle of the marker.
     if (linkText && m_backend) {
         const QPointF middle = QPointF(canvasPos - label->pos()) / scale
@@ -271,9 +244,6 @@ NoteLayer::Target NoteLayer::targetAt(const QPoint &canvasPos, bool linkText) co
             target.topLeft   = onPage(page, markerBeside(sentence.rects).topLeft());
         }
     }
-#else
-    Q_UNUSED(linkText)
-#endif
     return target;
 }
 
@@ -285,9 +255,7 @@ bool NoteLayer::addAt(const QPoint &canvasPos)
 bool NoteLayer::addNote(const Target &target, const QString &title, const QString &text,
                         const QColor &color)
 {
-#ifdef HAVE_PDF_RENDERING
     if (!m_session) return false;
-#endif
     if (target.page < 0) return false;
     if (m_beforeChange) m_beforeChange();
 
@@ -394,9 +362,7 @@ bool NoteLayer::placeAt(const QString &id, const Target &target, const QString &
 {
     const int index = indexOf(id);
     if (index < 0 || m_entries.at(index).data.removed) return false;
-#ifdef HAVE_PDF_RENDERING
     if (!m_session) return false;
-#endif
     if (target.page < 0) return false;
 
     if (m_beforeChange) m_beforeChange();
@@ -726,19 +692,13 @@ void NoteLayer::restoreEncoded(const QByteArray &data)
 
 void NoteLayer::pushUndo(const QList<NoteData> &before, const QString &text)
 {
-#ifdef HAVE_PDF_RENDERING
     const QList<NoteData> after = state();
     if (!m_undo || before == after) return;
     m_undo->push(new NoteUndoCommand(this, before, after, text));
-#else
-    Q_UNUSED(before)
-    Q_UNUSED(text)
-#endif
 }
 
 void NoteLayer::syncSession()
 {
-#ifdef HAVE_PDF_RENDERING
     if (!m_session) return;
     QList<EditSession::NoteEdit> edits;
     for (const Entry &entry : std::as_const(m_entries)) {
@@ -782,7 +742,6 @@ void NoteLayer::syncSession()
         if (!hidden.contains(it.key())) changed.insert(it.value());
     m_hiddenHighlights = hidden;
     for (int page : std::as_const(changed)) Q_EMIT pageNeedsRerender(page);
-#endif
 }
 
 void NoteLayer::notifyChanged()
@@ -790,63 +749,9 @@ void NoteLayer::notifyChanged()
     Q_EMIT notesChanged(notes());
 }
 
-void NoteLayer::relayout()
-{
-    const qreal scale = m_canvas->screenScale();
-    for (const Entry &entry : std::as_const(m_entries)) {
-        const NoteData note = shown(entry.data);
-        if (!entry.marker || note.page < 0 || note.page >= m_canvas->pageLabelCount()) continue;
-        const QLabel *label = m_canvas->pageLabel(note.page);
-        if (!label) continue;
-        const QPointF topLeft = note.pdfBounds.topLeft() * scale + QPointF(label->pos());
-        entry.marker->move(topLeft.toPoint());
-    }
-    showHighlights();
-    if (!m_activeId.isEmpty()) showPopup(m_activeId);
-}
-
-QList<QWidget *> NoteLayer::paint(int page, const QList<QRectF> &rects, const QString &name,
-                                  const QColor &color) const
-{
-    QList<QWidget *> marks;
-    const QLabel *label = page >= 0 && page < m_canvas->pageLabelCount()
-        ? m_canvas->pageLabel(page) : nullptr;
-    if (!label) return marks;
-    const qreal scale = m_canvas->screenScale();
-    for (const QRectF &rect : rects) {
-        QWidget *mark = color.isValid() ? new Highlight(color, m_canvas->canvasWidget())
-                                        : new QWidget(m_canvas->canvasWidget());
-        mark->setObjectName(name);
-        mark->setAttribute(Qt::WA_StyledBackground, !color.isValid());
-        mark->setAttribute(Qt::WA_TransparentForMouseEvents, true);
-        const QRectF shown(rect.topLeft() * scale + QPointF(label->pos()), rect.size() * scale);
-        mark->setGeometry(shown.toAlignedRect());
-        mark->show();
-        marks.append(mark);
-    }
-    for (const Entry &entry : m_entries) if (entry.marker) entry.marker->raise();
-    if (m_popup) m_popup->raise();
-    return marks;
-}
-
-void NoteLayer::showHighlights()
-{
-    // What the file already has is drawn by the page itself.
-    qDeleteAll(m_highlights);
-    m_highlights.clear();
-    for (const Entry &entry : std::as_const(m_entries)) {
-        const NoteData note = shown(entry.data);
-        if (!note.existing && !note.removed && !note.textRects.isEmpty())
-            m_highlights += paint(note.page, note.textRects,
-                                  QStringLiteral("NoteHighlight"), note.color);
-    }
-    for (const Entry &entry : std::as_const(m_entries)) if (entry.marker) entry.marker->raise();
-}
-
 bool NoteLayer::pristine(const QString &id) const
 {
     // A note a click made and nothing touched since; its adding is still the last step.
-#ifdef HAVE_PDF_RENDERING
     const int index = indexOf(id);
     if (id.isEmpty() || id != m_clickedId || index < 0 || !m_undo || m_undo->index() == 0)
         return false;
@@ -856,10 +761,6 @@ bool NoteLayer::pristine(const QString &id) const
         return false;
     const auto *last = dynamic_cast<const NoteUndoCommand *>(m_undo->command(m_undo->index() - 1));
     return last && last->adds(id);
-#else
-    Q_UNUSED(id)
-    return false;
-#endif
 }
 
 void NoteLayer::deactivate()

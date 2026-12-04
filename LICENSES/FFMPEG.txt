@@ -1,24 +1,23 @@
-FFmpeg: LGPL-2.1-or-later, mit dav1d: BSD-2-Clause
+FFmpeg: LGPL-2.1-or-later, with dav1d: BSD-2-Clause
 ====================================================
 
-Die Windows-Pakete von OpenPDF Studio enthalten ffmpeg.exe (FFmpeg 7.1.1) als
-eigenes Programm. OpenPDF Studio startet es nur, um Video in H.264/MP4
-umzuwandeln, das Windows selbst nicht lesen kann (AC3-Ton, oder AV1, das
-Windows nur mit Grafikkarte dekodiert). Es wird nicht in OpenPDF Studio
-gelinkt.
+The Windows packages of OpenPDF Studio contain ffmpeg.exe (FFmpeg 7.1.1) as a
+program of its own. OpenPDF Studio starts it only to convert video that
+Windows cannot read itself into H.264/MP4 (AC3 sound, or AV1, which Windows
+decodes only with a graphics card). It is not linked into OpenPDF Studio.
 
-Der Build ist LGPL: ohne --enable-gpl, ohne --enable-nonfree, ohne x264.
-H.264 kodiert der Encoder von Windows (h264_mf), AAC der eigene Encoder von
-FFmpeg. AV1 dekodiert dav1d 1.5.1 (BSD-2-Clause), das statisch in ffmpeg.exe
-gelinkt ist.
+The build is LGPL: without --enable-gpl, without --enable-nonfree, without
+x264. H.264 is encoded by the Windows encoder (h264_mf), AAC by FFmpeg's own
+encoder. AV1 is decoded by dav1d 1.5.1 (BSD-2-Clause), which is statically
+linked into ffmpeg.exe.
 
-Quelltext: unverändert aus
+Source code: unchanged from
   https://ffmpeg.org/releases/ffmpeg-7.1.1.tar.xz
   SHA-256 733984395e0dbbe5c046abda2dc49a5544e7e0e1e2366bba849222ae9e3a03b1
   https://downloads.videolan.org/pub/videolan/dav1d/1.5.1/dav1d-1.5.1.tar.xz
   SHA-256 401813f1f89fa8fd4295805aa5284d9aed9bc7fc1fdbe554af4292f64cbabe21
-gebaut mit packaging/windows/build-ffmpeg-mingw.sh aus dem Quelltext von
-OpenPDF Studio; dort steht die vollständige configure-Zeile.
+built with packaging/windows/build-ffmpeg-mingw.sh from the source code of
+OpenPDF Studio; the complete configure line is there.
 
 FFmpeg is a trademark of Fabrice Bellard, originator of the FFmpeg project.
 

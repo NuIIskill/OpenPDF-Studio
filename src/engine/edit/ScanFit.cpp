@@ -1,23 +1,22 @@
 #include "engine/edit/ScanFit.hpp"
 
+#include "engine/edit/ScanFitParts.hpp"
+
 #include <QFontMetricsF>
 #include <QPainter>
-#include <QtMath>
 
 #include <algorithm>
 #include <cmath>
 #include <functional>
 #include <vector>
 
+using namespace ScanFitParts;
+
 namespace {
 
 using ScanLine::Scan;
 
-constexpr int kRef = 256;
 constexpr int kPad = 3;
-// The italic is taken only where it covers the scan fairly well: on a line no
-// face covers, one fits a little better by chance.
-constexpr double kSlantFits = 0.55;
 
 // The darkness of a rendered line, blurred as the scan is.
 std::vector<float> blurredInk(const QImage &canvas, double sigma)
@@ -158,18 +157,6 @@ double shownHeight(const QImage &canvas, double sigma, const Scan &s, bool whole
     if (level <= 0.04f) return 0.0;
     return inkHeight(0, h - 1, level / 2.0f, whole,
                      [&](int y) { return *std::max_element(ink.cbegin() + qsizetype(y) * w, ink.cbegin() + qsizetype(y + 1) * w); });
-}
-
-// How soft strokes show: what is darker than a quarter of the ink against what is darker than three quarters.
-template <typename Values>
-double softOf(const Values &values, float level)
-{
-    qsizetype faint = 0, full = 0;
-    for (const float v : values) {
-        faint += v > level * 0.25f;
-        full += v > level * 0.75f;
-    }
-    return full > 0 ? double(faint) / double(full) : 0.0;
 }
 
 // How alike the gray of the scan and of the rendered line are, the rendering
@@ -429,62 +416,75 @@ QList<int> partedAlike(const Scan &s, const QFontMetricsF &fm, const QString &te
     return unlike;
 }
 
-}
-
-namespace ScanFit {
-
-ScanFont::Fit fitLine(const Scan &s, const QStringList &words, const QString &text, const QFont &face,
-                      qreal scale, bool fine, double stretch, double sigma, double *printed, double blur,
-                      bool styles, QList<double> *perWord, double *inked, double *soft)
-{
-    QFont font = face;
-    QFontMetricsF fm(font);
-    QStringList parts = s.words.size() == words.size() ? words : QStringList{ text.trimmed() };
-    QList<std::pair<int, int>> spans = parts.size() == words.size() ? s.words : QList<std::pair<int, int>>{ { s.left, s.right } };
-    int off = -1;
-    const QList<int> unlike = partedAlike(s, fm, text, parts, spans, &off);
+// A line's parts set on its scan in one face: where each stands and the scale they are drawn in.
+struct Setting {
+    const Scan &s;
+    const QString &text;
+    double stretch, sigma, blur;
+    QFont font;
+    QFontMetricsF fm { font };
+    QStringList parts;
+    QList<std::pair<int, int>> spans;
     QList<QRectF> tight;
-    double want = 0.0, have = 0.0, bottom = -1e9;
-    QList<std::pair<double, double>> ratios;
-    for (int i = 0; i < parts.size(); ++i) {
-        tight.append(fm.tightBoundingRect(parts.at(i)));
-        bottom = qMax(bottom, tight.last().bottom());
-        if (i == off || unlike.contains(i)) continue;
-        const double span = spans.at(i).second - spans.at(i).first + 1;
-        want += span;
-        have += tight.last().width();
-        if (tight.last().width() > 0.0) ratios.append({ span / tight.last().width(), span });
+    QString whole;
+    double bottom = -1e9, k = 0.0, spacing = 0.0, base = 0.0;
+    double height = 0.0, scanned = 0.0, natural = 0.0, usual = 0.0;
+    bool crisp = false, level = false, byHeight = false;
+
+    // The scale the parts' widths tell, false where the line holds nothing to measure.
+    bool measure(const QStringList &words)
+    {
+        parts = s.words.size() == words.size() ? words : QStringList{ text.trimmed() };
+        spans = parts.size() == words.size() ? s.words : QList<std::pair<int, int>>{ { s.left, s.right } };
+        int off = -1;
+        const QList<int> unlike = partedAlike(s, fm, text, parts, spans, &off);
+        double want = 0.0, have = 0.0;
+        QList<std::pair<double, double>> ratios;
+        for (int i = 0; i < parts.size(); ++i) {
+            tight.append(fm.tightBoundingRect(parts.at(i)));
+            bottom = qMax(bottom, tight.last().bottom());
+            if (i == off || unlike.contains(i)) continue;
+            const double span = spans.at(i).second - spans.at(i).first + 1;
+            want += span;
+            have += tight.last().width();
+            if (tight.last().width() > 0.0) ratios.append({ span / tight.last().width(), span });
+        }
+        if (have <= 0.0 || want <= 0.0) return false;
+        k = want / have * stretch;
+        // Words parted where the text layer starts them give the size most of
+        // their width agrees on, so a few in the other weight do not pull it.
+        if (s.hinted && ratios.size() >= 3) {
+            std::sort(ratios.begin(), ratios.end());
+            double seen = 0.0;
+            for (const auto &[ratio, span] : std::as_const(ratios))
+                if ((seen += span) >= want / 2.0) { k = ratio * stretch; break; }
+        }
+        // Letters set apart, as in boxed form fields: the width would make the
+        // face far taller than the scan, so the height gives the size and the
+        // rest of the width is spacing between the letters.
+        double top = 1e9;
+        for (const QRectF &r : std::as_const(tight)) top = qMin(top, r.top());
+        whole = text.trimmed();
+        height = bottom - top;
+        scanned = s.bottom - s.top + 1;
+        natural = fm.tightBoundingRect(whole).width();
+        crisp = bilevel(s);
+        level = std::all_of(whole.cbegin(), whole.cend(), [](QChar c) { return c.isSpace() || c.isDigit() || c.isUpper(); });
+        // The scan's height is its usual letter's where figures and capitals stand apart: so is the face's, as
+        // a face's figures may stand higher than its capitals.
+        usual = height;
+        if (level) {
+            QList<double> highs;
+            for (const QChar c : whole)
+                if (!c.isSpace()) highs.append(fm.tightBoundingRect(QString(c)).height());
+            std::sort(highs.begin(), highs.end());
+            if (highs.size() >= 3) usual = highs.at(highs.size() / 2);
+        }
+        return true;
     }
-    if (have <= 0.0 || want <= 0.0) return {};
-    double k = want / have * stretch, spacing = 0.0;
-    // Words parted where the text layer starts them give the size most of
-    // their width agrees on, so a few in the other weight do not pull it.
-    if (s.hinted && ratios.size() >= 3) {
-        std::sort(ratios.begin(), ratios.end());
-        double seen = 0.0;
-        for (const auto &[ratio, span] : std::as_const(ratios))
-            if ((seen += span) >= want / 2.0) { k = ratio * stretch; break; }
-    }
-    // Letters set apart, as in boxed form fields: the width would make the
-    // face far taller than the scan, so the height gives the size and the
-    // rest of the width is spacing between the letters.
-    double top = 1e9;
-    for (const QRectF &r : std::as_const(tight)) top = qMin(top, r.top());
-    const QString whole = text.trimmed();
-    const double height = bottom - top, scanned = s.bottom - s.top + 1, natural = fm.tightBoundingRect(whole).width();
-    const bool crisp = bilevel(s);
-    const bool level = std::all_of(whole.cbegin(), whole.cend(), [](QChar c) { return c.isSpace() || c.isDigit() || c.isUpper(); });
-    // The scan's height is its usual letter's where figures and capitals stand apart: so is the face's, as
-    // a face's figures may stand higher than its capitals.
-    double usual = height;
-    if (level) {
-        QList<double> highs;
-        for (const QChar c : whole)
-            if (!c.isSpace()) highs.append(fm.tightBoundingRect(QString(c)).height());
-        std::sort(highs.begin(), highs.end());
-        if (highs.size() >= 3) usual = highs.at(highs.size() / 2);
-    }
-    const auto setApart = [&](double halo, bool measured) {
+
+    bool setApart(double halo, bool measured)
+    {
         k = measured ? (scannedHeight(s, crisp, level) - halo) / usual : scanned / height * stretch;
         spacing = (double(s.right - s.left + 1) / k - natural) / double(whole.size() - 1);
         if (spacing <= 0.0) { spacing = 0.0; return false; }
@@ -495,18 +495,21 @@ ScanFont::Fit fitLine(const Scan &s, const QStringList &words, const QString &te
         tight = { fm.tightBoundingRect(whole) };
         bottom = tight.first().bottom();
         return true;
-    };
+    }
+
     // The letters are set on the scan's baseline; where none was found, the lowest ink meets the lowest letter.
-    const auto baseOf = [&] { return s.baseline >= 0 ? kPad + s.baseline + 1.0 : kPad + s.bottom + 1 - bottom * k; };
-    double base = 0.0;
+    double baseOf() const { return s.baseline >= 0 ? kPad + s.baseline + 1.0 : kPad + s.bottom + 1 - bottom * k; }
 
     // Each word is set on the middle of its scanned ink, so faded ends on
     // either side weigh alike.
-    const auto placed = [&](int i) {
+    double placed(int i) const
+    {
         const double middle = (spans.at(i).first + spans.at(i).second + 1) / 2.0;
         return middle - (tight.at(i).left() + tight.at(i).width() / 2.0) * k;
-    };
-    const auto painted = [&] {
+    }
+
+    QImage painted() const
+    {
         QImage canvas(s.ink.w, s.ink.h + 2 * kPad, QImage::Format_Grayscale8);
         canvas.fill(255);
         QPainter p(&canvas);
@@ -522,51 +525,69 @@ ScanFont::Fit fitLine(const Scan &s, const QStringList &words, const QString &te
             p.restore();
         }
         return canvas;
-    };
+    }
+
     // A blurred stroke shows wider than it is drawn: the face's letters stand as high as the scan's where they
     // are blurred and cut as the scan's ink is. So measured the height tells the size alone, also that of
     // letters read one by one, whose widths tell it badly.
-    bool byHeight = false;
-    const auto sizeByHeight = [&](bool apart) {
+    void sizeByHeight(bool apart)
+    {
         base = baseOf();
         const double shown = shownHeight(painted(), sigma >= 0.0 ? sigma : blur, s, crisp), halo = shown - height * k;
         if (shown <= 0.0 || std::abs(halo) > scanned * 0.15) return;
         if (apart) setApart(halo, true);
         else k = (scannedHeight(s, crisp, level) - halo) / usual;
         byHeight = true;
-    };
+    }
+
     // Letters that stand apart show as a run of ink each: where the scan has as many runs as the line has
     // letters, each is set on its own, whatever step lies between two of them, and the usual step tells the
     // spacing a letter typed among them takes.
-    QStringList each;
-    for (const QChar c : whole)
-        if (!c.isSpace()) each.append(QString(c));
-    const QList<std::pair<int, int>> runs = each.size() >= 3 ? runsApart(s) : QList<std::pair<int, int>>();
-    bool singles = parts.size() >= 3 && std::all_of(parts.cbegin(), parts.cend(), [](const QString &part) { return part.size() == 1; });
-    if (runs.size() == each.size() && height > 0.0) {
-        parts = each;
-        spans = runs;
-        tight.clear();
-        QList<double> steps;
-        double advances = 0.0;
-        for (int i = 0; i < parts.size(); ++i) {
-            tight.append(fm.tightBoundingRect(parts.at(i)));
-            advances += fm.horizontalAdvance(parts.at(i)) / parts.size();
-            if (i > 0) steps.append((runs.at(i).first + runs.at(i).second - runs.at(i - 1).first - runs.at(i - 1).second) / 2.0);
+    void arrange()
+    {
+        QStringList each;
+        for (const QChar c : whole)
+            if (!c.isSpace()) each.append(QString(c));
+        const QList<std::pair<int, int>> runs = each.size() >= 3 ? runsApart(s) : QList<std::pair<int, int>>();
+        bool singles = parts.size() >= 3 && std::all_of(parts.cbegin(), parts.cend(), [](const QString &part) { return part.size() == 1; });
+        if (runs.size() == each.size() && height > 0.0) {
+            parts = each;
+            spans = runs;
+            tight.clear();
+            QList<double> steps;
+            double advances = 0.0;
+            for (int i = 0; i < parts.size(); ++i) {
+                tight.append(fm.tightBoundingRect(parts.at(i)));
+                advances += fm.horizontalAdvance(parts.at(i)) / parts.size();
+                if (i > 0) steps.append((runs.at(i).first + runs.at(i).second - runs.at(i - 1).first - runs.at(i - 1).second) / 2.0);
+            }
+            std::sort(steps.begin(), steps.end());
+            k = scanned / height;
+            sizeByHeight(false);
+            spacing = qMax(0.0, steps.at(steps.size() / 2) / k - advances);
+            singles = false;
+        } else if (whole.size() > 1 && height > 0.0 && height * k > scanned * 1.25 && setApart(0.0, false)) {
+            sizeByHeight(true);
+        } else if (singles && height > 0.0) {
+            k = scanned / height;
+            sizeByHeight(false);
         }
-        std::sort(steps.begin(), steps.end());
-        k = scanned / height;
-        sizeByHeight(false);
-        spacing = qMax(0.0, steps.at(steps.size() / 2) / k - advances);
-        singles = false;
-    } else if (whole.size() > 1 && height > 0.0 && height * k > scanned * 1.25 && setApart(0.0, false)) {
-        sizeByHeight(true);
-    } else if (singles && height > 0.0) {
-        k = scanned / height;
-        sizeByHeight(false);
     }
-    base = baseOf();
-    const QImage canvas = painted();
+};
+
+}
+
+namespace ScanFit {
+
+ScanFont::Fit fitLine(const Scan &s, const QStringList &words, const QString &text, const QFont &face,
+                      qreal scale, bool fine, double stretch, double sigma, double *printed, double blur,
+                      bool styles, QList<double> *perWord, double *inked, double *soft)
+{
+    Setting t { s, text, stretch, sigma, blur, face };
+    if (!t.measure(words)) return {};
+    t.arrange();
+    t.base = t.baseOf();
+    const QImage canvas = t.painted();
     if (inked) {
         // Counted as the scan's ink is: blurred as the scan, against the darkest fiftieth of the line's rows.
         // A thin stroke blurs to gray, and so counted holds as much as the scan shows of it.
@@ -582,197 +603,35 @@ ScanFont::Fit fitLine(const Scan &s, const QStringList &words, const QString &te
     }
     if (sigma >= 0.0) {
         double slope = 0.0;
-        const double gray = grayCover(s, canvas, sigma, printed ? &slope : nullptr, spans,
-                                      perWord && parts.size() == words.size() ? perWord : nullptr);
+        const double gray = grayCover(s, canvas, sigma, printed ? &slope : nullptr, t.spans,
+                                      perWord && t.parts.size() == words.size() ? perWord : nullptr);
         if (printed) *printed = qBound(0.0, s.paper - slope * (s.paper - s.inkLevel), double(s.paper));
-        ScanFont::Fit fit { k * kRef / scale, gray, font.bold(), {}, spacing * k / scale };
-        fit.byHeight = byHeight;
+        ScanFont::Fit fit { t.k * kRef / scale, gray, t.font.bold(), {}, t.spacing * t.k / scale };
+        fit.byHeight = t.byHeight;
         return fit;
     }
 
-    const Covered at = coveredAt(s, canvas, fine, perWord && parts.size() == words.size() ? &spans : nullptr, perWord);
+    const Covered at = coveredAt(s, canvas, fine, perWord && t.parts.size() == words.size() ? &t.spans : nullptr, perWord);
     const double best = at.share, subX = at.subX, subY = at.subY;
     const int bestDx = at.dx, bestDy = at.dy;
-    const QPointF origin(s.at.x() + placed(0) - bestDx - subX,
-                         s.at.y() + base - kPad - bestDy - subY + s.drop(placed(0) - bestDx - subX));
-    ScanFont::Fit fit { k * kRef / scale, best, font.bold(), origin / scale, spacing * k / scale };
-    fit.byHeight = byHeight;
-    fit.words = parts;
+    const QPointF origin(s.at.x() + t.placed(0) - bestDx - subX,
+                         s.at.y() + t.base - kPad - bestDy - subY + s.drop(t.placed(0) - bestDx - subX));
+    ScanFont::Fit fit { t.k * kRef / scale, best, t.font.bold(), origin / scale, t.spacing * t.k / scale };
+    fit.byHeight = t.byHeight;
+    fit.words = t.parts;
     fit.slope = s.tilt;
     if (s.tilted) fit.slopeReachPt = (s.right - s.left + 1) / scale;
     if (!fine) return fit;
-    placeWords(s, canvas, spans, [&](int i) { return placed(i) + (tight.at(i).left() + tight.at(i).width() / 2.0) * k; },
-               base, bestDx, bestDy, blur, scale, fit);
-    fit.italic = font.italic();
-    if (styles && parts.size() > 1 && qFuzzyIsNull(spacing)) {
-        QFont fonts[3] = { font, font, font };
-        fonts[1].setBold(!font.bold());
-        fonts[2].setItalic(!font.italic());
-        wordStyles(s, parts, spans, fonts, k, base, bestDx, bestDy, blur, scale, fit);
+    placeWords(s, canvas, t.spans, [&](int i) { return t.placed(i) + (t.tight.at(i).left() + t.tight.at(i).width() / 2.0) * t.k; },
+               t.base, bestDx, bestDy, blur, scale, fit);
+    fit.italic = t.font.italic();
+    if (styles && t.parts.size() > 1 && qFuzzyIsNull(t.spacing)) {
+        QFont fonts[3] = { t.font, t.font, t.font };
+        fonts[1].setBold(!t.font.bold());
+        fonts[2].setItalic(!t.font.italic());
+        wordStyles(s, t.parts, t.spans, fonts, t.k, t.base, bestDx, bestDy, blur, scale, fit);
     }
     return fit;
-}
-
-// The blur of a scan, found with the weight that fits best on the line the
-// face covers best: a line in another face fits any blur badly. A few figures
-// fit several about as well, and tell it by how soft their strokes show.
-double blurOf(const QList<Scan> &scans, const QList<QStringList> &words, const QList<ScanFont::Line> &lines,
-              const QFont &regular, const QFont &bold, qreal scale, bool bySoftness)
-{
-    int reference = -1;
-    double covered = -1.0;
-    for (int i = 0; i < scans.size(); ++i) {
-        if (!scans.at(i).isValid()) continue;
-        for (const QFont *face : { &regular, &bold }) {
-            const double c = fitLine(scans.at(i), words.at(i), lines.at(i).text, *face, scale).score;
-            if (c > covered) { covered = c; reference = i; }
-        }
-    }
-    double sigma = 0.82;
-    if (reference < 0) return sigma;
-    const Scan &s = scans.at(reference);
-    const double scanned = bySoftness ? softOf(s.dark, 1.0f) : 0.0;
-    constexpr double kTried[] = { 0.0, 0.82, 1.41, 2.16 };
-    double top = -1.0;
-    for (const QFont *face : { &regular, &bold }) {
-        double soft[4] = {}, gray[4] = {};
-        int at = 0;
-        for (int k = 0; k < 4; ++k) {
-            gray[k] = fitLine(s, words.at(reference), lines.at(reference).text, *face, scale, false, 1.0, kTried[k],
-                              nullptr, 0.82, false, nullptr, nullptr, scanned > 0.0 ? &soft[k] : nullptr).score;
-            if (scanned > 0.0 ? soft[k] > 0.0 && soft[k] <= scanned : gray[k] > gray[at]) at = k;
-        }
-        if (gray[at] <= top) continue;
-        top = gray[at];
-        sigma = kTried[at];
-        // Between two blurs tried, as far as the scan's strokes show softer than under the sharper one.
-        if (scanned > 0.0 && at < 3 && soft[at] > 0.0 && soft[at + 1] > scanned) {
-            const double share = (scanned - soft[at]) / (soft[at + 1] - soft[at]);
-            sigma = std::sqrt(kTried[at] * kTried[at] + share * (kTried[at + 1] * kTried[at + 1] - kTried[at] * kTried[at]));
-        }
-    }
-    return sigma;
-}
-
-Weighed weigh(const Scan &s, const QStringList &words, const QString &text, const QFont &regular,
-              const QFont &bold, qreal scale, double sigma)
-{
-    Weighed w;
-    QList<double> wordGray[2], wordCover[2];
-    double cover[2] { 0.0, 0.0 };
-    const QFont *faces[2] = { &regular, &bold };
-    for (int b = 0; b < 2; ++b) {
-        const ScanFont::Fit fit = fitLine(s, words, text, *faces[b], scale, false, 1.0, sigma,
-                                          nullptr, 0.82, false, &wordGray[b]);
-        w.gray[b] = fit.score;
-        w.size[b] = fit.sizePt;
-        cover[b] = fitLine(s, words, text, *faces[b], scale, false, 1.0, -1.0, nullptr, 0.82, false, &wordCover[b]).score;
-    }
-    // Most text is set regular: bold has to fit clearly better.
-    // The gray hardly sees how thick the strokes are, the ink they cover
-    // does; bold covers more of any scan, so it has to cover clearly more.
-    // Small print thickens most on a scan, so the smaller the line, the more.
-    w.bias = 0.04 * qMax(1.0, 12.0 / qMax(1.0, w.size[0]));
-    w.margin = w.gray[1] - w.gray[0] + 0.3 * (cover[1] - cover[0]) - w.bias;
-    const qsizetype n = wordGray[0].size();
-    if (wordGray[1].size() == n && wordCover[0].size() == n && wordCover[1].size() == n)
-        for (qsizetype k = 0; k < n; ++k)
-            w.words.append(wordGray[1].at(k) - wordGray[0].at(k) + 0.3 * (wordCover[1].at(k) - wordCover[0].at(k)) - w.bias);
-    return w;
-}
-
-QFont faceOf(const QString &family, bool bold, bool kerned)
-{
-    QFont font(family);
-    font.setPixelSize(kRef);
-    font.setBold(bold);
-    font.setKerning(kerned);
-    font.setHintingPreference(QFont::PreferNoHinting);
-    font.setStyleStrategy(QFont::NoFontMerging);
-    return font;
-}
-
-ScanFont::Fit fitStyled(const Scan &s, const QStringList &words, const QString &text, const QFont &regular,
-                        const QFont &bold, qreal scale, double sigma, double nearSize, int weight)
-{
-    constexpr double kUnclear = 0.15, kAgree = 0.035;
-    const Weighed w = weigh(s, words, text, regular, bold, scale, sigma);
-    double margin = w.margin;
-    bool isBold = margin > 0.0;
-    // A line with a few words in the other weight is in the weight most of its words fit.
-    const qsizetype parted = s.hinted && words.size() >= 4 ? s.words.size() : 0;
-    if (parted && w.words.size() == parted) {
-        double heavy = 0.0, light = 0.0;
-        for (qsizetype k = 0; k < parted; ++k)
-            (w.words.at(k) > 0.0 ? heavy : light) += s.words.at(k).second - s.words.at(k).first + 1;
-        // Most text is set regular: bold has to be most of the line clearly.
-        isBold = heavy > light * 1.25;
-        margin = isBold ? std::abs(margin) : -std::abs(margin);
-    }
-    // A line found bold only by a little, as small print thickened on a
-    // scan, is regular where only that weight gives it the size of the lines nearby.
-    const auto agrees = [&](double size) { return size > 0.0 && std::abs(std::log(size / nearSize)) < kAgree; };
-    if (isBold && nearSize > 0.0 && margin < kUnclear && agrees(w.size[0]) && !agrees(w.size[1])) {
-        isBold = false;
-        margin = -margin;
-    }
-    // The weight told from outside, by the ink of the lines nearby, stands.
-    if (weight != 0) {
-        isBold = weight > 0;
-        margin = isBold ? std::abs(margin) : -std::abs(margin);
-    }
-    // A line printed slanted is matched clearly better by the italic, and
-    // its weight is told again between the italics.
-    QFont slanted = isBold ? bold : regular;
-    slanted.setItalic(true);
-    const double graySlanted = fitLine(s, words, text, slanted, scale, false, 1.0, sigma).score;
-    const bool isItalic = graySlanted > w.gray[isBold ? 1 : 0] + 0.03 && graySlanted >= kSlantFits;
-    double gray = w.gray[isBold ? 1 : 0];
-    if (isItalic) {
-        QFont italicRegular = regular, italicBold = bold;
-        italicRegular.setItalic(true);
-        italicBold.setItalic(true);
-        const double italicGrayRegular = fitLine(s, words, text, italicRegular, scale, false, 1.0, sigma).score;
-        const double italicGrayBold = fitLine(s, words, text, italicBold, scale, false, 1.0, sigma).score;
-        margin = italicGrayBold - italicGrayRegular - w.bias
-               + 0.3 * (fitLine(s, words, text, italicBold, scale).score - fitLine(s, words, text, italicRegular, scale).score);
-        isBold = margin > 0.0;
-        gray = isBold ? italicGrayBold : italicGrayRegular;
-    }
-    QFont face = isBold ? bold : regular;
-    face.setItalic(isItalic);
-    // Thin ends of strokes fade on a scan, so the words measure a little
-    // short: the size is tried a little larger and smaller for the best gray.
-    double stretch = 1.0;
-    const auto tryStretch = [&](double tried) {
-        const double g = fitLine(s, words, text, face, scale, false, tried, sigma).score;
-        if (g > gray) { gray = g; stretch = tried; }
-    };
-    for (const double step : { -0.03, -0.02, -0.01, 0.01, 0.02, 0.03 }) tryStretch(1.0 + step);
-    const double coarse = stretch;
-    for (const double step : { -0.005, 0.005 }) tryStretch(coarse + step);
-    ScanFont::Fit fit = fitLine(s, words, text, face, scale, true, stretch, -1.0, nullptr, sigma, true);
-    fit.boldMargin = margin;
-    fitLine(s, words, text, face, scale, false, stretch, sigma, &fit.inkGray);
-    // A line no weight covers was misread, a letter too few or too many: its width tells no size, how high its letters stand does.
-    constexpr double kMisread = 0.45;
-    if (gray < kMisread && s.baseline > s.top && fit.sizePt > 0.0) {
-        const double rise = -QFontMetricsF(face).tightBoundingRect(text.trimmed()).top();
-        const double high = rise > 0.0 ? (s.baseline - s.top + 1) * kRef / (rise * scale) : 0.0;
-        if (high > 0.0 && std::abs(std::log(high / fit.sizePt)) > 0.11) fit.sizePt = high;
-    }
-    return fit;
-}
-
-double roundedSize(double size)
-{
-    // Documents are set in whole points, some in half points; a size that
-    // close is taken as meant, the whole point first, so lines set alike
-    // do not fall either side of a half.
-    const double whole = qRound(size);
-    if (std::abs(whole - size) <= qMin(size * 0.025, 0.4)) return whole;
-    const double half = qRound(size * 2.0) / 2.0;
-    return std::abs(half - size) <= size * 0.012 ? half : size;
 }
 
 }

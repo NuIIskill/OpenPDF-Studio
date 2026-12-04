@@ -326,7 +326,7 @@ void ExportDialog::onFormatSelected(const QString &id)
 
     QString name = m_filenameEdit->text();
 
-    for (const QString &ext : {".pdf", ".docx", ".odt", ".png", ".jpg", ".jpeg", ".tiff", ".tif",
+    for (const QString ext : {".pdf", ".docx", ".odt", ".png", ".jpg", ".jpeg", ".tiff", ".tif",
                                ".webp", ".txt", ".md", ".html", ".htm"}) {
         if (name.endsWith(ext, Qt::CaseInsensitive)) { name.chop(ext.length()); break; }
     }

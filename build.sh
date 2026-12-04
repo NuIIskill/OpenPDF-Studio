@@ -68,10 +68,10 @@ if [ "${BUILD_APPIMAGE}" = "1" ]; then
         "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${ARCH}.AppImage")
     export LINUXDEPLOY_PLUGIN_QT="${QT_PLUGIN}"
 
-    # appimagetool lädt die type2-Runtime bei JEDEM Lauf neu von GitHub und
-    # bricht ab, wenn das fehlschlägt ("server returned status code 0").
-    # Einmal cachen und per --runtime-file reinreichen macht den Pack-Schritt
-    # unabhängig davon.
+    # appimagetool downloads the type2 runtime from GitHub on EVERY run and
+    # stops when that fails ("server returned status code 0"). Caching it once
+    # and passing it in with --runtime-file makes the pack step independent of
+    # that.
     RUNTIME_FILE="${TOOLS_DIR}/appimage-runtime-${ARCH}"
     if [ ! -s "${RUNTIME_FILE}" ]; then
         RUNTIME_URL="https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-${ARCH}"

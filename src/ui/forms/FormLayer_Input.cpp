@@ -26,7 +26,6 @@
 
 bool FormLayer::eventFilter(QObject *watched, QEvent *event)
 {
-#ifdef HAVE_PDF_RENDERING
     if (!m_editor || !(watched == m_editor || m_editor->isAncestorOf(qobject_cast<QWidget *>(watched))))
         return false;
     if (event->type() == QEvent::KeyPress) {
@@ -70,13 +69,9 @@ bool FormLayer::eventFilter(QObject *watched, QEvent *event)
             if (m_editor && focus != m_editor && !m_editor->isAncestorOf(focus)) commitEditor(false);
         });
     }
-#else
-    Q_UNUSED(watched) Q_UNUSED(event)
-#endif
     return false;
 }
 
-#ifdef HAVE_PDF_RENDERING
 void FormLayer::openEditor(int index, const QPoint &click)
 {
     closeEditor();
@@ -274,8 +269,6 @@ bool FormLayer::commitEditor(bool keepOnProblem)
     return true;
 }
 
-#endif
-
 void FormLayer::closeEditor()
 {
     if (!m_editor) {
@@ -293,7 +286,6 @@ void FormLayer::closeEditor()
 }
 void FormLayer::activate(int index, const QPoint &click)
 {
-#ifdef HAVE_PDF_RENDERING
     if (!fillable() || index < 0 || index >= m_widgets.size()) return;
     if (m_editor && m_editing == index) return;
     if (m_editor && !commitEditor(false)) return;
@@ -320,14 +312,10 @@ void FormLayer::activate(int index, const QPoint &click)
     default:
         break;
     }
-#else
-    Q_UNUSED(index)
-#endif
 }
 
 QString FormLayer::problemText(int index, FormScript::Problem problem) const
 {
-#ifdef HAVE_PDF_RENDERING
     const Field f = m_fields.value(m_widgets.value(index).name);
     const auto shown = [](double v) { return QLocale().toString(v, 'g', 12); };
     switch (problem) {
@@ -351,8 +339,5 @@ QString FormLayer::problemText(int index, FormScript::Problem problem) const
     case FormScript::Problem::None:
         break;
     }
-#else
-    Q_UNUSED(index) Q_UNUSED(problem)
-#endif
     return {};
 }

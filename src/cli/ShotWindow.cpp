@@ -81,11 +81,11 @@ void printFrameReport(const Shot &s, QWidget *frame)
 {
     const int W = frame->width(), H = frame->height();
     QTextStream out(stdout);
-    out << "rahmen im fenster="
+    out << "frame in window="
         << frame->mapTo(s.win, QPoint(0,0)).x() << ","
         << frame->mapTo(s.win, QPoint(0,0)).y() << " "
         << frame->width() << "x" << frame->height()
-        << "  fenster=" << s.win->width() << "x" << s.win->height() << "\n";
+        << "  window=" << s.win->width() << "x" << s.win->height() << "\n";
     const QPoint corners[8] = {
         {10, 10}, {W/2, 10}, {W-11, 10},
         {10, H/2}, {W-11, H/2},
@@ -93,9 +93,9 @@ void printFrameReport(const Shot &s, QWidget *frame)
     const char *names[8] = {"nw","n","ne","w","e","sw","s","se"};
     for (int k = 0; k < 8; ++k) {
         QWidget *u = frame->childAt(corners[k]);
-        out << "  " << names[k] << " lokal=" << corners[k].x() << ","
-            << corners[k].y() << " kind="
-            << (u ? u->metaObject()->className() : "(keins, also Rahmen)")
+        out << "  " << names[k] << " local=" << corners[k].x() << ","
+            << corners[k].y() << " child="
+            << (u ? u->metaObject()->className() : "(none, so the frame)")
             << "\n";
     }
 }
@@ -105,7 +105,7 @@ bool dragThroughWindow(const QPoint &g0, const QPoint &offset)
     QWidget *target = QApplication::widgetAt(g0);
     {
         QTextStream out(stdout);
-        out << "zustellung an=";
+        out << "delivered to=";
         for (QWidget *w = target; w; w = w->parentWidget())
             out << w->metaObject()->className()
                 << "(" << (w->objectName().isEmpty()
@@ -113,10 +113,10 @@ bool dragThroughWindow(const QPoint &g0, const QPoint &offset)
                 << ") < ";
         out << "\n";
         if (target) {
-            out << "   geometrie=" << target->geometry().x() << ","
+            out << "   geometry=" << target->geometry().x() << ","
                 << target->geometry().y() << " "
                 << target->width() << "x" << target->height()
-                << "  mausdurchlaessig="
+                << "  mouse-transparent="
                 << target->testAttribute(Qt::WA_TransparentForMouseEvents)
                 << "\n";
         }
@@ -167,7 +167,7 @@ void resizeEditFrame(const Shot &s)
     const QPoint offset(d.at(0).toInt(), d.at(1).toInt());
 
     printFrameReport(s, frame);
-    if (s.has("echt") && dragThroughWindow(frame->mapToGlobal(grab), offset))
+    if (s.has("real") && dragThroughWindow(frame->mapToGlobal(grab), offset))
         return;
     dragFrame(frame, grab, offset);
 }
@@ -221,8 +221,8 @@ void printBounds(const Shot &s, const char *when)
         << QStringLiteral("%1,%2,%3,%4").arg(b.x(), 0, 'f', 2)
                .arg(b.y(), 0, 'f', 2).arg(b.width(), 0, 'f', 2)
                .arg(b.height(), 0, 'f', 2)
-        << "  schrift=" << QString::number(s.dv->editFontSizePt(), 'f', 2)
-        << "  rahmen=" << QStringLiteral("%1,%2,%3,%4").arg(f.x(), 0, 'f', 2)
+        << "  font=" << QString::number(s.dv->editFontSizePt(), 'f', 2)
+        << "  frame=" << QStringLiteral("%1,%2,%3,%4").arg(f.x(), 0, 'f', 2)
                .arg(f.y(), 0, 'f', 2).arg(f.width(), 0, 'f', 2)
                .arg(f.height(), 0, 'f', 2)
         << "\n";
@@ -254,13 +254,13 @@ QPoint editBoxCenter(const Shot &s)
 void pressEscape(const Shot &s)
 {
     if (!s.has("escape")) return;
-    QTextStream(stdout) << "seite vorher=" << s.dv->currentPage() << "\n";
+    QTextStream(stdout) << "page before=" << s.dv->currentPage() << "\n";
     if (auto *ed = inlineEditor(s.dv)) {
         QKeyEvent key(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
         QApplication::sendEvent(ed, &key);
     }
     settle(800);
-    QTextStream(stdout) << "seite nachher=" << s.dv->currentPage() << "\n";
+    QTextStream(stdout) << "page after=" << s.dv->currentPage() << "\n";
 }
 
 void clickAway(QWidget *vp)
@@ -338,7 +338,7 @@ void openEditorAt(const Shot &s, const QPoint &at)
 
     Q_EMIT s.win->leftSidebar()->toolSelected(QStringLiteral("text"));
     QApplication::processEvents();
-    if (const auto page = s.option("preseite=")) {
+    if (const auto page = s.option("prepage=")) {
         s.dv->goToPage(page->toInt() - 1);
         QApplication::processEvents();
         settle(900);
@@ -365,15 +365,15 @@ void runEdit(Shot s)
     resizeEditFrame(s);
     moveEditFrame(s);
     typeAndFormat(s);
-    if (s.has("bounds")) printBounds(s, "danach");
+    if (s.has("bounds")) printBounds(s, "after");
     setSelectionAndCaret(s);
     const QPoint boxCenter = editBoxCenter(s);
     pressEscape(s);
     commitEdit(s, boxCenter);
 
     if (const auto path = s.option("save=")) {
-        QTextStream(stdout) << "gespeichert="
-                            << (s.dv->saveToFile(*path) ? "ja" : "nein") << "\n";
+        QTextStream(stdout) << "saved="
+                            << (s.dv->saveToFile(*path) ? "yes" : "no") << "\n";
     }
     resizeWindowAndZoom(s);
 }

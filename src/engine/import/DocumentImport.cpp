@@ -22,8 +22,8 @@ bool isOfficeSuffix(const QString &suffix)
     return suffix == QLatin1String("docx") || suffix == QLatin1String("odt");
 }
 
-/// An old .doc renamed to .docx is the most common way this goes wrong, and the
-/// signature is the only honest way to tell the user what they actually have.
+// An old .doc renamed to .docx is the most common way this goes wrong, and the
+// signature is the only honest way to tell the user what they actually have.
 bool isLegacyOleFile(const QString &path)
 {
     QFile file(path);

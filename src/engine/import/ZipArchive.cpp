@@ -46,8 +46,8 @@ bool signatureAt(const QByteArray &b, qint64 at, const char *sig)
     return std::memcmp(b.constData() + at, sig, 4) == 0;
 }
 
-/// Sizes and the local header offset move into the zip64 extra field once any
-/// of them no longer fits in 32 bits, marked by 0xFFFFFFFF in the fixed fields.
+// Sizes and the local header offset move into the zip64 extra field once any
+// of them no longer fits in 32 bits, marked by 0xFFFFFFFF in the fixed fields.
 void applyZip64Extra(const QByteArray &extra, qint64 &uncompressed,
                      qint64 &compressed, qint64 &offset)
 {

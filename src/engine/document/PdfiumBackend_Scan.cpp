@@ -1,14 +1,12 @@
 #include "engine/document/PdfiumBackend.hpp"
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
 #include "engine/document/PdfiumImages.hpp"
 #include "engine/document/PdfiumLock.hpp"
 #include "engine/document/PdfiumPageSpace.hpp"
 #include "engine/document/PdfiumScanText.hpp"
 
-#include "fpdf_edit.h"
-#include "fpdf_text.h"
+#include <fpdf_edit.h>
+#include <fpdf_text.h>
 
 void PdfiumBackend::setScanText(int page, const QList<ScanLine> &lines)
 {
@@ -186,5 +184,3 @@ QList<PdfBackend::TextMatch> PdfiumBackend::findScanText(int page, const QString
     PdfiumLock lock;
     return m_scanText ? m_scanText->find(page, text) : QList<TextMatch>();
 }
-
-#endif

@@ -12,9 +12,7 @@
 #include <QPointer>
 #include <QStringList>
 
-#ifdef HAVE_PDF_RENDERING
-#  include "engine/document/PdfBackend.hpp"
-#endif
+#include "engine/document/PdfBackend.hpp"
 
 QT_BEGIN_NAMESPACE
 class QWidget;
@@ -66,7 +64,6 @@ protected:
 private:
     friend class FormBox;
 
-#ifdef HAVE_PDF_RENDERING
     using Widget = PdfBackend::FormWidget;
 
     struct Field {
@@ -90,7 +87,6 @@ private:
     void layoutEditor();
     void openChoice(int index);
     bool commitEditor(bool keepOnProblem);
-#endif
 
     void closeEditor();
     void readPages(int budgetMs);
@@ -115,12 +111,10 @@ private:
     QString               m_tool { QStringLiteral("select") };
     quint64               m_generation { 0 };
     int                   m_nextPage { -1 };
-#ifdef HAVE_PDF_RENDERING
     QList<Widget>         m_fileWidgets;
     QHash<QString, QString> m_fileOriginals;
     QList<Widget>         m_widgets;
     QHash<QString, Field> m_fields;
-#endif
     QStringList           m_order;
     QMap<QString, QString> m_values;
     QList<FormSpec>       m_specs;

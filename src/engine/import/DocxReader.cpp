@@ -34,7 +34,6 @@ void readParagraph(QXmlStreamReader &xml, Context &context);
 bool readSectionProperties(QXmlStreamReader &xml, Context &context);
 void readTable(QXmlStreamReader &xml, Context &context);
 
-/// w:tblCellMar and w:tcMar, the inset between a cell's border and its text.
 std::optional<QMarginsF> readCellMargins(QXmlStreamReader &xml)
 {
     QMarginsF margins;
@@ -49,9 +48,9 @@ std::optional<QMarginsF> readCellMargins(QXmlStreamReader &xml)
     return margins;
 }
 
-/// w:tblBorders and w:tcBorders name every side on its own. One width and one
-/// colour for the whole thing is as much as the layout can show anyway, so the
-/// strongest side wins.
+// w:tblBorders and w:tcBorders name every side on its own. One width and one
+// colour for the whole thing is as much as the layout can show anyway, so the
+// strongest side wins.
 void readBorders(QXmlStreamReader &xml, std::optional<double> *width,
                  std::optional<QColor> *color)
 {
@@ -79,7 +78,6 @@ void readBorders(QXmlStreamReader &xml, std::optional<double> *width,
     if (found.isValid()) *color = found;
 }
 
-/// The geometry of a legacy VML shape sits in one CSS-like style attribute.
 QHash<QStringView, QStringView> vmlStyle(QStringView style)
 {
     QHash<QStringView, QStringView> values;
@@ -91,11 +89,25 @@ QHash<QStringView, QStringView> vmlStyle(QStringView style)
     return values;
 }
 
-/// A drawing carries its size and its relationship id somewhere below itself;
-/// which way round depends on whether it is inline, anchored or a legacy VML
-/// shape, so the whole subtree is scanned for the handful of elements that say
-/// something.
-void readDrawing(QXmlStreamReader &xml, Context &context)
+/// What a drawing says about itself: where it sits, what it shows and the text box it may carry.
+struct Drawing {
+    QSizeF        size;
+    QPointF       pagePosition;
+    QString       relationshipId;
+    QColor        fill;
+    QColor        stroke;
+    bool          anchored;
+    bool          behindText;
+    QString       boxText;
+    TextStyle     boxStyle;
+    Qt::Alignment boxAlign;
+};
+
+// A drawing carries its size and its relationship id somewhere below itself;
+// which way round depends on whether it is inline, anchored or a legacy VML
+// shape, so the whole subtree is scanned for the handful of elements that say
+// something.
+Drawing scanDrawing(QXmlStreamReader &xml)
 {
     QSizeF  size;
     QPointF pagePosition;
@@ -180,6 +192,14 @@ void readDrawing(QXmlStreamReader &xml, Context &context)
                 stroke = XmlRead::hexColor(attribute(xml, u"strokecolor"));
         }
     }
+
+    return { size, pagePosition, relationshipId, fill, stroke, anchored, behindText, boxText, boxStyle, boxAlign };
+}
+
+void readDrawing(QXmlStreamReader &xml, Context &context)
+{
+    const auto [size, pagePosition, relationshipId, fill, stroke, anchored, behindText, boxText, boxStyle, boxAlign]
+        = scanDrawing(xml);
 
     QImage image;
     if (!relationshipId.isEmpty()) {
@@ -420,9 +440,9 @@ void readTable(QXmlStreamReader &xml, Context &context)
     }
 }
 
-/// Whether each section but the last ends in a page break. The section after
-/// it decides: it starts on a new page unless it is continuous and keeps the
-/// page size.
+// Whether each section but the last ends in a page break. The section after
+// it decides: it starts on a new page unless it is continuous and keeps the
+// page size.
 QList<bool> breaksAfterSections(const QByteArray &data)
 {
     struct Section { bool continuous { false }; QString size; };
@@ -448,8 +468,8 @@ QList<bool> breaksAfterSections(const QByteArray &data)
     return breaks;
 }
 
-/// The whole document is laid out on the first section's page. The result says
-/// whether a page break follows the section.
+// The whole document is laid out on the first section's page. The result says
+// whether a page break follows the section.
 bool readSectionProperties(QXmlStreamReader &xml, Context &context)
 {
     const int index = context.sectionsRead++;

@@ -1,7 +1,5 @@
 #include "ui/edit/EditController.hpp"
 
-#ifdef HAVE_PDF_RENDERING
-
 #include "engine/document/DocumentSource.hpp"
 #include "engine/render/PdfRenderer.hpp"
 #include "ui/edit/TextBoxFrame.hpp"
@@ -43,136 +41,66 @@ Spot spotOf(const QList<TextLayout::OriginalLine> &lines, const TextLayout::Orig
     return {};
 }
 
+void joinNextLine(QList<TextLayout::OriginalLine> &lines, QList<QList<TextLayout::Source>> &sources,
+                  QList<QList<TextLayout::Mark>> &marks, int at)
+{
+    TextLayout::OriginalLine &a = lines[at];
+    const TextLayout::OriginalLine b = lines.at(at + 1);
+    a.text        += b.text;
+    a.charX       += b.charX;
+    a.objectStart += QList<bool>(b.text.size(), false);
+    a.endX         = b.endX;
+    a.rect         = a.rect.united(b.rect);
+    sources[at] += sources.at(at + 1);
+    marks[at] += marks.at(at + 1);
+    lines.removeAt(at + 1);
+    sources.removeAt(at + 1);
+    marks.removeAt(at + 1);
+}
 
 }
 
-std::optional<EditSession::Edit> EditController::mergedFrameEdit(const QString &text) const
+// The rest of the line follows the new text, as in any editor: closer
+// where it is shorter, further where it is longer.
+EditController::Tail EditController::tailAfter(const TextLayout::OriginalLine &line, int first, int end,
+                                               const TextLayout::OriginalLine &f, const QString &part, double from,
+                                               double oldWidth, double newWidth) const
 {
-    // The paragraph or box the frame was cut from, with the framed text
-    // replaced where it was: the characters before it stay where they are,
-    // the rest of its line follows the new text.
-    const QList<TextLayout::OriginalLine> &framed = activeEditOriginalLines;
-    if (text.contains(QChar(TextLayout::kSoftBreak)) || framed.isEmpty()) return std::nullopt;
-    // Lines whose break was deleted along with them are empty.
-    QStringList parts = text.split(u'\n');
-    QList<QList<double>> xs = m_frame->paragraphCharXPt();
-    if (parts.size() > framed.size() || (xs.size() != parts.size() && !text.isEmpty()))
-        return std::nullopt;
-    while (parts.size() < framed.size()) parts.append(QString());
-    while (xs.size() < parts.size()) xs.append(QList<double>{ 0.0 });
-
-    QList<TextLayout::OriginalLine> lines = m_unit.originalLines;
-    QList<QList<TextLayout::Source>> sources = m_unitSources;
-    if (sources.size() != lines.size()) {
-        sources.clear();
-        for (const TextLayout::OriginalLine &line : std::as_const(lines))
-            sources.append(QList<TextLayout::Source>(line.text.size()));
+    QString spaces;
+    QList<double> spaceX;
+    double shift = 0.0;
+    shift = newWidth - oldWidth;
+    // A gap read back as one wide space with the word space before
+    // it keeps a word space when taken out whole between two words.
+    QList<double> words;
+    for (int i = 0; i + 1 < line.text.size() && i + 1 < line.charX.size(); ++i)
+        if (line.text.at(i) == u' ' && (i < first || i >= end))
+            words.append(line.charX.at(i + 1) - line.charX.at(i));
+    std::sort(words.begin(), words.end());
+    double word = words.isEmpty() ? 0.0 : words.at(words.size() / 2);
+    if (words.isEmpty()) {
+        // No other space on the line: the font's own.
+        QFont font(currentEditorFontFamily.isEmpty() ? QStringLiteral("Helvetica") : currentEditorFontFamily);
+        font.setPixelSize(100);
+        font.setBold(currentEditorBold);
+        font.setItalic(currentEditorItalic);
+        word = QFontMetricsF(font).horizontalAdvance(u' ') * currentEditorFontSizePt / 100.0;
     }
-    QList<QList<TextLayout::Mark>> marks = m_unitMarks;
-    for (int l = 0; l < lines.size(); ++l) {
-        if (l >= marks.size()) marks.append(QList<TextLayout::Mark>());
-        marks[l].resize(lines.at(l).text.size());
+    const bool between = first > 0 && !line.text.at(first - 1).isSpace()
+                       && !line.text.at(end).isSpace()
+                       && from <= line.charX.at(first) + 0.5;
+    if (part.isEmpty() && f.text.trimmed().isEmpty() && between && oldWidth > word * 1.6) {
+        spaces = QStringLiteral(" ");
+        spaceX = { from };
+        shift = word - oldWidth;
     }
-    marks.resize(lines.size());
-    // The marks the framed text has now, line by line as it was typed.
-    const QList<TextLayout::Mark> typed = m_frame->charMarks();
-    QList<QList<TextLayout::Mark>> partMarks;
-    for (qsizetype k = 0, at = 0; k < parts.size(); at += parts.at(k).size() + 1, ++k) {
-        QList<TextLayout::Mark> own = typed.mid(at, parts.at(k).size());
-        own.resize(parts.at(k).size());
-        partMarks.append(own);
-    }
-    for (int k = int(framed.size()) - 1; k >= 0; --k) {
-        const TextLayout::OriginalLine &f = framed.at(k);
-        if (f.charX.isEmpty()) return std::nullopt;
-        const Spot spot = spotOf(lines, f);
-        if (spot.line < 0) return std::nullopt;
-        if (spot.joined) {
-            TextLayout::OriginalLine &a = lines[spot.line];
-            const TextLayout::OriginalLine b = lines.at(spot.line + 1);
-            a.text        += b.text;
-            a.charX       += b.charX;
-            a.objectStart += QList<bool>(b.text.size(), false);
-            a.endX         = b.endX;
-            a.rect         = a.rect.united(b.rect);
-            sources[spot.line] += sources.at(spot.line + 1);
-            marks[spot.line] += marks.at(spot.line + 1);
-            lines.removeAt(spot.line + 1);
-            sources.removeAt(spot.line + 1);
-            marks.removeAt(spot.line + 1);
-        }
-        TextLayout::OriginalLine &line = lines[spot.line];
-        QList<TextLayout::Source> &own = sources[spot.line];
-        QList<TextLayout::Mark> &ownMarks = marks[spot.line];
-        const QString part = parts.at(k);
-        // An emptied editor still reports the places its last text had.
-        const QList<double> at = part.isEmpty() ? QList<double>{ 0.0 } : xs.value(k, { 0.0 });
-        if (at.size() != part.size() + 1 || own.size() != line.text.size()) return std::nullopt;
-        const double from = f.charX.first(), oldWidth = f.endX - from, newWidth = at.last();
-        const bool tail = spot.end < line.text.size();
-        const TextLayout::Source style = own.value(spot.first, own.value(qMax(0, spot.first - 1)));
+    return { shift, spaces, spaceX };
+}
 
-        // The rest of the line follows the new text, as in any editor: closer
-        // where it is shorter, further where it is longer.
-        QString spaces;
-        QList<double> spaceX;
-        double shift = 0.0;
-        if (tail) {
-            shift = newWidth - oldWidth;
-            // A gap read back as one wide space with the word space before
-            // it keeps a word space when taken out whole between two words.
-            QList<double> words;
-            for (int i = 0; i + 1 < line.text.size() && i + 1 < line.charX.size(); ++i)
-                if (line.text.at(i) == u' ' && (i < spot.first || i >= spot.end))
-                    words.append(line.charX.at(i + 1) - line.charX.at(i));
-            std::sort(words.begin(), words.end());
-            double word = words.isEmpty() ? 0.0 : words.at(words.size() / 2);
-            if (words.isEmpty()) {
-                // No other space on the line: the font's own.
-                QFont font(currentEditorFontFamily.isEmpty() ? QStringLiteral("Helvetica") : currentEditorFontFamily);
-                font.setPixelSize(100);
-                font.setBold(currentEditorBold);
-                font.setItalic(currentEditorItalic);
-                word = QFontMetricsF(font).horizontalAdvance(u' ') * currentEditorFontSizePt / 100.0;
-            }
-            const bool between = spot.first > 0 && !line.text.at(spot.first - 1).isSpace()
-                               && !line.text.at(spot.end).isSpace()
-                               && from <= line.charX.at(spot.first) + 0.5;
-            if (part.isEmpty() && f.text.trimmed().isEmpty() && between && oldWidth > word * 1.6) {
-                spaces = QStringLiteral(" ");
-                spaceX = { from };
-                shift = word - oldWidth;
-            }
-        }
-
-        TextLayout::OriginalLine merged;
-        merged.baseline = line.baseline;
-        merged.text  = line.text.left(spot.first) + part + spaces + line.text.mid(spot.end);
-        merged.charX = line.charX.mid(0, spot.first);
-        for (int i = 0; i < part.size(); ++i) merged.charX.append(from + at.at(i));
-        merged.charX += spaceX;
-        for (int i = spot.end; i < line.charX.size(); ++i) merged.charX.append(line.charX.at(i) + shift);
-        // A changed line is set anew; its original objects go.
-        merged.objectStart = QList<bool>(merged.text.size(), false);
-        merged.endX = tail ? line.endX + shift : from + newWidth;
-        const QList<TextLayout::Source> mergedSources = own.mid(0, spot.first)
-            + QList<TextLayout::Source>(part.size() + spaces.size(), style) + own.mid(spot.end);
-        const QList<TextLayout::Mark> mergedMarks = ownMarks.mid(0, spot.first) + partMarks.at(k)
-            + QList<TextLayout::Mark>(spaces.size()) + ownMarks.mid(spot.end);
-        if (merged.text.trimmed().isEmpty()) {
-            lines.removeAt(spot.line);
-            sources.removeAt(spot.line);
-            marks.removeAt(spot.line);
-            continue;
-        }
-        const double left = qMin(line.rect.left(), merged.charX.first());
-        merged.rect = QRectF(left, line.rect.top(),
-                             qMax(merged.endX, line.rect.right() + shift) - left, line.rect.height());
-        line     = merged;
-        own      = mergedSources;
-        ownMarks = mergedMarks;
-    }
-
+EditSession::Edit EditController::unitWith(const QList<TextLayout::OriginalLine> &lines,
+                                           const QList<QList<TextLayout::Source>> &sources,
+                                           const QList<QList<TextLayout::Mark>> &marks) const
+{
     EditSession::Edit e = m_unit;
     QStringList texts;
     QList<TextLayout::Source> flat;
@@ -241,4 +169,89 @@ std::optional<EditSession::Edit> EditController::mergedFrameEdit(const QString &
     return e;
 }
 
-#endif
+std::optional<EditSession::Edit> EditController::mergedFrameEdit(const QString &text) const
+{
+    // The paragraph or box the frame was cut from, with the framed text
+    // replaced where it was: the characters before it stay where they are,
+    // the rest of its line follows the new text.
+    const QList<TextLayout::OriginalLine> &framed = activeEditOriginalLines;
+    if (text.contains(QChar(TextLayout::kSoftBreak)) || framed.isEmpty()) return std::nullopt;
+    // Lines whose break was deleted along with them are empty.
+    QStringList parts = text.split(u'\n');
+    QList<QList<double>> xs = m_frame->paragraphCharXPt();
+    if (parts.size() > framed.size() || (xs.size() != parts.size() && !text.isEmpty()))
+        return std::nullopt;
+    while (parts.size() < framed.size()) parts.append(QString());
+    while (xs.size() < parts.size()) xs.append(QList<double>{ 0.0 });
+
+    QList<TextLayout::OriginalLine> lines = m_unit.originalLines;
+    QList<QList<TextLayout::Source>> sources = m_unitSources;
+    if (sources.size() != lines.size()) {
+        sources.clear();
+        for (const TextLayout::OriginalLine &line : std::as_const(lines))
+            sources.append(QList<TextLayout::Source>(line.text.size()));
+    }
+    QList<QList<TextLayout::Mark>> marks = m_unitMarks;
+    for (int l = 0; l < lines.size(); ++l) {
+        if (l >= marks.size()) marks.append(QList<TextLayout::Mark>());
+        marks[l].resize(lines.at(l).text.size());
+    }
+    marks.resize(lines.size());
+    // The marks the framed text has now, line by line as it was typed.
+    const QList<TextLayout::Mark> typed = m_frame->charMarks();
+    QList<QList<TextLayout::Mark>> partMarks;
+    for (qsizetype k = 0, at = 0; k < parts.size(); at += parts.at(k).size() + 1, ++k) {
+        QList<TextLayout::Mark> own = typed.mid(at, parts.at(k).size());
+        own.resize(parts.at(k).size());
+        partMarks.append(own);
+    }
+    for (int k = int(framed.size()) - 1; k >= 0; --k) {
+        const TextLayout::OriginalLine &f = framed.at(k);
+        if (f.charX.isEmpty()) return std::nullopt;
+        const Spot spot = spotOf(lines, f);
+        if (spot.line < 0) return std::nullopt;
+        if (spot.joined) joinNextLine(lines, sources, marks, spot.line);
+        TextLayout::OriginalLine &line = lines[spot.line];
+        QList<TextLayout::Source> &own = sources[spot.line];
+        QList<TextLayout::Mark> &ownMarks = marks[spot.line];
+        const QString part = parts.at(k);
+        // An emptied editor still reports the places its last text had.
+        const QList<double> at = part.isEmpty() ? QList<double>{ 0.0 } : xs.value(k, { 0.0 });
+        if (at.size() != part.size() + 1 || own.size() != line.text.size()) return std::nullopt;
+        const double from = f.charX.first(), oldWidth = f.endX - from, newWidth = at.last();
+        const bool tail = spot.end < line.text.size();
+        const TextLayout::Source style = own.value(spot.first, own.value(qMax(0, spot.first - 1)));
+
+        const auto [shift, spaces, spaceX] = tail ? tailAfter(line, spot.first, spot.end, f, part, from, oldWidth, newWidth)
+                                                  : Tail{};
+
+        TextLayout::OriginalLine merged;
+        merged.baseline = line.baseline;
+        merged.text  = line.text.left(spot.first) + part + spaces + line.text.mid(spot.end);
+        merged.charX = line.charX.mid(0, spot.first);
+        for (int i = 0; i < part.size(); ++i) merged.charX.append(from + at.at(i));
+        merged.charX += spaceX;
+        for (int i = spot.end; i < line.charX.size(); ++i) merged.charX.append(line.charX.at(i) + shift);
+        // A changed line is set anew; its original objects go.
+        merged.objectStart = QList<bool>(merged.text.size(), false);
+        merged.endX = tail ? line.endX + shift : from + newWidth;
+        const QList<TextLayout::Source> mergedSources = own.mid(0, spot.first)
+            + QList<TextLayout::Source>(part.size() + spaces.size(), style) + own.mid(spot.end);
+        const QList<TextLayout::Mark> mergedMarks = ownMarks.mid(0, spot.first) + partMarks.at(k)
+            + QList<TextLayout::Mark>(spaces.size()) + ownMarks.mid(spot.end);
+        if (merged.text.trimmed().isEmpty()) {
+            lines.removeAt(spot.line);
+            sources.removeAt(spot.line);
+            marks.removeAt(spot.line);
+            continue;
+        }
+        const double left = qMin(line.rect.left(), merged.charX.first());
+        merged.rect = QRectF(left, line.rect.top(),
+                             qMax(merged.endX, line.rect.right() + shift) - left, line.rect.height());
+        line     = merged;
+        own      = mergedSources;
+        ownMarks = mergedMarks;
+    }
+
+    return unitWith(lines, sources, marks);
+}

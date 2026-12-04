@@ -22,9 +22,7 @@ QT_END_NAMESPACE
 
 class ImageAnnotation;
 
-#ifdef HAVE_PDF_RENDERING
 class PdfRenderer;
-#endif
 
 /// Placed images and detected image regions as an overlay layer over the canvas.
 class ImageAnnotationLayer : public QObject
@@ -34,9 +32,7 @@ class ImageAnnotationLayer : public QObject
 public:
     explicit ImageAnnotationLayer(PageCanvas *canvas, QObject *parent = nullptr);
 
-#ifdef HAVE_PDF_RENDERING
     void setSource(PdfRenderer *renderer, EditSession *session);
-#endif
 
     void setToolActive(bool active);
     bool toolActive() const { return m_toolActive; }
@@ -136,8 +132,6 @@ private:
     QPoint m_dragStart;
     QRect  m_dragPageRect;
 
-#ifdef HAVE_PDF_RENDERING
     PdfRenderer *m_renderer { nullptr };
     EditSession *m_session  { nullptr };
-#endif
 };

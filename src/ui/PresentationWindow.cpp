@@ -7,15 +7,13 @@
 #include <QLabel>
 #include <QTimer>
 
-#ifdef HAVE_PDF_RENDERING
-#  include "engine/document/PdfBackend.hpp"
-#endif
+#include "engine/document/PdfBackend.hpp"
 
 PresentationWindow::PresentationWindow(const QString &filePath, int startPage, QWidget *parent)
     : QWidget(parent, Qt::Window)
 {
     setAttribute(Qt::WA_DeleteOnClose);
-    setWindowTitle(tr("Präsentation"));
+    setWindowTitle(tr("Presentation"));
     setStyleSheet(QStringLiteral("background: black;"));
     setFocusPolicy(Qt::StrongFocus);
     setCursor(Qt::BlankCursor);
@@ -32,12 +30,9 @@ PresentationWindow::PresentationWindow(const QString &filePath, int startPage, Q
     m_fadeTimer->setInterval(2000);
     connect(m_fadeTimer, &QTimer::timeout, m_pageNum, &QLabel::hide);
 
-#ifdef HAVE_PDF_RENDERING
-
     m_backend = PdfBackend::create();
     if (m_backend && m_backend->open(filePath, nullptr))
         m_pageCount = m_backend->pageCount();
-#endif
 
     m_currentPage = qBound(0, startPage, qMax(0, m_pageCount - 1));
     showFullScreen();
@@ -45,7 +40,6 @@ PresentationWindow::PresentationWindow(const QString &filePath, int startPage, Q
 
 void PresentationWindow::renderCurrentPage()
 {
-#ifdef HAVE_PDF_RENDERING
     if (!m_backend || m_pageCount == 0) return;
 
     const QSizeF pagePts = m_backend->pageSizePts(m_currentPage);
@@ -56,7 +50,6 @@ void PresentationWindow::renderCurrentPage()
                                 winSz.height() / pagePts.height());
 
     m_pagePixmap = QPixmap::fromImage(m_backend->renderPage(m_currentPage, scale));
-#endif
     update();
 
     if (m_pageCount > 0) {

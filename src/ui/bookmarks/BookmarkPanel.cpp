@@ -72,19 +72,8 @@ private:
 
 }
 
-BookmarkPanel::BookmarkPanel(QWidget *parent)
-    : QWidget(parent)
+void BookmarkPanel::addHeader(QVBoxLayout *layout)
 {
-    setObjectName(QStringLiteral("BookmarkPanel"));
-    setAttribute(Qt::WA_StyledBackground, true);
-    setMinimumWidth(kMinWidth);
-    setMaximumWidth(kMaxWidth);
-    setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
-
-    auto *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(16, 18, 16, 14);
-    layout->setSpacing(12);
-
     auto *header = new QHBoxLayout;
     header->setContentsMargins(0, 0, 0, 0);
     m_title = new QLabel(this);
@@ -125,12 +114,10 @@ BookmarkPanel::BookmarkPanel(QWidget *parent)
     }
     actions->addStretch(1);
     layout->addLayout(actions);
+}
 
-    auto *divider = new QFrame(this);
-    divider->setObjectName(QStringLiteral("BookmarkDivider"));
-    divider->setFixedHeight(1);
-    layout->addWidget(divider);
-
+void BookmarkPanel::buildTree()
+{
     m_tree = new BookmarkTree(this);
     m_tree->setObjectName(QStringLiteral("BookmarkTree"));
     m_tree->setColumnCount(2);
@@ -158,13 +145,10 @@ BookmarkPanel::BookmarkPanel(QWidget *parent)
     m_emptyText->setWordWrap(true);
     emptyColumn->addWidget(m_emptyText);
     emptyColumn->addStretch(1);
+}
 
-    m_content = new QStackedWidget(this);
-    m_content->setObjectName(QStringLiteral("BookmarkContent"));
-    m_content->addWidget(m_tree);
-    m_content->addWidget(m_empty);
-    layout->addWidget(m_content, 1);
-
+void BookmarkPanel::connectTree()
+{
     connect(m_tree, &QTreeWidget::itemClicked, this,
             [this](QTreeWidgetItem *item) {
         const int page = item ? item->data(0, Qt::UserRole).toInt() : -1;
@@ -190,6 +174,37 @@ BookmarkPanel::BookmarkPanel(QWidget *parent)
             this, [this]() { moveBookmark(-1); });
     connect(m_moveDown, &QPushButton::clicked,
             this, [this]() { moveBookmark(1); });
+}
+
+BookmarkPanel::BookmarkPanel(QWidget *parent)
+    : QWidget(parent)
+{
+    setObjectName(QStringLiteral("BookmarkPanel"));
+    setAttribute(Qt::WA_StyledBackground, true);
+    setMinimumWidth(kMinWidth);
+    setMaximumWidth(kMaxWidth);
+    setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
+
+    auto *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(16, 18, 16, 14);
+    layout->setSpacing(12);
+
+    addHeader(layout);
+
+    auto *divider = new QFrame(this);
+    divider->setObjectName(QStringLiteral("BookmarkDivider"));
+    divider->setFixedHeight(1);
+    layout->addWidget(divider);
+
+    buildTree();
+
+    m_content = new QStackedWidget(this);
+    m_content->setObjectName(QStringLiteral("BookmarkContent"));
+    m_content->addWidget(m_tree);
+    m_content->addWidget(m_empty);
+    layout->addWidget(m_content, 1);
+
+    connectTree();
 
     retranslateUi();
     refreshTheme();

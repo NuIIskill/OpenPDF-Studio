@@ -3,10 +3,8 @@
 #include <QWidget>
 #include <QPixmap>
 
-#ifdef HAVE_PDF_RENDERING
-#  include <memory>
+#include <memory>
 class PdfBackend;
-#endif
 
 QT_BEGIN_NAMESPACE
 class QLabel;
@@ -37,8 +35,5 @@ private:
     QLabel *m_pageNum  { nullptr };
     QTimer *m_fadeTimer{ nullptr };
 
-#ifdef HAVE_PDF_RENDERING
-
     std::unique_ptr<PdfBackend> m_backend;
-#endif
 };

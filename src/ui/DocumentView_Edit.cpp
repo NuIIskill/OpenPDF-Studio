@@ -37,14 +37,6 @@
 
 #include <QFileInfo>
 
-#ifdef HAVE_QPDF
-#  include <qpdf/QPDF.hh>
-#  include <qpdf/QPDFPageDocumentHelper.hh>
-#  include <qpdf/QPDFPageObjectHelper.hh>
-#  include <qpdf/QPDFObjectHandle.hh>
-#  include <cstring>
-#endif
-
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -81,6 +73,15 @@ DocumentView::DocumentView(QWidget *parent)
     : QScrollArea(parent)
     , m_src(std::make_unique<DocumentSource>())
     , m_undoStack(new QUndoStack(this))
+{
+    buildCanvas();
+    createLayers();
+    createEngine();
+    createEditor();
+    connectEditing();
+}
+
+void DocumentView::buildCanvas()
 {
     setObjectName(QStringLiteral("DocumentView"));
     setFrameShape(QFrame::NoFrame);
@@ -134,7 +135,10 @@ DocumentView::DocumentView(QWidget *parent)
     m_canvas->installEventFilter(this);
     m_rubberBand = new QRubberBand(QRubberBand::Rectangle, viewport());
     retranslateUi();
+}
 
+void DocumentView::createLayers()
+{
     m_selection = new TextSelectionController(this, this);
     connect(m_selection, &TextSelectionController::focusRequested,
             this, [this]() { setFocus(Qt::MouseFocusReason); });
@@ -210,7 +214,10 @@ DocumentView::DocumentView(QWidget *parent)
     connect(m_drawingLayer, &DrawingLayer::strokesRemoved, this, [this](int page) {
         m_journal.recordChange({ DocumentHistory::Kind::DrawingRemoved, page });
     });
+}
 
+void DocumentView::createEngine()
+{
     connect(m_undoStack, &QUndoStack::indexChanged, this,
             [this] { m_journal.undoStackChanged(); });
 
@@ -260,8 +267,10 @@ DocumentView::DocumentView(QWidget *parent)
                 verticalScrollBar()->setValue(lbl->mapTo(m_canvas, QPoint(0, 0)).y() - 40);
         }, Qt::QueuedConnection);
     });
+}
 
-#ifdef HAVE_PDF_RENDERING
+void DocumentView::createEditor()
+{
     m_session     = new EditSession();
     m_editorFrame = new TextBoxFrame(m_canvas);
     connect(m_editorFrame, &TextBoxFrame::committed, this, &DocumentView::commitCurrentEdit);
@@ -327,7 +336,10 @@ DocumentView::DocumentView(QWidget *parent)
         m_edit.refreshLivePreview();
     });
     m_hover->setEditorFrame(m_editorFrame);
+}
 
+void DocumentView::connectEditing()
+{
     m_selection->setSource(m_src->renderer(), m_src.get());
     m_layoutEngine->setSource(m_src->renderer(), m_session, m_src->worker());
     m_annotations->setSource(m_src->backend(), m_src->worker());
@@ -335,24 +347,17 @@ DocumentView::DocumentView(QWidget *parent)
     m_noteLayer->setSource(m_src->backend(), m_session, m_undoStack);
     m_drawingLayer->setSource(m_session, m_undoStack);
     m_formLayer->setSource(m_src->backend(), m_session);
-#endif
 
     m_ocrEngine = new OcrEngine();
-#ifdef HAVE_PDF_RENDERING
 
     m_imageLayer->setSource(m_src->renderer(), m_session);
-#endif
 
     m_edit.attach(this, m_src.get(), m_editorFrame, m_zoomCtl, m_hover,
                   m_ocrEngine, m_undoStack);
 
     m_journal.attach(m_src.get(), m_undoStack, [this] { return documentState(); });
-#ifdef HAVE_PDF_RENDERING
     m_journal.setSession(m_session);
-#endif
-#ifdef HAVE_PDF_RENDERING
     m_edit.setSession(m_session);
-#endif
     m_editNotice = new EditNotice(viewport());
     connect(&m_edit, &EditController::noticeWanted, m_editNotice, &EditNotice::offer);
     connect(&m_edit, &EditController::fontSizeChanged,
@@ -375,7 +380,6 @@ DocumentView::DocumentView(QWidget *parent)
     connect(&m_edit, &EditController::changeRecorded, this,
             [this](const DocumentHistory::Change &c) { m_journal.recordChange(c); });
 
-#ifdef HAVE_PDF_RENDERING
     // Notes linked to text go with it while it is carried and when it is put down.
     const auto showFollowing = [this] {
         const auto move = m_edit.textMove();
@@ -390,7 +394,6 @@ DocumentView::DocumentView(QWidget *parent)
     m_edit.setMoveFollower([this](const EditController::TextMove &move, QUndoCommand *step) {
         m_noteLayer->follow(move.fromPage, move.from, move.toPage, move.by, move.lines, step);
     });
-#endif
 }
 
 DocumentView::~DocumentView()
@@ -399,48 +402,33 @@ DocumentView::~DocumentView()
     m_undoStack->disconnect(this);
 
     delete m_ocrEngine;
-#ifdef HAVE_PDF_RENDERING
 
     delete m_session;
-#endif
 }
 
 void DocumentView::setEditMode(bool on)
 {
     if (m_editMode == on) return;
-#ifdef HAVE_PDF_RENDERING
     commitCurrentEdit(m_editorFrame->currentText());
-#endif
     m_hover->hide();
     m_editMode = on;
     m_layoutEngine->setEditMode(on);
     if (!on) setTool(m_tool);
-#ifdef HAVE_PDF_RENDERING
     else if (m_tool == Tool::Text) m_edit.readScansNear(currentPage());
-#endif
 }
 
 QRectF DocumentView::editBounds() const
 {
-#ifdef HAVE_PDF_RENDERING
     return m_edit.activeEditPage >= 0 ? m_edit.activeEditBounds : QRectF();
-#else
-    return {};
-#endif
 }
 
 double DocumentView::editFontSizePt() const
 {
-#ifdef HAVE_PDF_RENDERING
     return m_edit.activeEditPage >= 0 ? m_edit.currentEditorFontSizePt : 0.0;
-#else
-    return 0.0;
-#endif
 }
 
 QRectF DocumentView::editFrameRect() const
 {
-#ifdef HAVE_PDF_RENDERING
     if (m_edit.activeEditPage < 0 || !m_editorFrame->isVisible()) return {};
     const QLabel *lbl = pageLabel(m_edit.activeEditPage);
     if (!lbl) return {};
@@ -448,22 +436,14 @@ QRectF DocumentView::editFrameRect() const
     const QRectF inner = m_editorFrame->innerCanvasRect();
     return QRectF((inner.topLeft() - QPointF(lbl->pos())) / scale,
                   inner.size() / scale);
-#else
-    return {};
-#endif
 }
 
 void DocumentView::rerenderPageWithBlank(int page, const QRectF &pdfBoundsPts)
 {
-#ifdef HAVE_PDF_RENDERING
     m_layoutEngine->rerenderPageWithBlank(page, pdfBoundsPts, m_edit.activeEditEraseRects,
                                           m_edit.activeEditScanned ? m_edit.currentBgColor : QColor());
-#else
-    Q_UNUSED(page) Q_UNUSED(pdfBoundsPts)
-#endif
 }
 
-#ifdef HAVE_PDF_RENDERING
 void DocumentView::discardEditHistory()
 {
     m_session->clearSuspended();
@@ -475,8 +455,6 @@ void DocumentView::discardEditHistory()
     m_undoStack->clear();
     m_journal.editsDiscarded();
 }
-
-#endif
 
 void DocumentView::undo()
 {
@@ -495,9 +473,7 @@ void DocumentView::showStep(bool forward)
     const DocumentHistory *history = m_journal.history();
     // An open box is taken first and is the step taken back: its page is watched as it shows now.
     int open = -1;
-#ifdef HAVE_PDF_RENDERING
     if (m_editorFrame->isVisible()) open = m_edit.activeEditPage;
-#endif
     const int steps = history->count();
     if (open >= 0) m_stepMark->watch(open);
     closeEditorBeforeUndo();
@@ -517,34 +493,24 @@ void DocumentView::showStep(bool forward)
 
 bool DocumentView::typingInBox() const
 {
-#ifdef HAVE_PDF_RENDERING
     return m_editorFrame->isVisible() && m_editorFrame->editor()->hasFocus();
-#else
-    return false;
-#endif
 }
 
 void DocumentView::stepInBox(bool forward)
 {
-#ifdef HAVE_PDF_RENDERING
     forward ? m_editorFrame->editor()->redo() : m_editorFrame->editor()->undo();
-#else
-    Q_UNUSED(forward)
-#endif
 }
 
 void DocumentView::closeEditorBeforeUndo()
 {
-#ifdef HAVE_PDF_RENDERING
     commitCurrentEdit(m_editorFrame->currentText());
-#endif
 }
 
-void DocumentView::keepScroll(const std::function<void()> &schliessen)
+void DocumentView::keepScroll(const std::function<void()> &closing)
 {
     const int x = horizontalScrollBar()->value();
     const int y = verticalScrollBar()->value();
-    schliessen();
+    closing();
     horizontalScrollBar()->setValue(x);
     verticalScrollBar()->setValue(y);
 
@@ -556,18 +522,12 @@ void DocumentView::keepScroll(const std::function<void()> &schliessen)
 
 void DocumentView::commitCurrentEdit(const QString &newText)
 {
-#ifdef HAVE_PDF_RENDERING
     keepScroll([this, &newText] { m_edit.commit(newText); });
-#else
-    Q_UNUSED(newText)
-#endif
 }
 
 void DocumentView::cancelCurrentEdit()
 {
-#ifdef HAVE_PDF_RENDERING
     keepScroll([this] { m_edit.cancel(); });
-#endif
 }
 
 void DocumentView::refreshEditorFontLive()                     { m_edit.refreshFontLive(); }
@@ -582,9 +542,7 @@ void DocumentView::setStartWidget(QWidget *widget)
 {
     auto *start = static_cast<QVBoxLayout *>(m_startPage->layout());
     start->insertWidget(start->count() - 1, widget, 0, Qt::AlignHCenter);
-#ifdef HAVE_PDF_RENDERING
     m_dropHint->hide();
-#endif
 }
 
 void DocumentView::setTextBoxDefaults(const TextBoxProperties &p) { m_edit.setTextBoxDefaults(p); }

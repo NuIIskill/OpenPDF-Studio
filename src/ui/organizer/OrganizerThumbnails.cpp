@@ -1,7 +1,5 @@
 #include "ui/organizer/OrganizerThumbnails.hpp"
 
-#ifdef HAVE_PDF_RENDERING
-
 #include "engine/document/DocumentWorker.hpp"
 #include "engine/document/OrganizerDoc.hpp"
 
@@ -53,5 +51,3 @@ void OrganizerThumbnails::listen(const QString &pdfPath, OrganizerDoc *doc)
         Q_EMIT rendered(pdfPath, page);
     });
 }
-
-#endif

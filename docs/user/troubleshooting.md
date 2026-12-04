@@ -8,9 +8,8 @@ reproduce an editing or saving problem on a backup. For source builds, consult [
 
 ## No PDF opens or a feature is missing
 
-PDFium is the only PDF backend. A source build can start without it but cannot
-open or process documents. Run `packaging/fetch-pdfium.sh` and rebuild; check
-the configure output for the detected PDFium backend.
+PDFium is the only PDF backend and a source build does not configure without
+it. Run `packaging/fetch-pdfium.sh` and configure again.
 
 | Missing feature | Check |
 | --- | --- |

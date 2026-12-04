@@ -19,4 +19,9 @@ class Exporting
 public:
     static void run(QWidget *parent, DocumentView *view, const ExportRequest &request,
                     SaveIndicator *indicator);
+
+private:
+    static void reportDone(QWidget *parent, const ExportRequest &request, SaveIndicator *indicator,
+                           const QString &shownName, const QStringList &changes, bool image,
+                           const QString &imageName);
 };

@@ -16,6 +16,8 @@ extern QColor IconChecked;
 extern QColor IconDisabled;
 extern QColor Success;
 
+QColor dangerColor();
+
 QString loadStyleSheet();
 
 void apply(const QString &mode);

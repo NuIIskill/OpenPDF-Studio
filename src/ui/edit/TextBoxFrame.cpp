@@ -128,69 +128,69 @@ void TextBoxFrame::growToFitText()
 
     const qreal fontPt = m_editor->fontPixelSizeF() / m_scale;
     const bool engine = m_editor->usesEngineLayout();
-    qreal brauchtW = m_boxPt.width();
-    qreal brauchtH = m_boxPt.height();
+    qreal neededW = m_boxPt.width();
+    qreal neededH = m_boxPt.height();
 
     if (m_growHorizontal)
-        brauchtW = qMax(m_editor->contentWidthPt() + (engine ? 0.1 : 0.0),
+        neededW = qMax(m_editor->contentWidthPt() + (engine ? 0.1 : 0.0),
                         m_minInnerWPt);
 
     if (m_growClamped && engine && !m_userSized
-            && m_editor->plainText().size() * fontPt * 0.15 <= freieBreitePt()) {
+            && m_editor->plainText().size() * fontPt * 0.15 <= freeWidthPt()) {
         // Growth stopped at the page edge while the text was still being
         // measured; once the unbroken text fits again it grows as before.
         m_editor->setLayoutBox(QSizeF(1e6, m_boxPt.height()), false);
         const qreal unbroken = m_editor->contentWidthPt() + 0.1;
-        if (const qreal frei = freieBreitePt(); frei > 0.0 && unbroken <= frei) {
+        if (const qreal room = freeWidthPt(); room > 0.0 && unbroken <= room) {
             m_growHorizontal = true;
             m_growClamped = false;
-            brauchtW = qMax(unbroken, m_minInnerWPt);
+            neededW = qMax(unbroken, m_minInnerWPt);
         }
         syncLayoutBox();
     }
 
-    if (const qreal frei = freieBreitePt(); m_growHorizontal && frei > 0.0 && brauchtW > frei) {
-        brauchtW = frei;
+    if (const qreal room = freeWidthPt(); m_growHorizontal && room > 0.0 && neededW > room) {
+        neededW = room;
         if (m_growHorizontal) {
             m_growHorizontal = false;
             m_growClamped = true;
             if (!engine) {
                 m_editor->setLineWrapMode(QTextEdit::WidgetWidth);
-                m_editor->document()->setTextWidth(brauchtW * m_scale);
+                m_editor->document()->setTextWidth(neededW * m_scale);
             }
         }
     }
 
     if (m_autoHeight) {
         if (engine) {
-            m_editor->setLayoutBox(QSizeF(brauchtW, m_boxPt.height()), !m_growHorizontal);
-            brauchtH = m_editor->contentHeightPt();
+            m_editor->setLayoutBox(QSizeF(neededW, m_boxPt.height()), !m_growHorizontal);
+            neededH = m_editor->contentHeightPt();
         } else {
             const int lines = qMax(1, m_editor->document()->blockCount());
             const qreal stepPt = m_editor->lineSpacingPt() > 0.0 ? m_editor->lineSpacingPt()
                                                                  : fontPt * 1.2;
-            brauchtH = (lines - 1) * stepPt + fontPt * 1.25;
+            neededH = (lines - 1) * stepPt + fontPt * 1.25;
         }
         const qreal floor = minInnerHeight(m_editor->fontPixelSizeF()) / m_scale;
-        brauchtH = qMax(brauchtH, floor);
+        neededH = qMax(neededH, floor);
         if (!m_pageRect.isNull()) {
-            const qreal frei = qMax(freieHoehePt(), floor);
-            setOverflow(brauchtH > frei + 0.5);
-            brauchtH = qMin(brauchtH, frei);
+            const qreal room = qMax(freeHeightPt(), floor);
+            setOverflow(neededH > room + 0.5);
+            neededH = qMin(neededH, room);
         }
     }
 
     if (m_userSized) {
-        brauchtW = qMax(brauchtW, m_boxPt.width());
-        brauchtH = qMax(brauchtH, m_boxPt.height());
+        neededW = qMax(neededW, m_boxPt.width());
+        neededH = qMax(neededH, m_boxPt.height());
     }
 
-    if (qFuzzyCompare(brauchtW + 1.0, m_boxPt.width() + 1.0)
-            && qFuzzyCompare(brauchtH + 1.0, m_boxPt.height() + 1.0)) {
+    if (qFuzzyCompare(neededW + 1.0, m_boxPt.width() + 1.0)
+            && qFuzzyCompare(neededH + 1.0, m_boxPt.height() + 1.0)) {
         syncLayoutBox();
         return;
     }
-    m_boxPt = QSizeF(brauchtW, brauchtH);
+    m_boxPt = QSizeF(neededW, neededH);
     syncLayoutBox();
     const QSize before = size();
     applyBoxSize();
@@ -205,7 +205,7 @@ void TextBoxFrame::setOverflow(bool overflow)
     update();
 }
 
-qreal TextBoxFrame::freieBreitePt() const
+qreal TextBoxFrame::freeWidthPt() const
 {
     if (m_pageRect.isNull()) return 0.0;
     // In points, so the room to the page edge does not change with the zoom.
@@ -221,9 +221,9 @@ qreal TextBoxFrame::freieBreitePt() const
         }
         return qMax(0.0, edge - left);
     }
-    const int innen = m_pageRect.right() - x() + 1
+    const int inside = m_pageRect.right() - x() + 1
                     - (m_decorations ? 2 * kPad : 0);
-    return innen > 0 ? (innen + 1) / m_scale : 0.0;
+    return inside > 0 ? (inside + 1) / m_scale : 0.0;
 }
 
 void TextBoxFrame::applyBoxSize()
@@ -240,14 +240,14 @@ void TextBoxFrame::applyBoxSize()
     if (w != width() || h != height()) resize(w, h);
 }
 
-qreal TextBoxFrame::freieHoehePt() const
+qreal TextBoxFrame::freeHeightPt() const
 {
     if (m_pageRect.isNull()) return 0.0;
     if (!m_pageSizePt.isEmpty() && m_hasInnerTopLeft)
         return qMax(0.0, m_pageSizePt.height() - (m_innerTopLeft.y() - m_pageRect.top()) / m_scale);
-    const int innen = m_pageRect.bottom() - y() + 1
+    const int inside = m_pageRect.bottom() - y() + 1
                     - (m_decorations ? 2 * kPad : 0);
-    return innen > 0 ? (innen + 1) / m_scale : 0.0;
+    return inside > 0 ? (inside + 1) / m_scale : 0.0;
 }
 
 int TextBoxFrame::minInnerHeight(qreal fontPixelSize)
@@ -470,8 +470,8 @@ TextBoxFrame::Handle TextBoxFrame::hitTest(const QPoint &p) const
 {
     const QRect in = innerRect();
 
-    constexpr int griff = 3;
-    if (in.adjusted(griff, griff, -griff, -griff).contains(p))
+    constexpr int grip = 3;
+    if (in.adjusted(grip, grip, -grip, -grip).contains(p))
         return Handle::None;
 
     const int zone = handleSize() + 2;
@@ -630,15 +630,15 @@ bool TextBoxFrame::eventFilter(QObject *watched, QEvent *event)
     }
 
     auto *me = static_cast<QMouseEvent *>(event);
-    const QPoint imRahmen = m_editor->viewport()->mapTo(this, me->pos());
+    const QPoint inFrame = m_editor->viewport()->mapTo(this, me->pos());
 
-    if (m_drag == Handle::None && hitTest(imRahmen) == Handle::None)
+    if (m_drag == Handle::None && hitTest(inFrame) == Handle::None)
         return QWidget::eventFilter(watched, event);
 
-    QMouseEvent weiter(me->type(), QPointF(imRahmen), me->scenePosition(),
+    QMouseEvent forwarded(me->type(), QPointF(inFrame), me->scenePosition(),
                        me->globalPosition(), me->button(), me->buttons(),
                        me->modifiers(), me->source());
-    QApplication::sendEvent(this, &weiter);
+    QApplication::sendEvent(this, &forwarded);
     return true;
 }
 
@@ -698,7 +698,7 @@ void TextBoxFrame::paintEvent(QPaintEvent *)
     const QRect in = innerRect();
 
     const int hw = handleSize();
-    const bool mitten = qMin(in.width(), in.height()) >= 40;
+    const bool midHandles = qMin(in.width(), in.height()) >= 40;
     const QRect ring = in;
 
     QPen pen(QColor(0x3B, 0x82, 0xF6), 1.0, Qt::CustomDashLine);
@@ -712,10 +712,10 @@ void TextBoxFrame::paintEvent(QPaintEvent *)
     const int mx = ring.center().x() - hw / 2, my = ring.center().y() - hw / 2;
     p.setPen(QPen(QColor(0x3B, 0x82, 0xF6), 1));
     p.setBrush(QColor(0x3B, 0x82, 0xF6));
-    QList<QPoint> ecken { QPoint(l, t), QPoint(r, t), QPoint(l, b), QPoint(r, b) };
-    if (mitten)
-        ecken << QPoint(mx, t) << QPoint(mx, b) << QPoint(l, my) << QPoint(r, my);
-    for (const QPoint &at : std::as_const(ecken))
+    QList<QPoint> corners { QPoint(l, t), QPoint(r, t), QPoint(l, b), QPoint(r, b) };
+    if (midHandles)
+        corners << QPoint(mx, t) << QPoint(mx, b) << QPoint(l, my) << QPoint(r, my);
+    for (const QPoint &at : std::as_const(corners))
         p.drawRect(QRect(at, QSize(hw, hw)));
 
     if (m_overflow) {

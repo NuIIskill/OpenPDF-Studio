@@ -1,10 +1,8 @@
 #pragma once
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
 #include "engine/document/PdfiumText.hpp"
 
-#include "fpdfview.h"
+#include <fpdfview.h>
 
 #include <QColor>
 #include <QImage>
@@ -107,5 +105,3 @@ bool onLine(const QRectF &area, const QLineF &along, double size);
 const QRectF *ownArea(const QList<QRectF> &areas, const QLineF &along, const QLineF &word, double size, bool part = false);
 
 }
-
-#endif

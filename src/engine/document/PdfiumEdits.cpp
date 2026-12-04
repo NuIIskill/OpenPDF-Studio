@@ -1,7 +1,5 @@
 #include "engine/document/PdfiumEdits.hpp"
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
 #include "engine/document/PdfiumImages.hpp"
 #include "engine/document/PdfiumPageSpace.hpp"
 #include "engine/document/PdfiumScanInk.hpp"
@@ -10,10 +8,10 @@
 #include "engine/edit/EditSession.hpp"
 #include "engine/edit/TextLayout.hpp"
 
-#include "fpdf_annot.h"
-#include "fpdf_doc.h"
-#include "fpdf_edit.h"
-#include "fpdf_text.h"
+#include <fpdf_annot.h>
+#include <fpdf_doc.h>
+#include <fpdf_edit.h>
+#include <fpdf_text.h>
 
 #include <QByteArray>
 #include <QHash>
@@ -786,5 +784,3 @@ void PdfiumEdits::showNoteHighlights(FPDF_PAGE page, int pageIndex, const EditSe
         FPDFPage_CloseAnnot(annotation);
     }
 }
-
-#endif

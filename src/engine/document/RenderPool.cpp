@@ -1,7 +1,5 @@
 #include "engine/document/RenderPool.hpp"
 
-#ifdef HAVE_PDF_RENDERING
-
 #include "engine/document/DocumentWorker.hpp"
 #include "engine/document/RenderServer.hpp"
 #include "app/SystemMemory.hpp"
@@ -324,5 +322,3 @@ void RenderPool::countLive()
     m_live = live;
     m_worker->helpersChanged();
 }
-
-#endif

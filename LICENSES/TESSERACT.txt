@@ -1,14 +1,14 @@
 Tesseract OCR (+ Leptonica): Apache-2.0 / BSD-2-Clause
 =======================================================
 
-OpenPDF Studio benutzt Tesseract für die Texterkennung auf gescannten Seiten.
-Die Windows-Pakete enthalten Tesseract 5.5.3 und Leptonica 1.87.0 aus Fedoras
-mingw64-Paketen sowie die Sprachdaten deu.traineddata, eng.traineddata und fra.traineddata
-(tessdata, Apache-2.0).
+OpenPDF Studio uses Tesseract for text recognition on scanned pages.
+The Windows packages contain Tesseract 5.5.3 and Leptonica 1.87.0 from Fedora's
+mingw64 packages as well as the language data deu.traineddata, eng.traineddata
+and fra.traineddata (tessdata, Apache-2.0).
 
-Enthaltene Lizenztexte:
-  - Tesseract und Sprachdaten: Apache License 2.0
-  - Leptonica: BSD-2-Clause-artige Leptonica-Lizenz
+License texts included:
+  - Tesseract and language data: Apache License 2.0
+  - Leptonica: BSD-2-Clause-style Leptonica license
 
 
 ==============================================================================

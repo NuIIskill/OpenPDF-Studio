@@ -6,6 +6,7 @@
 #include <QWidget>
 
 QT_BEGIN_NAMESPACE
+class QVBoxLayout;
 class QLabel;
 class QLineEdit;
 class QStackedWidget;
@@ -56,6 +57,9 @@ private:
     QList<PdfBookmark> *siblingsAt(const Path &path);
     PdfBookmark *bookmarkAt(const Path &path);
     void updateActions();
+    void addHeader(QVBoxLayout *layout);
+    void buildTree();
+    void connectTree();
     void addBookmark();
     void renameBookmark();
     void deleteBookmark();

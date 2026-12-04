@@ -1,12 +1,10 @@
 #include "ui/view/PageLayoutEngine.hpp"
 #include "ui/view/PageView.hpp"
 
-#ifdef HAVE_PDF_RENDERING
-#  include "engine/document/DocumentWorker.hpp"
-#  include "engine/document/PdfBackend.hpp"
-#  include "engine/edit/EditSession.hpp"
-#  include "engine/render/PdfRenderer.hpp"
-#endif
+#include "engine/document/DocumentWorker.hpp"
+#include "engine/document/PdfBackend.hpp"
+#include "engine/edit/EditSession.hpp"
+#include "engine/render/PdfRenderer.hpp"
 
 #include <QElapsedTimer>
 #include <QLabel>
@@ -14,7 +12,6 @@
 #include <QTimer>
 #include <QWidget>
 
-#ifdef HAVE_PDF_RENDERING
 EditSession PageLayoutEngine::stateFor(int page, bool withPreview) const
 {
     // The page under an edit's text laid over it keeps a scan's pixels: the
@@ -164,7 +161,6 @@ bool PageLayoutEngine::showsVersion(int page, int version) const
     const auto it = m_rendered.constFind(page);
     return it != m_rendered.cend() && it->zoom == m_zoom && it->version == version;
 }
-#endif
 
 void PageLayoutEngine::noteChanged(int page, int version, const QRect &pixels, qreal scale)
 {
@@ -176,36 +172,75 @@ void PageLayoutEngine::noteChanged(int page, int version, const QRect &pixels, q
 
 QRect PageLayoutEngine::changedAt(int page, qreal scale) const
 {
-#ifdef HAVE_PDF_RENDERING
     const auto it = m_changedPts.constFind(page);
     if (it == m_changedPts.cend()) return {};
     const QRect area = QRectF(it->topLeft() * scale, it->size() * scale).toAlignedRect()
                            .adjusted(-2, -2, 2, 2);
     return area.intersected(QRect(QPoint(), m_renderer->backend()->pixelSize(page, scale)));
-#else
-    Q_UNUSED(page) Q_UNUSED(scale)
-    return {};
-#endif
 }
 
 bool PageLayoutEngine::editedOnPage(int page) const
 {
-#ifdef HAVE_PDF_RENDERING
     if (m_blank.page == page || m_preview.page == page) return true;
     return m_session && (m_session->hasEditsOnPage(page) || m_session->hasImageEditsOnPage(page)
                          || m_session->hasDrawEditsOnPage(page)
                          || m_session->hasLinkEditsOnPage(page)
                          || m_session->hasRemovedHighlightsOnPage(page)
                          || m_session->hasFormChangesOnPage(page));
-#else
-    Q_UNUSED(page)
-    return false;
-#endif
+}
+
+// A part of a page rounds text and decodes images a little differently
+// from the whole page. The last exactly rendered state is rendered over
+// the same part as the new one; where both agree the exact pixels stay,
+// so text around the edit does not shift by a pixel.
+bool PageLayoutEngine::growAnchor(int page, Anchor &anchor, const QRect &need, qreal scale, const QRect &pageRect,
+                                  bool isTiled)
+{
+    // Room for the text to grow, mostly to the right and down.
+    const int pad = qRound(24 * scale);
+    const QRect grown = need.united(anchor.area)
+                            .adjusted(-pad / 4, -pad / 4, pad * 2, pad / 2)
+                            .intersected(pageRect);
+    const PdfBackend::AreaRender old = m_renderer->backend()->renderChanges(
+        page, scale, &anchor.state, grown, false);
+    if (!old.pixels.contains(grown)) return false;
+    QImage exact = old.image.copy(grown.translated(-old.pixels.topLeft()));
+    if (isTiled) {
+        m_tiles.capture(page, grown, exact);
+    } else {
+        QPainter painter(&exact);
+        painter.setCompositionMode(QPainter::CompositionMode_Source);
+        painter.drawImage(QPoint(), base(page, grown));
+    }
+    if (!anchor.exact.isNull()) {
+        QPainter painter(&exact);
+        painter.setCompositionMode(QPainter::CompositionMode_Source);
+        painter.drawImage(anchor.area.topLeft() - grown.topLeft(), anchor.exact);
+    }
+    anchor.render = old.image.copy(grown.translated(-old.pixels.topLeft()));
+    anchor.exact  = exact;
+    anchor.area   = grown;
+    return true;
+}
+
+QImage PageLayoutEngine::mergedWithAnchor(const QImage &image, const QRect &pixels, const Anchor &anchor)
+{
+    QImage merged = image;
+    if (anchor.area == pixels) {
+        const QPoint at = pixels.topLeft() - anchor.area.topLeft();
+        for (int y = 0; y < merged.height(); ++y) {
+            QRgb *out = reinterpret_cast<QRgb *>(merged.scanLine(y));
+            const QRgb *was  = reinterpret_cast<const QRgb *>(anchor.render.constScanLine(at.y() + y)) + at.x();
+            const QRgb *keep = reinterpret_cast<const QRgb *>(anchor.exact.constScanLine(at.y() + y)) + at.x();
+            for (int x = 0; x < merged.width(); ++x)
+                if (out[x] == was[x]) out[x] = keep[x];
+        }
+    }
+    return merged;
 }
 
 bool PageLayoutEngine::patchPage(int page)
 {
-#ifdef HAVE_PDF_RENDERING
     QLabel *lbl = m_pageLabels.value(page, nullptr);
     const auto it = m_rendered.constFind(page);
     const auto known = m_changed.constFind(page);
@@ -247,62 +282,18 @@ bool PageLayoutEngine::patchPage(int page)
                        && (editingHere || anchorIt->area.intersects(known->area));
     const QRect pageRect(QPoint(), full);
 
-    // A part of a page rounds text and decodes images a little differently
-    // from the whole page. The last exactly rendered state is rendered over
-    // the same part as the new one; where both agree the exact pixels stay,
-    // so text around the edit does not shift by a pixel.
-    const auto growAnchor = [&](const QRect &need) {
-        Anchor &anchor = *anchorIt;
-        // Room for the text to grow, mostly to the right and down.
-        const int pad = qRound(24 * scale);
-        const QRect grown = need.united(anchor.area)
-                                .adjusted(-pad / 4, -pad / 4, pad * 2, pad / 2)
-                                .intersected(pageRect);
-        const PdfBackend::AreaRender old = m_renderer->backend()->renderChanges(
-            page, scale, &anchor.state, grown, false);
-        if (!old.pixels.contains(grown)) return false;
-        QImage exact = old.image.copy(grown.translated(-old.pixels.topLeft()));
-        if (isTiled) {
-            m_tiles.capture(page, grown, exact);
-        } else {
-            QPainter painter(&exact);
-            painter.setCompositionMode(QPainter::CompositionMode_Source);
-            painter.drawImage(QPoint(), base(page, grown));
-        }
-        if (!anchor.exact.isNull()) {
-            QPainter painter(&exact);
-            painter.setCompositionMode(QPainter::CompositionMode_Source);
-            painter.drawImage(anchor.area.topLeft() - grown.topLeft(), anchor.exact);
-        }
-        anchor.render = old.image.copy(grown.translated(-old.pixels.topLeft()));
-        anchor.exact  = exact;
-        anchor.area   = grown;
-        return true;
-    };
     if (anchored && !known->area.isEmpty() && !anchorIt->area.contains(known->area))
-        growAnchor(known->area);
+        growAnchor(page, *anchorIt, known->area, scale, pageRect, isTiled);
 
     PdfBackend::AreaRender render = m_renderer->backend()->renderChanges(
         page, scale, &state, anchored ? known->area.united(anchorIt->area) : known->area, false);
     if (render.image.isNull() && !render.pixels.isEmpty()) return false;
     if (anchored && !render.image.isNull() && anchorIt->area != render.pixels
-            && growAnchor(render.pixels))
+            && growAnchor(page, *anchorIt, render.pixels, scale, pageRect, isTiled))
         render = m_renderer->backend()->renderChanges(page, scale, &state, anchorIt->area, false);
 
-    QImage merged = render.image;
-    if (anchored && !merged.isNull()) {
-        const Anchor &anchor = *anchorIt;
-        if (anchor.area == render.pixels) {
-            const QPoint at = render.pixels.topLeft() - anchor.area.topLeft();
-            for (int y = 0; y < merged.height(); ++y) {
-                QRgb *out = reinterpret_cast<QRgb *>(merged.scanLine(y));
-                const QRgb *was  = reinterpret_cast<const QRgb *>(anchor.render.constScanLine(at.y() + y)) + at.x();
-                const QRgb *keep = reinterpret_cast<const QRgb *>(anchor.exact.constScanLine(at.y() + y)) + at.x();
-                for (int x = 0; x < merged.width(); ++x)
-                    if (out[x] == was[x]) out[x] = keep[x];
-            }
-        }
-    }
+    const QImage merged = anchored && !render.image.isNull()
+        ? mergedWithAnchor(render.image, render.pixels, *anchorIt) : render.image;
 
     QPixmap base = it->pixmap;
     const int next = bumpVersion(page);
@@ -329,10 +320,6 @@ bool PageLayoutEngine::patchPage(int page)
     m_inexact.insert(page);
     m_settleTimer->start();
     return true;
-#else
-    Q_UNUSED(page)
-    return false;
-#endif
 }
 
 QImage PageLayoutEngine::base(int page, const QRect &pixels) const
@@ -346,7 +333,6 @@ QImage PageLayoutEngine::base(int page, const QRect &pixels) const
 
 void PageLayoutEngine::catchUpBase(int page)
 {
-#ifdef HAVE_PDF_RENDERING
     const auto stale = m_staleBase.constFind(page);
     if (stale == m_staleBase.cend()) return;
     const QRect area = stale->area;
@@ -366,9 +352,6 @@ void PageLayoutEngine::catchUpBase(int page)
     patchPixmap(it->pixmap, low.pixels, low.image);
     PageView::setPicture(lbl, it->pixmap);
     m_inexact.insert(page);
-#else
-    Q_UNUSED(page)
-#endif
 }
 
 void PageLayoutEngine::catchUpBases()
@@ -389,7 +372,6 @@ void PageLayoutEngine::patchPixmap(QPixmap &pixmap, const QRect &pixels, const Q
 
 void PageLayoutEngine::refreshPage(int page)
 {
-#ifdef HAVE_PDF_RENDERING
     // A page that is slow to render is not patched on the GUI thread: every
     // step of a drag or every key would stall the window. The worker renders
     // the new state and the picture on screen stays until it is there. A
@@ -419,10 +401,6 @@ void PageLayoutEngine::refreshPage(int page)
     // A patch longer than a frame stutters a drag: the worker takes the page from then on.
     if (patched && clock.elapsed() >= kSyncRenderMs) m_slowToPatch.insert(page);
     if (patched) return;
-#else
-    if (patchPage(page)) return;
-#endif
-#ifdef HAVE_PDF_RENDERING
     // Without a render of the page at this zoom yet, as while zooming, it is
     // rendered on the worker like after any zoom step; the stand-in from the
     // zoom before shows until then.
@@ -433,7 +411,6 @@ void PageLayoutEngine::refreshPage(int page)
         scheduleRender(0);
         return;
     }
-#endif
     m_rendered.remove(page);
     renderNow(page);
 }
@@ -451,9 +428,7 @@ void PageLayoutEngine::rerenderPageWithBlank(int page, const QRectF &pdfBoundsPt
 void PageLayoutEngine::setPreviewEdits(int page, const QList<EditSession::Edit> &given)
 {
     QList<EditSession::Edit> edits = given;
-#ifdef HAVE_PDF_RENDERING
     if (m_draggingText || m_drag.page >= 0) followDrag(page, edits);
-#endif
     if (m_preview.page == page && m_preview.edits == edits) return;
     const int was = m_preview.page;
     if (page != was) m_textBase = m_textAsked = {};
@@ -461,7 +436,6 @@ void PageLayoutEngine::setPreviewEdits(int page, const QList<EditSession::Edit> 
     m_preview = { page, edits };
     if (was >= 0 && was != page) refreshSoon(was);
     if (page >= 0) refreshSoon(page);
-#ifdef HAVE_PDF_RENDERING
     if (page >= 0 && !m_draggingText) {
         if (!m_prepareDragTimer) {
             m_prepareDragTimer = new QTimer(this);
@@ -471,7 +445,6 @@ void PageLayoutEngine::setPreviewEdits(int page, const QList<EditSession::Edit> 
         }
         m_prepareDragTimer->start();
     }
-#endif
 }
 
 void PageLayoutEngine::refreshSoon(int page)
@@ -487,7 +460,5 @@ void PageLayoutEngine::refreshQueued()
     const QSet<int> pages = std::exchange(m_refreshQueue, {});
     for (int page : pages)
         if (page >= 0 && page < m_pageLabels.size()) refreshPage(page);
-#ifdef HAVE_PDF_RENDERING
     if (pages.contains(m_drag.page)) checkDrag();
-#endif
 }

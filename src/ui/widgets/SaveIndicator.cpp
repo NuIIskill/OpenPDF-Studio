@@ -1,4 +1,4 @@
-#include "ui/SaveIndicator.hpp"
+#include "ui/widgets/SaveIndicator.hpp"
 
 #include "ui/theme/Theme.hpp"
 

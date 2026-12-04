@@ -26,6 +26,21 @@ with `--render-server`, the program is a render helper of a running window (see
 `MainWindow` owns the frame: `TopToolbar`, `FormatBar`, `DrawBar`,
 `LeftSidebar`, `BookmarkPanel`, the tool panels, `RightSidebar` and
 `StatusBar`. Every tab is one `DocumentView` in a `QStackedWidget`.
+The tabs are a `DocTabBar` (`ui/bars/`) in the `TopToolbar`. It paints them
+itself and reorders them while the pointer stays in the strip; pulled out of
+the strip or sideways past the window's edge, a tab becomes a `QDrag`. Another
+window takes the drop anywhere, on its strip at the mark shown there. The drop
+is only noted, and the strip the drag came from moves the tab once its drag has
+returned, so no window changes under a running drag.
+`MainWindow::sendTab()` hands the `DocumentView` over: `detachView()` cuts its
+connections to the window and `adoptView()` makes them in the other one, so the
+document, its edits and its change log stay as they are. A drop on nothing
+opens another `MainWindow` for the tab (`pullOutTab()`), which refreshes its
+theme as the first window does at startup and takes over edit mode and tool,
+and a window that gave away its last tab closes. Every window is a whole frame. All of them use the
+first window's `SessionRecovery`, which ends the session when the last one
+closes; the first window is the one `App` owns, and closed before the others it
+lets go of its documents and stays hidden.
 An elevated window gets no OLE drops from Explorer, so there `ShellFileDrop`
 takes the shell's `WM_DROPFILES` and hands them on as an ordinary Qt drop.
 

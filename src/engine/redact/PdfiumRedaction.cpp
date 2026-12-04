@@ -1,15 +1,13 @@
 #include "engine/redact/PdfiumRedaction.hpp"
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
 #include "engine/document/PdfiumPageSpace.hpp"
 #include "engine/document/PdfiumText.hpp"
 #include "engine/document/PdfiumTextCut.hpp"
 
-#include "fpdf_annot.h"
-#include "fpdf_edit.h"
-#include "fpdf_text.h"
-#include "fpdf_transformpage.h"
+#include <fpdf_annot.h>
+#include <fpdf_edit.h>
+#include <fpdf_text.h>
+#include <fpdf_transformpage.h>
 
 #include <QColor>
 #include <QDebug>
@@ -473,6 +471,40 @@ int indexOf(FPDF_PAGE page, FPDF_PAGEOBJECT obj)
 
 }
 
+namespace {
+
+// Takes the cut objects off the page, sets the kept text again and covers the areas.
+bool takeOut(FPDF_PAGE page, int pageIndex, const PdfiumTextCut::Result &text, const QList<FPDF_PAGEOBJECT> &dropped,
+             const std::vector<PathCut> &paths, const std::vector<std::shared_ptr<PdfiumText::Typeset>> &rest,
+             const QList<QRectF> &areas, const PdfiumPageSpace &space, int turns)
+{
+    std::vector<FPDF_PAGEOBJECT> removed;
+    const auto take = [&](FPDF_PAGEOBJECT obj) {
+        if (!FPDFPage_RemoveObject(page, obj)) return false;
+        removed.push_back(obj);
+        return true;
+    };
+    bool ok = true;
+    for (FPDF_PAGEOBJECT obj : std::as_const(text.cut)) ok = ok && take(obj);
+    for (FPDF_PAGEOBJECT obj : std::as_const(dropped)) ok = ok && take(obj);
+    for (const PathCut &cut : paths) {
+        const int index = indexOf(page, cut.obj);
+        for (int k = 0; k < cut.parts.size(); ++k)
+            if (!FPDFPage_InsertObjectAtIndex(page, cut.parts.at(k), size_t(index + k)))
+                FPDFPageObj_Destroy(cut.parts.at(k));
+        ok = ok && take(cut.obj);
+    }
+    dropAnnotations(page, areas, space);
+    for (const auto &line : rest) line->insertInto(page, space);
+    cover(page, areas, space);
+    for (FPDF_PAGEOBJECT obj : removed) FPDFPageObj_Destroy(obj);
+    FPDFPage_SetRotation(page, turns);
+    if (!ok) qWarning() << "[Redaction] an object on page" << pageIndex + 1 << "could not be removed";
+    return ok;
+}
+
+}
+
 bool PdfiumRedaction::apply(FPDF_DOCUMENT doc, FPDF_PAGE page, int pageIndex,
                             const QList<QRectF> &shownAreas, bool asImage, bool &inPlace,
                             Raster *raster)
@@ -558,29 +590,7 @@ bool PdfiumRedaction::apply(FPDF_DOCUMENT doc, FPDF_PAGE page, int pageIndex,
         rest.push_back(PdfiumTextCut::setAgain(doc, page, textPage, pageIndex, line, nullptr));
     FPDFText_ClosePage(textPage);
 
-    std::vector<FPDF_PAGEOBJECT> removed;
-    const auto take = [&](FPDF_PAGEOBJECT obj) {
-        if (!FPDFPage_RemoveObject(page, obj)) return false;
-        removed.push_back(obj);
-        return true;
-    };
-    bool ok = true;
-    for (FPDF_PAGEOBJECT obj : std::as_const(text.cut)) ok = ok && take(obj);
-    for (FPDF_PAGEOBJECT obj : std::as_const(dropped)) ok = ok && take(obj);
-    for (const PathCut &cut : paths) {
-        const int index = indexOf(page, cut.obj);
-        for (int k = 0; k < cut.parts.size(); ++k)
-            if (!FPDFPage_InsertObjectAtIndex(page, cut.parts.at(k), size_t(index + k)))
-                FPDFPageObj_Destroy(cut.parts.at(k));
-        ok = ok && take(cut.obj);
-    }
-    dropAnnotations(page, areas, space);
-    for (const auto &line : rest) line->insertInto(page, space);
-    cover(page, areas, space);
-    for (FPDF_PAGEOBJECT obj : removed) FPDFPageObj_Destroy(obj);
-    FPDFPage_SetRotation(page, turns);
-    if (!ok) qWarning() << "[Redaction] an object on page" << pageIndex + 1 << "could not be removed";
-    return ok;
+    return takeOut(page, pageIndex, text, dropped, paths, rest, areas, space, turns);
 }
 
 QStringList PdfiumRedaction::leaks(FPDF_DOCUMENT doc, FPDF_PAGE page, const QList<QRectF> &areas)
@@ -657,5 +667,3 @@ QStringList PdfiumRedaction::leaks(FPDF_DOCUMENT doc, FPDF_PAGE page, const QLis
     }
     return found;
 }
-
-#endif

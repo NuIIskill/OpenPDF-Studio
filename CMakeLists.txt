@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
-# Zentrale Versionsquelle: version.txt im Repo-Root (auch von build.sh und
-# packaging/windows/package-win.sh gelesen).
+# The one source of the version: version.txt in the repository root (also read
+# by build.sh and packaging/windows/package-win.sh).
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/version.txt" OPENPDF_VERSION)
 string(STRIP "${OPENPDF_VERSION}" OPENPDF_VERSION)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS version.txt)
@@ -56,27 +56,31 @@ target_include_directories(OpenPDFStudio PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
 
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(OpenPDFStudio PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
+endif()
+
 target_link_libraries(OpenPDFStudio PRIVATE
     Qt6::Core
     Qt6::Widgets
     Qt6::Gui
-    # Nur für die Update-Prüfung (app/UpdateChecker), den einzigen Netzzugriff
-    # im Programm. Teil von qtbase, deshalb REQUIRED statt optional.
+    # Only for the update check (app/UpdateChecker), the program's only network
+    # access. Part of qtbase, hence REQUIRED and not optional.
     Qt6::Network
 )
 
 # ── PDFium ───────────────────────────────────────────────────────────────────
-# Bezogen über packaging/fetch-pdfium.sh (Version gepinnt, Prüfsumme geprüft).
-# Dieselbe Engine, die auch in Qt6::Pdf steckt, hier ohne Qt-Hülle und auf
-# beiden Plattformen in derselben Version.
+# Fetched by packaging/fetch-pdfium.sh (version pinned, checksum verified).
+# The same engine that is inside Qt6::Pdf, here without the Qt wrapper and in
+# the same version on both platforms.
 #
-# Seit Schritt 10 das EINZIGE Backend: Qt6::Pdf und Poppler sind draußen. Ohne
-# PDFium kann dieser Build keine PDFs anzeigen. Die Anwendung startet, aber
-# HAVE_PDF_RENDERING ist nicht gesetzt und jede Dokumentfunktion fehlt.
+# It is the only backend and it is required: every document function builds
+# on it, so configuring stops when it is missing.
 #
-# PDFium_DIR wird direkt gesetzt statt über CMAKE_PREFIX_PATH: beim Cross-Build
-# sucht find_package() wegen CMAKE_FIND_ROOT_PATH_MODE_PACKAGE=ONLY nur noch im
-# Sysroot. Ein direkt gesetztes <Paket>_DIR gilt trotzdem.
+# PDFium_DIR is set directly and not through CMAKE_PREFIX_PATH: in a cross
+# build find_package() only searches the sysroot because of
+# CMAKE_FIND_ROOT_PATH_MODE_PACKAGE=ONLY. A <Package>_DIR set directly still
+# applies.
 if(NOT DEFINED PDFium_DIR)
     if(WIN32)
         set(PDFium_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/pdfium/win-x64")
@@ -84,12 +88,12 @@ if(NOT DEFINED PDFium_DIR)
         set(PDFium_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/pdfium/linux-x64")
     endif()
 endif()
-# PDFiumConfig.cmake sucht seine Dateien mit find_path()/find_file(). Beim
-# Cross-Build beschränkt die mingw-Toolchain beide auf CMAKE_FIND_ROOT_PATH
-# (MODE_INCLUDE/LIBRARY = ONLY), und der projektlokale Prefix liegt außerhalb:
-# gefunden würde dort nichts. Für diesen einen Aufruf auf BOTH stellen und
-# danach zurücksetzen; die gesuchten Namen (fpdfview.h, pdfium.dll) gibt es auf
-# dem Host nicht, es kann also nichts Falsches einsammeln.
+# PDFiumConfig.cmake looks for its files with find_path()/find_file(). In a
+# cross build the mingw toolchain restricts both to CMAKE_FIND_ROOT_PATH
+# (MODE_INCLUDE/LIBRARY = ONLY), and the project-local prefix lies outside of
+# it, so nothing would be found. Set to BOTH for this one call and restored
+# afterwards; the names searched for (fpdfview.h, pdfium.dll) do not exist on
+# the host, so nothing wrong can be picked up.
 set(_openpdf_saved_include_mode "${CMAKE_FIND_ROOT_PATH_MODE_INCLUDE}")
 set(_openpdf_saved_library_mode "${CMAKE_FIND_ROOT_PATH_MODE_LIBRARY}")
 set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE BOTH)
@@ -97,29 +101,27 @@ set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY BOTH)
 find_package(PDFium QUIET)
 set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE "${_openpdf_saved_include_mode}")
 set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY "${_openpdf_saved_library_mode}")
-if(PDFium_FOUND)
-    message(STATUS "PDFium ${PDFium_VERSION}: Backend gebaut")
-    target_compile_definitions(OpenPDFStudio PRIVATE HAVE_PDFIUM HAVE_PDF_RENDERING)
-    target_link_libraries(OpenPDFStudio PRIVATE pdfium)
-    # Die Bibliothek liegt unter third_party/ und nicht im Systempfad; ohne
-    # RPATH findet das gebaute Programm sie beim Start nicht. Für die
-    # Auslieferung setzt das Packaging seinen eigenen Pfad (Schritt 11).
-    if(UNIX AND NOT APPLE)
-        get_filename_component(_pdfium_libdir "${PDFium_LIBRARY}" DIRECTORY)
-        set_property(TARGET OpenPDFStudio APPEND PROPERTY BUILD_RPATH "${_pdfium_libdir}")
-        # libpdfium.so exports the functions of its own FreeType. Loaded ahead
-        # of the system's, it would also serve Qt's text drawing, from the GUI
-        # thread while the worker renders with it, and the heap breaks. PDFium
-        # calls its copy directly, so the system FreeType goes first for Qt.
-        find_library(OPENPDF_SYSTEM_FREETYPE NAMES freetype libfreetype.so.6)
-        if(OPENPDF_SYSTEM_FREETYPE)
-            target_link_options(OpenPDFStudio PRIVATE "LINKER:--push-state,--no-as-needed"
-                                "${OPENPDF_SYSTEM_FREETYPE}" "LINKER:--pop-state")
-        endif()
+if(NOT PDFium_FOUND)
+    message(FATAL_ERROR "PDFium is missing and the program cannot be built without it.\n"
+                        "    Fix with: packaging/fetch-pdfium.sh")
+endif()
+message(STATUS "PDFium ${PDFium_VERSION}: backend built")
+target_link_libraries(OpenPDFStudio PRIVATE pdfium)
+# The library lies under third_party/ and not on the system path; without an
+# RPATH the built program does not find it at startup. For delivery the
+# packaging sets its own path.
+if(UNIX AND NOT APPLE)
+    get_filename_component(_pdfium_libdir "${PDFium_LIBRARY}" DIRECTORY)
+    set_property(TARGET OpenPDFStudio APPEND PROPERTY BUILD_RPATH "${_pdfium_libdir}")
+    # libpdfium.so exports the functions of its own FreeType. Loaded ahead
+    # of the system's, it would also serve Qt's text drawing, from the GUI
+    # thread while the worker renders with it, and the heap breaks. PDFium
+    # calls its copy directly, so the system FreeType goes first for Qt.
+    find_library(OPENPDF_SYSTEM_FREETYPE NAMES freetype libfreetype.so.6)
+    if(OPENPDF_SYSTEM_FREETYPE)
+        target_link_options(OpenPDFStudio PRIVATE "LINKER:--push-state,--no-as-needed"
+                            "${OPENPDF_SYSTEM_FREETYPE}" "LINKER:--pop-state")
     endif()
-else()
-    message(WARNING "PDFium fehlt. Dieser Build kann keine PDFs anzeigen.\n"
-                    "    Beheben mit: packaging/fetch-pdfium.sh")
 endif()
 
 if(Qt6PrintSupport_FOUND)
@@ -127,7 +129,7 @@ if(Qt6PrintSupport_FOUND)
     target_link_libraries(OpenPDFStudio PRIVATE Qt6::PrintSupport)
 endif()
 
-target_include_directories(OpenPDFStudio PRIVATE
+target_include_directories(OpenPDFStudio SYSTEM PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src/3rdparty
 )
 
@@ -144,10 +146,10 @@ if(qpdf_FOUND)
     message(STATUS "qpdf ${qpdf_VERSION}: vector PDF save enabled")
     target_compile_definitions(OpenPDFStudio PRIVATE HAVE_QPDF)
     set(OPENPDF_HAVE_QPDF TRUE)
-    # qpdf::libqpdf, nicht "qpdf": der Config-Export definiert nur das Ziel mit
-    # Namensraum. Ein blankes "qpdf" ist für CMake bloß ein Bibliotheksname und
-    # bringt keine Include-Pfade mit. Auf Linux fällt das nicht auf, weil die
-    # Header ohnehin unter /usr/include liegen, beim Cross-Build fehlen sie.
+    # qpdf::libqpdf, not "qpdf": the config export only defines the namespaced
+    # target. A bare "qpdf" is just a library name to CMake and carries no
+    # include paths. On Linux that goes unnoticed because the headers are under
+    # /usr/include anyway; in the cross build they are missing.
     target_link_libraries(OpenPDFStudio PRIVATE qpdf::libqpdf)
 elseif(PkgConfig_FOUND)
     pkg_check_modules(QPDF QUIET libqpdf)
@@ -188,7 +190,7 @@ else()
     message(STATUS "Digital signatures: off, qpdf is required")
 endif()
 
-# ── Rich Media: modules/rich-media (source-available, siehe LICENSES/) ───────
+# ── Rich Media: modules/rich-media (source-available, see LICENSES/) ─────────
 # Licensed separately and therefore its own directory. A checkout without
 # modules/ configures and builds unchanged; only playback and embedding are
 # missing then.
@@ -214,15 +216,15 @@ if(OPENPDF_RICH_MEDIA AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/modules/rich-media
     # to succeed and then behave differently from every other build, with
     # settings that quietly did nothing. Half a module is worse than none.
     if(OPENPDF_HAVE_QPDF AND _openpdf_media_ok)
-        message(STATUS "Rich Media: Modul gebaut")
+        message(STATUS "Rich Media: module built")
         target_compile_definitions(OpenPDFStudio PRIVATE HAVE_RICH_MEDIA)
         target_include_directories(OpenPDFStudio PRIVATE
             ${CMAKE_CURRENT_SOURCE_DIR}/modules)
         if(WIN32)
-            # DirectShow, dahinter MFPlay. Alles Teil von Windows, es wird
-            # dafür nichts mitgeliefert. mfplay/mfplat fehlen hier absichtlich:
-            # die beiden DLLs werden zur Laufzeit geladen, damit ein Windows N
-            # ohne Media Feature Pack das Programm noch starten kann.
+            # DirectShow, with MFPlay behind it. All of it is part of Windows,
+            # nothing is shipped for it. mfplay/mfplat are left out on purpose:
+            # both DLLs are loaded at runtime, so that a Windows N without the
+            # Media Feature Pack can still start the program.
             target_link_libraries(OpenPDFStudio PRIVATE
                 mfuuid strmiids ole32 oleaut32 uuid)
         else()
@@ -239,9 +241,9 @@ if(OPENPDF_RICH_MEDIA AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/modules/rich-media
         endif()
         list(JOIN _openpdf_missing " " _openpdf_missing_line)
         message(WARNING
-            "Rich Media: nicht gebaut. Dieser Build kann Medien weder "
-            "abspielen noch einbetten.\n"
-            "    Beheben mit: sudo dnf install ${_openpdf_missing_line}")
+            "Rich Media: not built. This build can neither play nor embed "
+            "media.\n"
+            "    Fix with: sudo dnf install ${_openpdf_missing_line}")
     endif()
 endif()
 
@@ -317,10 +319,10 @@ install(TARGETS OpenPDFStudio
     RUNTIME DESTINATION bin
 )
 
-# PDFium wird mitgeliefert: es gibt dafür kein Systempaket, weder in Fedora noch
-# in Debian. Die Bibliothek landet in einem eigenen Verzeichnis und wird über
-# RPATH gefunden, nicht in /usr/lib, wo sie mit nichts kollidieren soll.
-if(PDFium_FOUND AND UNIX AND NOT APPLE)
+# PDFium is shipped along: there is no system package for it, neither in Fedora
+# nor in Debian. The library goes into a directory of its own and is found
+# through RPATH, not in /usr/lib, where it must not collide with anything.
+if(UNIX AND NOT APPLE)
     install(FILES "${PDFium_LIBRARY}"
         DESTINATION lib/openpdf-studio
     )
@@ -334,8 +336,8 @@ install(FILES packaging/appimage/openpdf-studio.desktop
     OPTIONAL
 )
 
-# Die Lizenzübersicht allein reicht nicht: sie verweist auf LICENSES/, also
-# muss das Verzeichnis mit ausgeliefert werden.
+# The license overview alone is not enough: it refers to LICENSES/, so that
+# directory has to be shipped with it.
 install(FILES LICENSE
     DESTINATION share/doc/OpenPDFStudio
 )
@@ -354,8 +356,8 @@ install(FILES packaging/appimage/README.md
 )
 
 # ── CPack: RPM + DEB ─────────────────────────────────────────────────────────
-# Gebaut über packaging/linux/package-linux.sh (nicht direkt cpack aufrufen:
-# das Skript setzt Prefix/Ausgabepfad und schiebt die Artefakte nach dist/).
+# Built through packaging/linux/package-linux.sh (do not call cpack directly:
+# the script sets prefix and output path and moves the artifacts to dist/).
 if(UNIX AND NOT APPLE)
     set(CPACK_PACKAGE_NAME "openpdf-studio")
     set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
@@ -390,22 +392,22 @@ page organizer, annotations, OCR and export to PDF, DOCX and image formats.")
     # The TIFF and WebP image plugins are loaded at runtime, so AUTOREQ cannot see them.
     set(CPACK_RPM_PACKAGE_REQUIRES "qt6-qtimageformats")
     set(CPACK_RPM_PACKAGE_URL "${CPACK_PACKAGE_HOMEPAGE_URL}")
-    # Der RPM-Generator übernimmt CPACK_PACKAGE_DESCRIPTION nicht automatisch.
+    # The RPM generator does not take over CPACK_PACKAGE_DESCRIPTION by itself.
     set(CPACK_RPM_PACKAGE_DESCRIPTION "${CPACK_PACKAGE_DESCRIPTION}")
     set(CPACK_RPM_FILE_NAME RPM-DEFAULT)
-    # rpmbuild leitet Requires automatisch aus den ELF-Sonames ab. Die
-    # mitgelieferte libpdfium.so darf dabei nicht als fremde Abhängigkeit
-    # auftauchen. Sie liegt im Paket selbst und wird über RPATH gefunden.
-    # AUTOPROV OFF allein genügt dafür nicht: das unterdrückt nur das Provides
-    # der Bibliothek, das aus dem Binary abgeleitete Requires bleibt stehen und
-    # ist dann von nichts erfüllbar: dnf bricht mit "nothing provides
-    # libpdfium.so()(64bit)" ab. Die Requires-Seite muss deshalb zusätzlich
-    # über den rpm-Filter raus. Der doppelte Backslash ist Absicht: der
-    # Makro-Expander von rpm frisst eine Ebene, in der Spec landet \\. als \.
+    # rpmbuild derives Requires from the ELF sonames by itself. The shipped
+    # libpdfium.so must not show up there as a foreign dependency: it is in the
+    # package itself and is found through RPATH. AUTOPROV OFF alone is not
+    # enough for that: it only suppresses the library's Provides, while the
+    # Requires derived from the binary stays and nothing can satisfy it, so dnf
+    # stops with "nothing provides libpdfium.so()(64bit)". The Requires side
+    # therefore has to go through the rpm filter as well. The double backslash
+    # is intended: rpm's macro expander eats one level, so \\. ends up in the
+    # spec as \.
     set(CPACK_RPM_PACKAGE_AUTOREQ ON)
     set(CPACK_RPM_PACKAGE_AUTOPROV OFF)
     set(CPACK_RPM_SPEC_MORE_DEFINE "%global __requires_exclude ^libpdfium\\\\.so")
-    # Diese Verzeichnisse gehören filesystem/hicolor-icon-theme, nicht mitpaketieren.
+    # These directories belong to filesystem/hicolor-icon-theme and are not packaged.
     set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
         /usr/share/applications
         /usr/share/icons
@@ -416,9 +418,9 @@ page organizer, annotations, OCR and export to PDF, DOCX and image formats.")
     )
 
     # ── DEB (Debian/Ubuntu) ──────────────────────────────────────────────────
-    # dpkg-shlibdeps funktioniert beim Bauen auf Fedora nicht (keine Debian-
-    # Shlib-Datenbank) → Depends werden explizit gepflegt. Alternativen-Syntax
-    # deckt die t64-Umbenennung ab Ubuntu 24.04 mit ab.
+    # dpkg-shlibdeps does not work when building on Fedora (no Debian shlib
+    # database), so Depends is maintained by hand. The alternatives syntax also
+    # covers the t64 renaming from Ubuntu 24.04 on.
     set(CPACK_DEBIAN_PACKAGE_SECTION "graphics")
     set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
     set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "${CPACK_PACKAGE_HOMEPAGE_URL}")
@@ -431,7 +433,7 @@ page organizer, annotations, OCR and export to PDF, DOCX and image formats.")
     # problem because AUTOREQ reads the sonames out of the binary.
     set(CPACK_DEBIAN_PACKAGE_DEPENDS
         "libqt6core6 | libqt6core6t64, libqt6gui6, libqt6widgets6, libqt6printsupport6, libqt6network6, libqt6multimedia6, libqpdf29 | libqpdf29t64, libgnutls30 | libgnutls30t64, libp11-kit0, libtesseract5 | libtesseract5t64, zlib1g, qt6-image-formats-plugins")
-    # libqt6pdf6 ist raus: die PDF-Engine ist PDFium und liegt im Paket.
+    # libqt6pdf6 is not listed: the PDF engine is PDFium and ships in the package.
     # ffmpeg only converts video while embedding it and is genuinely optional.
     set(CPACK_DEBIAN_PACKAGE_SUGGESTS "ffmpeg")
 

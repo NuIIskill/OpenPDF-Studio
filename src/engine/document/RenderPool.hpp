@@ -1,7 +1,5 @@
 #pragma once
 
-#ifdef HAVE_PDF_RENDERING
-
 #include <QByteArray>
 #include <QList>
 #include <QObject>
@@ -66,5 +64,3 @@ private:
     quint64           m_nextJob { 1 };
     std::atomic<int>  m_live { 0 };
 };
-
-#endif

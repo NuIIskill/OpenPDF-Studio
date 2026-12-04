@@ -11,14 +11,8 @@
 #include <QScrollArea>
 #include <QVBoxLayout>
 
-QWidget *SettingsPanel::buildShortcutsPage()
+void SettingsPanel::addShortcutHead(QWidget *page, QVBoxLayout *outer)
 {
-    auto *page = new QWidget(this);
-    page->setObjectName(QStringLiteral("SettingsScrollContent"));
-    auto *outer = new QVBoxLayout(page);
-    outer->setContentsMargins(0, 0, 0, 0);
-    outer->setSpacing(0);
-
     {
         auto *hdr = new QWidget(page);
         hdr->setObjectName(QStringLiteral("SettingsScrollContent"));
@@ -72,6 +66,82 @@ QWidget *SettingsPanel::buildShortcutsPage()
         hl->addWidget(colKey, 1);
         outer->addWidget(hdr);
     }
+}
+
+void SettingsPanel::addShortcutList(QWidget *page, QVBoxLayout *outer)
+{
+    auto *scroll = new QScrollArea(page);
+    scroll->setObjectName(QStringLiteral("SettingsScroll"));
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scroll->setWidgetResizable(true);
+
+    auto *listW = new QWidget;
+    listW->setObjectName(QStringLiteral("SettingsScrollContent"));
+    auto *vl = new QVBoxLayout(listW);
+    vl->setContentsMargins(0, 0, 0, 0);
+    vl->setSpacing(0);
+
+    struct Def { const char *label; const char *key; const char *seq; };
+    static const Def kDefs[] = {
+        { QT_TR_NOOP("Save"),          "save",     "Ctrl+S"       },
+        { QT_TR_NOOP("Save As"),       "saveas",   "Ctrl+Shift+S" },
+        { QT_TR_NOOP("Print"),         "print",    "Ctrl+P"       },
+        { QT_TR_NOOP("Open"),          "open",     "Ctrl+O"       },
+        { QT_TR_NOOP("Add to Current Document"), "openhere", "Ctrl+Shift+O" },
+        { QT_TR_NOOP("Undo"),          "undo",     "Ctrl+Z"       },
+        { QT_TR_NOOP("Redo"),          "redo",     "Ctrl+Y"       },
+        { QT_TR_NOOP("Find"),          "find",     "Ctrl+F"       },
+        { QT_TR_NOOP("Text Tool"),     "texttool", "T"            },
+        { QT_TR_NOOP("Notes"),         "comment",  "N"            },
+        { QT_TR_NOOP("Zoom In"),       "zoomin",       "Ctrl++"       },
+        { QT_TR_NOOP("Zoom Out"),      "zoomout",      "Ctrl+-"       },
+        { QT_TR_NOOP("Presentation"),  "presentation", "F5"           },
+    };
+
+    m_shortcutRows.clear();
+    m_shortcutKeys.clear();
+    bool first = true;
+    for (const auto &def : kDefs) {
+        if (!first) {
+            auto *sep = new QFrame(listW);
+            sep->setObjectName(QStringLiteral("SettingsSeparator"));
+            sep->setFrameShape(QFrame::HLine);
+            vl->addWidget(sep);
+        }
+        first = false;
+
+        const QKeySequence appDefault = QKeySequence::fromString(
+            QLatin1String(def.seq), QKeySequence::PortableText);
+        const QKeySequence saved = m_settings->shortcut(
+            QLatin1String(def.key), appDefault);
+
+        auto *srow = new ShortcutRow(tr(def.label), appDefault, listW);
+        srow->setCurrentSequence(saved);
+
+        m_shortcutRows.append(srow);
+        m_shortcutKeys.append(QLatin1String(def.key));
+
+        connect(srow, &ShortcutRow::editStarted, this, [this, srow]() {
+            for (ShortcutRow *r : m_shortcutRows)
+                if (r != srow) r->cancelIfEditing();
+        });
+        vl->addWidget(srow);
+    }
+    vl->addStretch(1);
+    scroll->setWidget(listW);
+    outer->addWidget(scroll, 1);
+}
+
+QWidget *SettingsPanel::buildShortcutsPage()
+{
+    auto *page = new QWidget(this);
+    page->setObjectName(QStringLiteral("SettingsScrollContent"));
+    auto *outer = new QVBoxLayout(page);
+    outer->setContentsMargins(0, 0, 0, 0);
+    outer->setSpacing(0);
+
+    addShortcutHead(page, outer);
 
     {
         auto *sep = new QFrame(page);
@@ -80,69 +150,7 @@ QWidget *SettingsPanel::buildShortcutsPage()
         outer->addWidget(sep);
     }
 
-    {
-        auto *scroll = new QScrollArea(page);
-        scroll->setObjectName(QStringLiteral("SettingsScroll"));
-        scroll->setFrameShape(QFrame::NoFrame);
-        scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-        scroll->setWidgetResizable(true);
-
-        auto *listW = new QWidget;
-        listW->setObjectName(QStringLiteral("SettingsScrollContent"));
-        auto *vl = new QVBoxLayout(listW);
-        vl->setContentsMargins(0, 0, 0, 0);
-        vl->setSpacing(0);
-
-        struct Def { const char *label; const char *key; const char *seq; };
-        static const Def kDefs[] = {
-            { QT_TR_NOOP("Save"),          "save",     "Ctrl+S"       },
-            { QT_TR_NOOP("Save As"),       "saveas",   "Ctrl+Shift+S" },
-            { QT_TR_NOOP("Print"),         "print",    "Ctrl+P"       },
-            { QT_TR_NOOP("Open"),          "open",     "Ctrl+O"       },
-            { QT_TR_NOOP("Add to Current Document"), "openhere", "Ctrl+Shift+O" },
-            { QT_TR_NOOP("Undo"),          "undo",     "Ctrl+Z"       },
-            { QT_TR_NOOP("Redo"),          "redo",     "Ctrl+Y"       },
-            { QT_TR_NOOP("Find"),          "find",     "Ctrl+F"       },
-            { QT_TR_NOOP("Text Tool"),     "texttool", "T"            },
-            { QT_TR_NOOP("Notes"),         "comment",  "N"            },
-            { QT_TR_NOOP("Zoom In"),       "zoomin",       "Ctrl++"       },
-            { QT_TR_NOOP("Zoom Out"),      "zoomout",      "Ctrl+-"       },
-            { QT_TR_NOOP("Presentation"),  "presentation", "F5"           },
-        };
-
-        m_shortcutRows.clear();
-        m_shortcutKeys.clear();
-        bool first = true;
-        for (const auto &def : kDefs) {
-            if (!first) {
-                auto *sep = new QFrame(listW);
-                sep->setObjectName(QStringLiteral("SettingsSeparator"));
-                sep->setFrameShape(QFrame::HLine);
-                vl->addWidget(sep);
-            }
-            first = false;
-
-            const QKeySequence appDefault = QKeySequence::fromString(
-                QLatin1String(def.seq), QKeySequence::PortableText);
-            const QKeySequence saved = m_settings->shortcut(
-                QLatin1String(def.key), appDefault);
-
-            auto *srow = new ShortcutRow(tr(def.label), appDefault, listW);
-            srow->setCurrentSequence(saved);
-
-            m_shortcutRows.append(srow);
-            m_shortcutKeys.append(QLatin1String(def.key));
-
-            connect(srow, &ShortcutRow::editStarted, this, [this, srow]() {
-                for (ShortcutRow *r : m_shortcutRows)
-                    if (r != srow) r->cancelIfEditing();
-            });
-            vl->addWidget(srow);
-        }
-        vl->addStretch(1);
-        scroll->setWidget(listW);
-        outer->addWidget(scroll, 1);
-    }
+    addShortcutList(page, outer);
 
     {
         auto *bar = new QFrame(page);

@@ -1,9 +1,7 @@
 #pragma once
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
-#include "fpdf_edit.h"
-#include "fpdfview.h"
+#include <fpdf_edit.h>
+#include <fpdfview.h>
 
 #include <QPointF>
 #include <QtGlobal>
@@ -96,5 +94,3 @@ private:
     QTransform m_toPdf;
     int        m_turns { 0 };
 };
-
-#endif

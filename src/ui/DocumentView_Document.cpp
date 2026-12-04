@@ -34,14 +34,6 @@
 #include <QEventLoop>
 #include <QFileInfo>
 
-#ifdef HAVE_QPDF
-#  include <qpdf/QPDF.hh>
-#  include <qpdf/QPDFPageDocumentHelper.hh>
-#  include <qpdf/QPDFPageObjectHelper.hh>
-#  include <qpdf/QPDFObjectHandle.hh>
-#  include <cstring>
-#endif
-
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -106,13 +98,11 @@ void DocumentView::clearDocument()
         m_viewMode = ViewMode::Single;
         Q_EMIT viewModeChanged(ViewMode::Single);
     }
-#ifdef HAVE_PDF_RENDERING
     m_hover->hide();
     discardEditHistory();
     m_edit.forgetScans();
 
     m_src->close();
-#endif
     m_src->setContentPath(QString());
     m_info->clear();
     m_journal.closed();
@@ -120,9 +110,7 @@ void DocumentView::clearDocument()
     m_bookmarksDirty = false;
     Q_EMIT bookmarkDataChanged();
 
-#ifdef HAVE_PDF_RENDERING
     m_imageLayer->setSource(m_src->renderer(), m_session);
-#endif
     m_src->setPageCount(0);
     m_lastReportedPage = -1;
 
@@ -161,25 +149,18 @@ const std::optional<PdfProtection> &DocumentView::pendingProtection() const
 
 DocumentInfo::Permissions DocumentView::permissions() const
 {
-#ifdef HAVE_PDF_RENDERING
     if (m_src->backend() && m_protectionLayer->ownerPassword().isEmpty())
         return m_src->backend()->permissions();
-#endif
     return {};
 }
 
 bool DocumentView::unlockPermissions(const QString &ownerPassword)
 {
-#ifdef HAVE_PDF_RENDERING
     if (!m_src->backend()
             || !m_src->backend()->isOwnerPassword(m_src->contentPath(), ownerPassword))
         return false;
     m_protectionLayer->unlock(ownerPassword);
     return true;
-#else
-    Q_UNUSED(ownerPassword)
-    return false;
-#endif
 }
 
 QString DocumentView::permissionsPassword() const
@@ -200,7 +181,6 @@ bool DocumentView::openContent(const QString &path, const QString &suggestedPath
     if (m_viewMode == ViewMode::Grid)
         setViewMode(ViewMode::Single);
 
-#ifdef HAVE_PDF_RENDERING
     m_spinner->showNow();
     if (!m_src->open(path, askPassword())) {
         m_spinner->setBusy(m_layoutEngine->busy());
@@ -233,23 +213,6 @@ bool DocumentView::openContent(const QString &path, const QString &suggestedPath
     m_lastReportedPage = 0;
     Q_EMIT pageChanged(1, m_src->pageCount());
     return true;
-
-#else
-    m_src->setContentPath(path);
-    m_journal.opened(suggestedPath);
-    m_bookmarks.clear();
-    m_bookmarksDirty = false;
-    Q_EMIT bookmarkDataChanged();
-    m_src->setPageCount(1);
-    m_find->documentChanged();
-    m_startPage->show();
-    retranslateUi();
-    m_journal.noteDocumentOpened(change);
-    Q_EMIT fileOpened(m_src->contentPath(), m_src->pageCount());
-    m_lastReportedPage = 0;
-    Q_EMIT pageChanged(1, m_src->pageCount());
-    return true;
-#endif
 }
 
 bool DocumentView::openWorkingCopy(const QString &contentPath,
@@ -281,7 +244,6 @@ bool DocumentView::openWorkingCopy(const QString &contentPath,
 
 bool DocumentView::removeSignature(const QString &field)
 {
-#ifdef HAVE_PDF_RENDERING
     const QString source = m_src->contentPath();
     if (source.isEmpty() || hasUnsavedEdits()) return false;
     const QString work = m_journal.copyToWorkingFile(source, currentFile());
@@ -300,15 +262,10 @@ bool DocumentView::removeSignature(const QString &field)
         return false;
     }
     return true;
-#else
-    return false;
-#endif
 }
 
 bool DocumentView::saveToFile(const QString &path)
 {
-#ifdef HAVE_PDF_RENDERING
-
     m_journal.prepareSave();
     m_signatureLayer->clearError();
     commitCurrentEdit(m_editorFrame->currentText());
@@ -386,10 +343,6 @@ bool DocumentView::saveToFile(const QString &path)
     m_journal.savedOverBase(path, reopened);
     m_info->load(path, protecting ? newPassword.toStdString() : password);
     return true;
-#else
-    Q_UNUSED(path)
-    return false;
-#endif
 }
 
 void DocumentView::setBookmarks(const QList<PdfBookmark> &bookmarks)
@@ -407,7 +360,6 @@ bool DocumentView::bookmarkEditingAvailable() const
         && editableBookmarks(m_bookmarks);
 }
 
-#ifdef HAVE_PDF_RENDERING
 QString DocumentView::stageDocument(const QString &path)
 {
     auto *backend = m_src->backend();
@@ -456,7 +408,6 @@ bool DocumentView::finishStaging(const QString &staging, bool conform)
     return !conform
         || m_writeGate.conform(WriteGrant(staging), PdfPwStore::forQpdf(m_src->contentPath()));
 }
-#endif
 
 namespace {
 
@@ -477,23 +428,17 @@ WriteGrant DocumentView::newWorkingCopy() const
 
 bool DocumentView::writeRecoveryCopy(const QString &path)
 {
-#ifdef HAVE_PDF_RENDERING
     if (path.isEmpty() || path == m_src->contentPath()) return false;
 
     const bool keepBytes = !hasEditsBesideSignatures() && !m_signatureLayer->hasPending();
     const QString staging = keepBytes ? copyContent(path) : stageDocument(path);
     if (staging.isEmpty()) return false;
     return SafeWrite::commit(staging, path);
-#else
-    Q_UNUSED(path)
-    return false;
-#endif
 }
 
 void DocumentView::writeRecoveryCopyInBackground(const QString &path,
                                                  const std::function<void(bool)> &done)
 {
-#ifdef HAVE_PDF_RENDERING
     const bool usable = !path.isEmpty() && path != m_src->contentPath()
                      && m_src->backend() && m_src->pageCount() > 0;
     // An edit open in its editor is out of the session until it is taken again: the copy holds it as the history does.
@@ -518,13 +463,8 @@ void DocumentView::writeRecoveryCopyInBackground(const QString &path,
         done(ok && SafeWrite::commit(staging, path));
     });
     m_src->worker()->writeCopy(WriteGrant(staging), session);
-#else
-    Q_UNUSED(path)
-    done(false);
-#endif
 }
 
-#ifdef HAVE_PDF_RENDERING
 bool DocumentView::hasEditsBesideSignatures() const
 {
     if (m_journal.hasUnsavedSessionEdits() || m_bookmarksDirty) return true;
@@ -569,8 +509,6 @@ bool DocumentView::detachSourceFrom(const QString &saveTarget)
     return true;
 }
 
-#endif
-
 DocumentHistory::DocumentState DocumentView::documentState() const
 {
     DocumentHistory::DocumentState state;
@@ -579,11 +517,9 @@ DocumentHistory::DocumentState DocumentView::documentState() const
     for (const auto &p : placed)
         state.images.append({ p.page, p.pdfBounds, p.image });
     state.bookmarks = m_bookmarks;
-#ifdef HAVE_PDF_RENDERING
     state.edits.insert(ImageAnnotationLayer::changesKey(), m_imageLayer->changeState());
     state.edits.insert(kTextKey, m_edit.encodedEdits());
     state.edits.insert(kDrawingsKey, m_drawingLayer->encodedState());
-#endif
     state.edits.insert(kNotesKey, m_noteLayer->encodedState());
     state.edits.insert(kLinksKey, m_linkLayer->encodedState());
     for (const PageOverlay *overlay : std::as_const(m_overlays)) {
@@ -595,7 +531,6 @@ DocumentHistory::DocumentState DocumentView::documentState() const
 
 void DocumentView::applyState(const DocumentHistory::DocumentState &state)
 {
-#ifdef HAVE_PDF_RENDERING
     QList<ImageAnnotationLayer::Placed> images;
     images.reserve(state.images.size());
     for (const DocumentHistory::ImageState &s : state.images)
@@ -605,7 +540,6 @@ void DocumentView::applyState(const DocumentHistory::DocumentState &state)
     // Entries from before these were kept leave them to the undo stack.
     if (state.edits.contains(kTextKey))     m_edit.restoreEncodedEdits(state.edits.value(kTextKey));
     if (state.edits.contains(kDrawingsKey)) m_drawingLayer->restoreEncoded(state.edits.value(kDrawingsKey));
-#endif
     if (state.edits.contains(kNotesKey)) m_noteLayer->restoreEncoded(state.edits.value(kNotesKey));
     if (state.edits.contains(kLinksKey)) m_linkLayer->restoreEncoded(state.edits.value(kLinksKey));
     if (state.bookmarks != m_bookmarks) {
@@ -686,7 +620,6 @@ private:
 
 bool DocumentView::resumeTimeline(const QString &archive, const QString &target)
 {
-#ifdef HAVE_PDF_RENDERING
     std::optional<DocumentJournal::Resumable> timeline = DocumentJournal::readResumable(archive);
     if (!timeline) return false;
     const QString work = m_journal.copyToWorkingFile(timeline->baseFile, target);
@@ -715,44 +648,28 @@ bool DocumentView::resumeTimeline(const QString &archive, const QString &target)
     const DocumentJournal::RestoreGuard guard = m_journal.restoring();
     applyState(now);
     return true;
-#else
-    Q_UNUSED(archive) Q_UNUSED(target)
-    return false;
-#endif
 }
 
 DocumentSource::PasswordAsker DocumentView::askPassword()
 {
-#ifdef HAVE_PDF_RENDERING
     return [this](const QString &file, bool retry) -> std::optional<QString> {
         PasswordDialog prompt(QFileInfo(file).fileName(), retry, this);
         if (prompt.exec() != QDialog::Accepted) return std::nullopt;
         return prompt.password();
     };
-#else
-    return {};
-#endif
 }
 
 void DocumentView::resetContentProvider()
 {
-#ifdef HAVE_PDF_RENDERING
-
     m_src->resetContentProvider();
     m_hover->setSource(m_src->contentProvider(), m_session);
-#endif
 }
 
 bool DocumentView::pdfRenderingAvailable() const
 {
-#ifdef HAVE_PDF_RENDERING
     return true;
-#else
-    return false;
-#endif
 }
 
-#ifdef HAVE_PDF_RENDERING
 DocumentExporter::Sources DocumentView::exportSources() const
 {
     DocumentExporter::Sources src;
@@ -764,18 +681,12 @@ DocumentExporter::Sources DocumentView::exportSources() const
     src.backend   = m_src->backend();
     return src;
 }
-#endif
 
 QList<DocxPage> DocumentView::allPageContent(const QList<int> &pages,
                                              const DocxExportOptions &options,
                                              const std::function<bool(int, int)> &progress)
 {
-#ifdef HAVE_PDF_RENDERING
     return DocumentExporter(exportSources()).allPageContent(pages, options, progress);
-#else
-    Q_UNUSED(pages) Q_UNUSED(options) Q_UNUSED(progress)
-    return {};
-#endif
 }
 
 void DocumentView::setBusy(bool busy)
@@ -788,11 +699,6 @@ bool DocumentView::exportPagesToImages(const QString &outputPath, int quality,
                                        const QList<int> &pages,
                                        const std::function<bool(int, int)> &progress)
 {
-#ifdef HAVE_PDF_RENDERING
     return DocumentExporter(exportSources())
         .exportPagesToImages(outputPath, quality, pages, progress);
-#else
-    Q_UNUSED(outputPath) Q_UNUSED(quality) Q_UNUSED(pages) Q_UNUSED(progress)
-    return false;
-#endif
 }

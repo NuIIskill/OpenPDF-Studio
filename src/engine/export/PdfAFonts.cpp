@@ -2,6 +2,7 @@
 
 #ifdef HAVE_QPDF
 
+#include "engine/document/BigEndian.hpp"
 #include "engine/edit/StandardFont.hpp"
 #include "engine/export/GlyphNames.hpp"
 
@@ -176,22 +177,12 @@ QStringList candidatesFor(const QString &family)
     return out;
 }
 
-quint16 u16(const QByteArray &d, qsizetype at)
-{
-    return at + 2 <= d.size() ? quint16((quint8(d.at(at)) << 8) | quint8(d.at(at + 1))) : 0;
-}
+using BigEndian::put16;
+using BigEndian::put32;
+using BigEndian::u16;
+using BigEndian::u32;
 
 qint16 s16(const QByteArray &d, qsizetype at) { return qint16(u16(d, at)); }
-
-quint32 u32(const QByteArray &d, qsizetype at) { return (quint32(u16(d, at)) << 16) | u16(d, at + 2); }
-
-void put16(QByteArray &out, quint16 v) { out.append(char(v >> 8)).append(char(v & 0xFF)); }
-
-void put32(QByteArray &out, quint32 v)
-{
-    put16(out, quint16(v >> 16));
-    put16(out, quint16(v & 0xFFFF));
-}
 
 QString plainName(const QString &family) { return family.toLower().remove(u' '); }
 
@@ -444,6 +435,77 @@ QString subsetTag(const QString &seed)
 
 }
 
+namespace {
+
+QRawFont standInFor(QPDFObjectHandle font, const Wanted &wanted, const Encoding &encoding,
+                    const std::set<int> &codes, bool &missing)
+{
+    QPDFObjectHandle widths = font.getKey("/Widths");
+    QPDFObjectHandle first = font.getKey("/FirstChar");
+    QRawFont chosen;
+    for (const QString &candidate : candidatesFor(wanted.family)) {
+        const QRawFont raw = faceFor(candidate, wanted.bold, wanted.italic);
+        if (!raw.isValid()) continue;
+        bool fits = true;
+        for (const int code : codes) {
+            const quint32 glyph = glyphFor(raw, encoding.unicode[size_t(code)]);
+            if (!glyph) {
+                missing = true;
+                fits = false;
+                break;
+            }
+            const int index = first.isInteger() ? code - int(first.getIntValue()) : -1;
+            if (widths.isArray() && index >= 0 && index < widths.getArrayNItems()
+                    && widths.getArrayItem(index).isNumber()
+                    && std::abs(widths.getArrayItem(index).getNumericValue()
+                                - widthOf(raw, glyph)) > 2.0) {
+                fits = false;
+                break;
+            }
+        }
+        if (fits) {
+            chosen = raw;
+            break;
+        }
+    }
+    return chosen;
+}
+
+void writeEmbedded(QPDF &pdf, QPDFObjectHandle font, const QRawFont &chosen, const Encoding &encoding,
+                   const std::set<int> &codes)
+{
+    std::set<quint32> glyphs;
+    int firstCode = -1, lastCode = -1;
+    std::array<int, 256> advance {};
+    for (int c = 0; c < 256; ++c) {
+        const quint32 glyph = glyphFor(chosen, encoding.unicode[size_t(c)]);
+        if (!glyph) continue;
+        if (codes.count(c)) glyphs.insert(glyph);
+        advance[size_t(c)] = widthOf(chosen, glyph);
+        if (firstCode < 0) firstCode = c;
+        lastCode = c;
+    }
+    if (firstCode < 0) firstCode = lastCode = 32;
+    QPDFObjectHandle newWidths = QPDFObjectHandle::newArray();
+    for (int c = firstCode; c <= lastCode; ++c)
+        newWidths.appendItem(QPDFObjectHandle::newInteger(advance[size_t(c)]));
+
+    const QByteArray program = subsetProgram(chosen, glyphs);
+    const QString psName = postScriptName(chosen);
+    const QString name = subsetTag(psName + QString::number(font.getObjectID())) + u'+' + psName;
+    const bool serif = StandardFont::kindOf(chosen.familyName()) == StandardFont::Kind::Serif;
+    font.replaceKey("/Subtype", QPDFObjectHandle::newName("/TrueType"));
+    font.replaceKey("/BaseFont", QPDFObjectHandle::newName("/" + name.toStdString()));
+    font.replaceKey("/FirstChar", QPDFObjectHandle::newInteger(firstCode));
+    font.replaceKey("/LastChar", QPDFObjectHandle::newInteger(lastCode));
+    font.replaceKey("/Widths", newWidths);
+    font.replaceKey("/Encoding", encoding.object);
+    font.replaceKey("/FontDescriptor",
+                    descriptorFor(pdf, chosen, program, name.toStdString(), serif));
+}
+
+}
+
 void PdfAFonts::embed(QPDF &pdf, const PdfAContent::Use &use, PdfA::Report &report)
 {
     for (const auto &entry : use.fonts) {
@@ -490,35 +552,8 @@ void PdfAFonts::embed(QPDF &pdf, const PdfAContent::Use &use, PdfA::Report &repo
             continue;
         }
 
-        QPDFObjectHandle widths = font.getKey("/Widths");
-        QPDFObjectHandle first = font.getKey("/FirstChar");
-        QRawFont chosen;
         bool missing = false;
-        for (const QString &candidate : candidatesFor(wanted.family)) {
-            const QRawFont raw = faceFor(candidate, wanted.bold, wanted.italic);
-            if (!raw.isValid()) continue;
-            bool fits = true;
-            for (const int code : used.codes) {
-                const quint32 glyph = glyphFor(raw, encoding.unicode[size_t(code)]);
-                if (!glyph) {
-                    missing = true;
-                    fits = false;
-                    break;
-                }
-                const int index = first.isInteger() ? code - int(first.getIntValue()) : -1;
-                if (widths.isArray() && index >= 0 && index < widths.getArrayNItems()
-                        && widths.getArrayItem(index).isNumber()
-                        && std::abs(widths.getArrayItem(index).getNumericValue()
-                                    - widthOf(raw, glyph)) > 2.0) {
-                    fits = false;
-                    break;
-                }
-            }
-            if (fits) {
-                chosen = raw;
-                break;
-            }
-        }
+        const QRawFont chosen = standInFor(font, wanted, encoding, used.codes, missing);
         if (!chosen.isValid()) {
             report.blockers << (missing
                 ? QCoreApplication::translate("PdfA", "The font \"%1\" is not embedded and no installed "
@@ -529,34 +564,7 @@ void PdfAFonts::embed(QPDF &pdf, const PdfAContent::Use &use, PdfA::Report &repo
             continue;
         }
 
-        std::set<quint32> glyphs;
-        int firstCode = -1, lastCode = -1;
-        std::array<int, 256> advance {};
-        for (int c = 0; c < 256; ++c) {
-            const quint32 glyph = glyphFor(chosen, encoding.unicode[size_t(c)]);
-            if (!glyph) continue;
-            if (used.codes.count(c)) glyphs.insert(glyph);
-            advance[size_t(c)] = widthOf(chosen, glyph);
-            if (firstCode < 0) firstCode = c;
-            lastCode = c;
-        }
-        if (firstCode < 0) firstCode = lastCode = 32;
-        QPDFObjectHandle newWidths = QPDFObjectHandle::newArray();
-        for (int c = firstCode; c <= lastCode; ++c)
-            newWidths.appendItem(QPDFObjectHandle::newInteger(advance[size_t(c)]));
-
-        const QByteArray program = subsetProgram(chosen, glyphs);
-        const QString psName = postScriptName(chosen);
-        const QString name = subsetTag(psName + QString::number(font.getObjectID())) + u'+' + psName;
-        const bool serif = StandardFont::kindOf(chosen.familyName()) == StandardFont::Kind::Serif;
-        font.replaceKey("/Subtype", QPDFObjectHandle::newName("/TrueType"));
-        font.replaceKey("/BaseFont", QPDFObjectHandle::newName("/" + name.toStdString()));
-        font.replaceKey("/FirstChar", QPDFObjectHandle::newInteger(firstCode));
-        font.replaceKey("/LastChar", QPDFObjectHandle::newInteger(lastCode));
-        font.replaceKey("/Widths", newWidths);
-        font.replaceKey("/Encoding", encoding.object);
-        font.replaceKey("/FontDescriptor",
-                        descriptorFor(pdf, chosen, program, name.toStdString(), serif));
+        writeEmbedded(pdf, font, chosen, encoding, used.codes);
         report.changes << QCoreApplication::translate("PdfA",
             "The font \"%1\" was embedded as %2.").arg(shown, chosen.familyName());
     }

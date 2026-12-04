@@ -330,6 +330,49 @@ static void settleWeight(const Measured &m, Match &best, bool figures, const QFo
     }
 }
 
+// The sizes the lines nearby are set in, each in the weight it fits, sorted, and how many more of them are bold.
+struct Nearby {
+    QList<double> sizes;
+    int heavy = 0;
+};
+
+static Nearby nearbyOf(const Measured &m, qsizetype own, const QFont &regular, const QFont &bold, qreal scale, double sigma)
+{
+    QList<double> around;
+    int heavy = 0;
+    for (int i = int(own); i < m.all.size(); ++i) {
+        if (!m.scans.at(i).isValid()) continue;
+        const ScanFit::Weighed w = ScanFit::weigh(m.scans.at(i), m.words.at(i), m.all.at(i).text, regular, bold, scale, sigma);
+        if (const double size = w.size[w.margin > 0.0 ? 1 : 0]; size > 0.0) around.append(size);
+        heavy += w.margin > 0.0 ? 1 : -1;
+    }
+    std::sort(around.begin(), around.end());
+    return { around, heavy };
+}
+
+// The size, ink and style the fitted lines agree on; false where none was fitted.
+static bool agree(Match &best)
+{
+    QList<double> sizes, inks;
+    double weight = 0.0;
+    int slanted = 0;
+    for (Fit &fit : best.lines) {
+        if (fit.sizePt <= 0.0) continue;
+        sizes.append(fit.sizePt = ScanFit::roundedSize(fit.sizePt));
+        if (fit.inkGray >= 0.0) inks.append(fit.inkGray);
+        weight += fit.boldMargin;
+        slanted += fit.italic ? 1 : -1;
+    }
+    if (sizes.isEmpty()) return false;
+    std::sort(sizes.begin(), sizes.end());
+    best.sizePt = sizes.at(sizes.size() / 2);
+    std::sort(inks.begin(), inks.end());
+    if (!inks.isEmpty()) best.inkGray = inks.at(inks.size() / 2);
+    best.bold = weight > 0.0;
+    best.italic = slanted > 0;
+    return true;
+}
+
 Match match(const QImage &img, qreal scale, const QList<Line> &lines, const QList<Line> &context,
             const QString &family, int blackTone)
 {
@@ -395,15 +438,7 @@ Match match(const QImage &img, qreal scale, const QList<Line> &lines, const QLis
     // A few figures tell it badly: theirs is told with the rows nearby.
     const double sigma = ScanFit::blurOf(figures ? m.scans : m.scans.mid(0, lines.size()), m.words, m.all, regular, bold, scale, figures);
     // The size the lines nearby are set in, each in the weight it fits.
-    QList<double> around;
-    int heavy = 0;
-    for (int i = int(lines.size()); i < m.all.size(); ++i) {
-        if (!m.scans.at(i).isValid()) continue;
-        const ScanFit::Weighed w = ScanFit::weigh(m.scans.at(i), m.words.at(i), m.all.at(i).text, regular, bold, scale, sigma);
-        if (const double size = w.size[w.margin > 0.0 ? 1 : 0]; size > 0.0) around.append(size);
-        heavy += w.margin > 0.0 ? 1 : -1;
-    }
-    std::sort(around.begin(), around.end());
+    const auto [around, heavy] = nearbyOf(m, lines.size(), regular, bold, scale, sigma);
     const double nearSize = around.isEmpty() ? 0.0 : around.at(around.size() / 2);
     for (int i = 0; i < lines.size(); ++i)
         best.lines.append(m.scans.at(i).isValid() ? ScanFit::fitStyled(m.scans.at(i), m.words.at(i), m.all.at(i).text,
@@ -420,23 +455,7 @@ Match match(const QImage &img, qreal scale, const QList<Line> &lines, const QLis
         std::sort(alike.begin(), alike.end());
         if (alike.size() >= 3) best.lines.first().sizePt = alike.at(alike.size() / 2);
     }
-    QList<double> sizes, inks;
-    double weight = 0.0;
-    int slanted = 0;
-    for (Fit &fit : best.lines) {
-        if (fit.sizePt <= 0.0) continue;
-        sizes.append(fit.sizePt = ScanFit::roundedSize(fit.sizePt));
-        if (fit.inkGray >= 0.0) inks.append(fit.inkGray);
-        weight += fit.boldMargin;
-        slanted += fit.italic ? 1 : -1;
-    }
-    if (sizes.isEmpty()) return {};
-    std::sort(sizes.begin(), sizes.end());
-    best.sizePt = sizes.at(sizes.size() / 2);
-    std::sort(inks.begin(), inks.end());
-    if (!inks.isEmpty()) best.inkGray = inks.at(inks.size() / 2);
-    best.bold = weight > 0.0;
-    best.italic = slanted > 0;
+    if (!agree(best)) return {};
     best.kerned = kerned;
     return best;
 }

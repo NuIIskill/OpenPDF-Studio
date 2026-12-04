@@ -176,11 +176,12 @@ void addWord(Seg &seg, const ContentCluster &c, int index, double lineH)
     ++seg.words;
 }
 
-QList<RowSegs> segmentRows(const QList<ContentCluster> &cl, bool editing)
+// Rows by baseline: a word without capitals keeps to its line when the
+// line of a neighbouring column sits a few points higher.
+struct Row { QList<int> idx; double refY { 0.0 }; double lineH { 0.0 }; };
+
+QList<Row> wordRows(const QList<ContentCluster> &cl)
 {
-    // Rows by baseline: a word without capitals keeps to its line when the
-    // line of a neighbouring column sits a few points higher.
-    struct Row { QList<int> idx; double refY { 0.0 }; double lineH { 0.0 }; };
     const auto lineHeight = [&](int i) {
         return std::max({ cl[i].fontSizePt, cl[i].bounds.height() * 0.8, 5.0 });
     };
@@ -229,7 +230,11 @@ QList<RowSegs> segmentRows(const QList<ContentCluster> &cl, bool editing)
         row.refY = sum / row.idx.size();
     }
     std::sort(rows.begin(), rows.end(), [](const Row &a, const Row &b) { return a.refY < b.refY; });
+    return rows;
+}
 
+QList<TextGutters::Row> inkRows(QList<Row> &rows, const QList<ContentCluster> &cl)
+{
     QList<TextGutters::Row> ink;
     for (Row &row : rows) {
         std::sort(row.idx.begin(), row.idx.end(), [&](int a, int b) {
@@ -240,99 +245,103 @@ QList<RowSegs> segmentRows(const QList<ContentCluster> &cl, bool editing)
             r.ink.append({ cl[i].bounds.left(), cl[i].bounds.right() });
         ink.append(r);
     }
+    return ink;
+}
 
-    QList<RowSegs> rsegs;
-    rsegs.reserve(rows.size());
-    for (int r = 0; r < rows.size(); ++r) {
-        const Row &row = rows.at(r);
-        RowSegs rs;
-        rs.y     = row.refY;
-        rs.lineH = row.lineH;
-        // Words read by OCR stand as far apart as their line was justified,
-        // in a narrow column wider than the gutter beside it: a column starts
-        // where a white channel runs down and words start alike in rows
-        // around; other gaps part the line only where they are far wider than
-        // the others in their column, as the backend parts them.
-        QList<double> gaps;
-        for (int k = 1; k < row.idx.size(); ++k)
-            gaps.append(cl[row.idx[k]].bounds.left() - cl[row.idx[k - 1]].bounds.right());
-        // In no line just above or below does a word run across where the column starts.
-        const auto startsAlike = [&](double x) {
-            int alike = 0;
-            const double near = std::max(1.5, row.lineH * 0.15);
-            for (const int n : { r - 2, r - 1, r + 1, r + 2 }) {
-                if (n < 0 || n >= rows.size()) continue;
-                const QList<int> &around = rows.at(n).idx;
-                const bool next = std::abs(rows.at(n).refY - row.refY) <= row.lineH * 1.4 * std::abs(n - r);
-                if (next && std::any_of(around.cbegin(), around.cend(), [&](int k) {
-                        return cl[k].bounds.left() < x - near && cl[k].bounds.right() > x + near;
-                    }))
-                    return false;
-                // OCR finds a word's left edge a side bearing off, by its first letter.
-                alike += std::any_of(around.cbegin(), around.cend(), [&](int k) {
-                    return std::abs(cl[k].bounds.left() - x) <= near;
-                });
-            }
-            return alike >= 2;
-        };
-        QList<bool> column(gaps.size(), false);
-        for (qsizetype k = 0; k < gaps.size(); ++k) {
-            const ContentCluster &a = cl[row.idx[k]], &b = cl[row.idx[k + 1]];
-            column[k] = a.read && b.read && gaps.at(k) >= row.lineH * 0.5 && startsAlike(b.bounds.left())
-                     && TextGutters::separates(ink, r, a.bounds.right(), b.bounds.left());
+RowSegs segmentRow(const QList<ContentCluster> &cl, const QList<Row> &rows, const QList<TextGutters::Row> &ink,
+                   int r, bool editing)
+{
+    const Row &row = rows.at(r);
+    RowSegs rs;
+    rs.y     = row.refY;
+    rs.lineH = row.lineH;
+    // Words read by OCR stand as far apart as their line was justified,
+    // in a narrow column wider than the gutter beside it: a column starts
+    // where a white channel runs down and words start alike in rows
+    // around; other gaps part the line only where they are far wider than
+    // the others in their column, as the backend parts them.
+    QList<double> gaps;
+    for (int k = 1; k < row.idx.size(); ++k)
+        gaps.append(cl[row.idx[k]].bounds.left() - cl[row.idx[k - 1]].bounds.right());
+    // In no line just above or below does a word run across where the column starts.
+    const auto startsAlike = [&](double x) {
+        int alike = 0;
+        const double near = std::max(1.5, row.lineH * 0.15);
+        for (const int n : { r - 2, r - 1, r + 1, r + 2 }) {
+            if (n < 0 || n >= rows.size()) continue;
+            const QList<int> &around = rows.at(n).idx;
+            const bool next = std::abs(rows.at(n).refY - row.refY) <= row.lineH * 1.4 * std::abs(n - r);
+            if (next && std::any_of(around.cbegin(), around.cend(), [&](int k) {
+                    return cl[k].bounds.left() < x - near && cl[k].bounds.right() > x + near;
+                }))
+                return false;
+            // OCR finds a word's left edge a side bearing off, by its first letter.
+            alike += std::any_of(around.cbegin(), around.cend(), [&](int k) {
+                return std::abs(cl[k].bounds.left() - x) <= near;
+            });
         }
-        const auto standsOut = [&](qsizetype at, double times) {
-            QList<double> others;
-            for (qsizetype k = at - 1; k >= 0 && !column.at(k); --k) others.append(gaps.at(k));
-            for (qsizetype k = at + 1; k < gaps.size() && !column.at(k); ++k) others.append(gaps.at(k));
-            if (others.isEmpty() || gaps.at(at) >= row.lineH * 4.0) return true;
-            std::sort(others.begin(), others.end());
-            return gaps.at(at) >= others.at(others.size() / 2) * times;
-        };
-        // A justified line spreads its words evenly; a cell of a table stands
-        // apart by a gap unlike the ones beside it.
-        const auto even = [&](qsizetype at) {
-            for (const qsizetype k : { at - 1, at + 1 })
-                if (k >= 0 && k < gaps.size() && !column.at(k) && gaps.at(at) > 0.0
-                        && gaps.at(k) / gaps.at(at) >= 0.6 && gaps.at(k) / gaps.at(at) <= 1.67)
-                    return true;
-            return false;
-        };
-        Seg cur;
-        int before = -1;
-        for (qsizetype n = 0; n < row.idx.size(); ++n) {
-            const int i = row.idx.at(n);
-            const ContentCluster &c = cl[i];
-            if (cur.words > 0) {
-                const double gap = c.bounds.left() - cur.bounds.right();
-                const bool read = c.read && before >= 0 && cl[before].read;
-                // A justified narrow column spreads its words wide, so editing
-                // splits a line like the backend: at a block gap between text
-                // objects, or at a gutter. The tab after a list number is no
-                // column, though it looks like one.
-                const auto oneObject = [&](const QRectF &object) {
-                    return object.contains(cur.lastWord.center()) && object.contains(c.bounds.center());
-                };
-                // An OCR layer holds a line, maybe over columns, in one object.
-                const bool apart = read || (!oneObject(cur.lastObject) && !oneObject(c.objectBounds));
-                const bool block = editing ? apart && gap > std::max(12.0, row.lineH * 2.5)
-                                                 && (!read || standsOut(n - 1, 2.0) || !even(n - 1))
-                                           : gap >= std::max(row.lineH * 1.5, 10.0);
-                if (block || (read && column.at(n - 1) && !(cur.words == 1 && cur.marker))
-                        || (apart && !(cur.words == 1 && cur.marker) && (!read || standsOut(n - 1, 1.5))
-                            && TextGutters::separates(ink, r, cur.bounds.right(), c.bounds.left()))) {
-                    rs.segs.append(cur);
-                    cur = Seg{};
-                }
-            }
-            addWord(cur, c, i, row.lineH);
-            before = i;
-        }
-        if (cur.words > 0) rs.segs.append(cur);
-        rsegs.append(rs);
+        return alike >= 2;
+    };
+    QList<bool> column(gaps.size(), false);
+    for (qsizetype k = 0; k < gaps.size(); ++k) {
+        const ContentCluster &a = cl[row.idx[k]], &b = cl[row.idx[k + 1]];
+        column[k] = a.read && b.read && gaps.at(k) >= row.lineH * 0.5 && startsAlike(b.bounds.left())
+                 && TextGutters::separates(ink, r, a.bounds.right(), b.bounds.left());
     }
+    const auto standsOut = [&](qsizetype at, double times) {
+        QList<double> others;
+        for (qsizetype k = at - 1; k >= 0 && !column.at(k); --k) others.append(gaps.at(k));
+        for (qsizetype k = at + 1; k < gaps.size() && !column.at(k); ++k) others.append(gaps.at(k));
+        if (others.isEmpty() || gaps.at(at) >= row.lineH * 4.0) return true;
+        std::sort(others.begin(), others.end());
+        return gaps.at(at) >= others.at(others.size() / 2) * times;
+    };
+    // A justified line spreads its words evenly; a cell of a table stands
+    // apart by a gap unlike the ones beside it.
+    const auto even = [&](qsizetype at) {
+        for (const qsizetype k : { at - 1, at + 1 })
+            if (k >= 0 && k < gaps.size() && !column.at(k) && gaps.at(at) > 0.0
+                    && gaps.at(k) / gaps.at(at) >= 0.6 && gaps.at(k) / gaps.at(at) <= 1.67)
+                return true;
+        return false;
+    };
+    Seg cur;
+    int before = -1;
+    for (qsizetype n = 0; n < row.idx.size(); ++n) {
+        const int i = row.idx.at(n);
+        const ContentCluster &c = cl[i];
+        if (cur.words > 0) {
+            const double gap = c.bounds.left() - cur.bounds.right();
+            const bool read = c.read && before >= 0 && cl[before].read;
+            // A justified narrow column spreads its words wide, so editing
+            // splits a line like the backend: at a block gap between text
+            // objects, or at a gutter. The tab after a list number is no
+            // column, though it looks like one.
+            const auto oneObject = [&](const QRectF &object) {
+                return object.contains(cur.lastWord.center()) && object.contains(c.bounds.center());
+            };
+            // An OCR layer holds a line, maybe over columns, in one object.
+            const bool apart = read || (!oneObject(cur.lastObject) && !oneObject(c.objectBounds));
+            const bool block = editing ? apart && gap > std::max(12.0, row.lineH * 2.5)
+                                             && (!read || standsOut(n - 1, 2.0) || !even(n - 1))
+                                       : gap >= std::max(row.lineH * 1.5, 10.0);
+            if (block || (read && column.at(n - 1) && !(cur.words == 1 && cur.marker))
+                    || (apart && !(cur.words == 1 && cur.marker) && (!read || standsOut(n - 1, 1.5))
+                        && TextGutters::separates(ink, r, cur.bounds.right(), c.bounds.left()))) {
+                rs.segs.append(cur);
+                cur = Seg{};
+            }
+        }
+        addWord(cur, c, i, row.lineH);
+        before = i;
+    }
+    if (cur.words > 0) rs.segs.append(cur);
+    return rs;
+}
 
-    // A list marker set apart from its text by a tab belongs to it.
+// A list marker set apart from its text by a tab belongs to it.
+void joinListMarkers(QList<RowSegs> &rsegs)
+{
     for (RowSegs &row : rsegs) {
         if (row.segs.size() < 2 || !row.segs.first().marker
                 || row.segs.first().words != 1 || !symbolMarker(row.segs.first().text))
@@ -355,6 +364,18 @@ QList<RowSegs> segmentRows(const QList<ContentCluster> &cl, bool editing)
         }
         row.segs = { merged };
     }
+}
+
+QList<RowSegs> segmentRows(const QList<ContentCluster> &cl, bool editing)
+{
+    QList<Row> rows = wordRows(cl);
+    const QList<TextGutters::Row> ink = inkRows(rows, cl);
+
+    QList<RowSegs> rsegs;
+    rsegs.reserve(rows.size());
+    for (int r = 0; r < rows.size(); ++r) rsegs.append(segmentRow(cl, rows, ink, r, editing));
+
+    joinListMarkers(rsegs);
     return rsegs;
 }
 
@@ -435,8 +456,13 @@ QList<QList<int>> chainLines(const QList<Line> &lines)
     return chains;
 }
 
-void addParagraphs(const QList<Line> &lines, const QList<int> &chain, double lineStep,
-                   const QList<std::pair<double, double>> &readSteps, QList<ContentItem> &out)
+/// How a chain of lines is set: flush left, and justified to the right margin.
+struct ChainSetting {
+    bool leftAligned;
+    bool justified;
+};
+
+ChainSetting settingOf(const QList<Line> &lines, const QList<int> &chain)
 {
     // The chain is set flush left (with indents) unless its neighbouring lines
     // agree more often in their centres or right ends than in their starts.
@@ -454,6 +480,13 @@ void addParagraphs(const QList<Line> &lines, const QList<int> &chain, double lin
 
     // Justified: lines end on the margin to a point, all but a paragraph's last.
     const bool justified = leftAligned && flush >= std::max(2.0, (chain.size() - 1) * 0.3);
+    return { leftAligned, justified };
+}
+
+void addParagraphs(const QList<Line> &lines, const QList<int> &chain, double lineStep,
+                   const QList<std::pair<double, double>> &readSteps, QList<ContentItem> &out)
+{
+    const auto [leftAligned, justified] = settingOf(lines, chain);
     ContentItem para = lines[chain[0]].item;
     double paraLeft = para.bounds.left();
     double paraWidest = para.bounds.width();

@@ -10,10 +10,8 @@
 #include "engine/edit/TextLayout.hpp"
 #include "ui/view/PageCanvas.hpp"
 
-#ifdef HAVE_PDF_RENDERING
-#  include "engine/document/DocumentSource.hpp"
-#  include "engine/render/PdfRenderer.hpp"
-#endif
+#include "engine/document/DocumentSource.hpp"
+#include "engine/render/PdfRenderer.hpp"
 
 QT_BEGIN_NAMESPACE
 class QWidget;
@@ -32,10 +30,7 @@ public:
 
     explicit TextSelectionController(PageCanvas *canvas, QObject *parent = nullptr);
 
-#ifdef HAVE_PDF_RENDERING
-
     void setSource(PdfRenderer *renderer, const DocumentSource *source);
-#endif
 
     void handlePress(const QPoint &canvasPos, bool extend = false);
     bool handleMove(const QPoint &canvasPos);
@@ -76,8 +71,6 @@ private:
     int     m_anchorPage { -1 };
     QPointF m_anchorPt;
 
-#ifdef HAVE_PDF_RENDERING
     PdfRenderer          *m_renderer { nullptr };
     const DocumentSource *m_src      { nullptr };
-#endif
 };

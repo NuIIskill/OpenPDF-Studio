@@ -1,7 +1,5 @@
 #include "ui/edit/EditOpen.hpp"
 
-#ifdef HAVE_PDF_RENDERING
-
 #include "engine/document/DocumentSource.hpp"
 #include "ui/edit/ScanCleanup.hpp"
 
@@ -17,51 +15,49 @@ bool isMark(const QString &word)
     return word.size() == 1 && QStringLiteral("\u2022\u00b7-\u2013\u2014").contains(word.front());
 }
 
-// The lines of a scan as the matched face sets them: each on its own
-// baseline and each word on the middle of its ink, so indented, centred,
-// justified and tabbed lines keep their places; letters printed apart stand
-// that far apart. A line's baseline is where it stands at its first
-// character, sloping by the given tangent. Empty where a line has no fit.
-QList<TextLayout::OriginalLine> placedLines(const QList<TextLayout::OriginalLine> &texts,
-                                            const ScanFont::Match &face, double slope, double spacing,
-                                            QList<TextLayout::Mark> *marks)
+    // The word of the line each word of the fit starts at: one of the fit
+    // may be two of the line that OCR read apart where no gap is.
+QList<std::pair<int, int>> wordsOfFit(const QList<std::pair<int, QString>> &words, const ScanFont::Fit &fit)
 {
-    constexpr int kMeasurePx = 1000;
-    // Each style of the face, measured where a word printed in it is placed.
-    const auto metricsOf = [&](bool bold, bool italic) {
-        QFont font(face.family);
-        font.setPixelSize(kMeasurePx);
-        font.setBold(bold);
-        font.setItalic(italic);
-        font.setKerning(face.kerned);
-        font.setHintingPreference(QFont::PreferNoHinting);
-        font.setStyleStrategy(QFont::NoFontMerging);
-        return QFontMetricsF(font);
-    };
-    const QFontMetricsF styles[4] = { metricsOf(false, false), metricsOf(true, false),
-                                      metricsOf(false, true), metricsOf(true, true) };
-    const int plain = (face.bold ? 1 : 0) + (face.italic ? 2 : 0);
-    const QFontMetricsF &fm = styles[plain];
-    const double k = face.sizePt / kMeasurePx;
-    const double space = fm.horizontalAdvance(u' ') * k;
-    QList<int> styleOf;
-    // How far the pen goes over some letters, and where their ink ends: the spacing follows each but the last.
-    const auto advance = [&](int j, const QString &text) {
-        return styles[styleOf.at(j)].horizontalAdvance(text) * k + text.size() * spacing;
-    };
-    const auto inkEnd = [&](int j, const QString &text) { return advance(j, text) - (text.isEmpty() ? 0.0 : spacing); };
-    const auto penFor = [&](int j, const QString &text, double middle) {
-        const QRectF tight = styles[styleOf.at(j)].tightBoundingRect(text);
-        return middle - tight.left() * k - (tight.width() * k + (text.size() - 1) * spacing) / 2.0;
-    };
-    marks->clear();
-    QList<TextLayout::OriginalLine> out;
-    for (int i = 0; i < texts.size(); ++i) {
-        const ScanFont::Fit &fit = face.lines.at(i);
-        if (fit.sizePt <= 0.0) return {};
-        TextLayout::OriginalLine line;
-        line.rect     = texts.at(i).rect;
-        line.text     = texts.at(i).text;
+    QList<std::pair<int, int>> wordOf;
+    for (int o = 0; wordOf.isEmpty() && !fit.words.isEmpty() && o < words.size(); ++o) {
+        QList<std::pair<int, int>> of;
+        for (int j = 0, w = o; j < fit.words.size() && w < words.size(); ++j) {
+            const QString &want = fit.words.at(j);
+            if (words.at(w).second == want || (isMark(words.at(w).second) && want.size() <= 2)) {
+                of.append({ w, w });
+                ++w;
+            } else if (w + 1 < words.size() && words.at(w).second + words.at(w + 1).second == want) {
+                of.append({ w, w + 1 });
+                w += 2;
+            } else {
+                break;
+            }
+        }
+        if (of.size() == fit.words.size()) wordOf = of;
+    }
+    return wordOf;
+}
+
+/// Places the words of scan lines in a matched face, by the metrics of its four styles.
+class LinePlacer
+{
+public:
+    LinePlacer(const ScanFont::Match &face, double spacing)
+        : face(face), spacing(spacing)
+        , styles { metricsOf(false, false), metricsOf(true, false), metricsOf(false, true), metricsOf(true, true) }
+        , plain((face.bold ? 1 : 0) + (face.italic ? 2 : 0))
+        , k(face.sizePt / kMeasurePx)
+        , space(styles[plain].horizontalAdvance(u' ') * k)
+    {
+    }
+
+    bool place(const TextLayout::OriginalLine &text, const ScanFont::Fit &fit, double slope, bool more,
+               QList<TextLayout::Mark> *marks, TextLayout::OriginalLine &line)
+    {
+        if (fit.sizePt <= 0.0) return false;
+        line.rect     = text.rect;
+        line.text     = text.text;
         line.baseline = fit.originPt.y();
         QList<std::pair<int, QString>> words;
         for (int c = 0; c < line.text.size();) {
@@ -71,30 +67,12 @@ QList<TextLayout::OriginalLine> placedLines(const QList<TextLayout::OriginalLine
             words.append({ c, line.text.mid(c, e - c) });
             c = e;
         }
-        if (words.isEmpty()) return {};
+        if (words.isEmpty()) return false;
 
         // The words the fit found apart are placed where it found them; a
         // line it took whole is placed whole.
         QList<double> pens(words.size(), qQNaN());
-        // The word of the line each word of the fit starts at: one of the fit
-        // may be two of the line that OCR read apart where no gap is.
-        QList<std::pair<int, int>> wordOf;
-        for (int o = 0; wordOf.isEmpty() && !fit.words.isEmpty() && o < words.size(); ++o) {
-            QList<std::pair<int, int>> of;
-            for (int j = 0, w = o; j < fit.words.size() && w < words.size(); ++j) {
-                const QString &want = fit.words.at(j);
-                if (words.at(w).second == want || (isMark(words.at(w).second) && want.size() <= 2)) {
-                    of.append({ w, w });
-                    ++w;
-                } else if (w + 1 < words.size() && words.at(w).second + words.at(w + 1).second == want) {
-                    of.append({ w, w + 1 });
-                    w += 2;
-                } else {
-                    break;
-                }
-            }
-            if (of.size() == fit.words.size()) wordOf = of;
-        }
+        const QList<std::pair<int, int>> wordOf = wordsOfFit(words, fit);
         const bool apart = !wordOf.isEmpty() && fit.words.size() == fit.wordMiddlesPt.size();
         // A word printed bold or italic in a line set otherwise keeps its style; a
         // whole line's weight is the paragraph's, told on all its lines together,
@@ -115,7 +93,7 @@ QList<TextLayout::OriginalLine> placedLines(const QList<TextLayout::OriginalLine
         }
         // Other words start where the text layer put their first character,
         // which OCR found at its ink.
-        const QList<double> &layer = texts.at(i).charX;
+        const QList<double> &layer = text.charX;
         if (layer.size() == line.text.size()) {
             for (int j = 0; j < words.size(); ++j)
                 if (std::isnan(pens.at(j)))
@@ -154,10 +132,65 @@ QList<TextLayout::OriginalLine> placedLines(const QList<TextLayout::OriginalLine
             }
             marks->append(mark);
         }
-        if (i + 1 < texts.size()) marks->append(TextLayout::Mark{});
+        if (more) marks->append(TextLayout::Mark{});
         line.endX        = pens.last() + inkEnd(int(words.size()) - 1, words.last().second);
         line.objectStart = QList<bool>(line.text.size(), false);
         line.baseline = scanStand(fit, slope) + slope * line.charX.first();
+        return true;
+    }
+
+private:
+    static constexpr int kMeasurePx = 1000;
+
+    // Each style of the face, measured where a word printed in it is placed.
+    QFontMetricsF metricsOf(bool bold, bool italic) const
+    {
+        QFont font(face.family);
+        font.setPixelSize(kMeasurePx);
+        font.setBold(bold);
+        font.setItalic(italic);
+        font.setKerning(face.kerned);
+        font.setHintingPreference(QFont::PreferNoHinting);
+        font.setStyleStrategy(QFont::NoFontMerging);
+        return QFontMetricsF(font);
+    }
+
+    // How far the pen goes over some letters, and where their ink ends: the spacing follows each but the last.
+    double advance(int j, const QString &text) const
+    {
+        return styles[styleOf.at(j)].horizontalAdvance(text) * k + text.size() * spacing;
+    }
+    double inkEnd(int j, const QString &text) const { return advance(j, text) - (text.isEmpty() ? 0.0 : spacing); }
+    double penFor(int j, const QString &text, double middle) const
+    {
+        const QRectF tight = styles[styleOf.at(j)].tightBoundingRect(text);
+        return middle - tight.left() * k - (tight.width() * k + (text.size() - 1) * spacing) / 2.0;
+    }
+
+    const ScanFont::Match &face;
+    double                 spacing;
+    QFontMetricsF          styles[4];
+    int                    plain;
+    double                 k;
+    double                 space;
+    QList<int>             styleOf;
+};
+
+// The lines of a scan as the matched face sets them: each on its own
+// baseline and each word on the middle of its ink, so indented, centred,
+// justified and tabbed lines keep their places; letters printed apart stand
+// that far apart. A line's baseline is where it stands at its first
+// character, sloping by the given tangent. Empty where a line has no fit.
+QList<TextLayout::OriginalLine> placedLines(const QList<TextLayout::OriginalLine> &texts,
+                                            const ScanFont::Match &face, double slope, double spacing,
+                                            QList<TextLayout::Mark> *marks)
+{
+    LinePlacer placer(face, spacing);
+    marks->clear();
+    QList<TextLayout::OriginalLine> out;
+    for (int i = 0; i < texts.size(); ++i) {
+        TextLayout::OriginalLine line;
+        if (!placer.place(texts.at(i), face.lines.at(i), slope, i + 1 < texts.size(), marks, line)) return {};
         out.append(line);
     }
     return out;
@@ -538,5 +571,3 @@ void EditOpener::measureScan(EditOpen &o)
         o.scanRects.append(ink.adjusted(-0.75, -0.75, 0.75, 0.75));
     }
 }
-
-#endif

@@ -28,7 +28,6 @@ public:
     TextStyle   textFor(const QString &styleId) const;
     BlockStyle  blockFor(const QString &styleId) const;
 
-    /// A list a paragraph joins because its style says so, not its own w:numPr.
     DocxListRef listFor(const QString &styleId) const;
 
     const TextStyle  &defaultText()  const { return m_defaultText; }
@@ -37,8 +36,6 @@ public:
     bool    isNumbered(const DocxListRef &list) const;
     QString relationshipTarget(const QString &id) const;
 
-    /// Both are also used for the direct formatting inside document.xml, which
-    /// is written with the very same elements as a style is.
     static TextStyle  readRunProperties(QXmlStreamReader &xml);
     static BlockStyle readParagraphProperties(QXmlStreamReader &xml,
                                               QString *styleId = nullptr,
@@ -67,8 +64,8 @@ private:
     QHash<int, bool>        m_abstractIsNumbered;
     QHash<QString, QString> m_relationships;
 
-    /// The style Word marks w:default="1"; every paragraph without its own
-    /// w:pStyle is formatted by it, and files in the wild rely on that.
+    // The style Word marks w:default="1"; every paragraph without its own
+    // w:pStyle is formatted by it, and files in the wild rely on that.
     QString    m_defaultStyleId;
     TextStyle  m_defaultText;
     BlockStyle m_defaultBlock;

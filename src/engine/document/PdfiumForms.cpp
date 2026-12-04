@@ -1,10 +1,8 @@
 #include "engine/document/PdfiumForms.hpp"
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
 #include "engine/document/PdfiumPageSpace.hpp"
 
-#include "fpdf_annot.h"
+#include <fpdf_annot.h>
 
 #include <QMap>
 
@@ -265,5 +263,3 @@ void PdfiumForms::apply(const QList<EditSession::FormValue> &values)
         FPDF_ClosePage(pg);
     }
 }
-
-#endif

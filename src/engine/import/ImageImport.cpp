@@ -16,7 +16,6 @@ constexpr qint64 MaxPixels     = 200LL * 1000 * 1000;
 
 QString tr(const char *text) { return QCoreApplication::translate("DocumentImport", text); }
 
-/// Physical size in points, from the image's own resolution where it has one.
 QSizeF pageSizePt(const QSize &pixels, int dotsPerMeterX, int dotsPerMeterY)
 {
     auto dpi = [](int dotsPerMeter) {
@@ -33,15 +32,14 @@ QSizeF pageSizePt(const QSize &pixels, int dotsPerMeterX, int dotsPerMeterY)
     return size.expandedTo(QSizeF(1.0, 1.0));
 }
 
-/// Deflate for a PDF stream. qCompress hands back a zlib stream behind a four
-/// byte length, and a zlib stream is exactly what /FlateDecode wants.
+// Deflate for a PDF stream. qCompress hands back a zlib stream behind a four
+// byte length, and a zlib stream is exactly what /FlateDecode wants.
 QByteArray flate(const QByteArray &data)
 {
     const QByteArray compressed = qCompress(data, 6);
     return compressed.size() > 4 ? compressed.mid(4) : QByteArray();
 }
 
-/// Rows without the padding QImage keeps between them.
 QByteArray packedRgb(const QImage &source)
 {
     const QImage image = source.convertToFormat(QImage::Format_RGB888);
@@ -62,9 +60,9 @@ struct Jpeg {
     int dotsPerMeterY { 0 };
 };
 
-/// The bytes of a baseline JPEG can go into the PDF untouched. Progressive
-/// files and anything but grey or colour are decoded instead, because no viewer
-/// has to support those behind /DCTDecode.
+// The bytes of a baseline JPEG can go into the PDF untouched. Progressive
+// files and anything but grey or colour are decoded instead, because no viewer
+// has to support those behind /DCTDecode.
 Jpeg jpegPassthrough(const QString &path)
 {
     Jpeg jpeg;

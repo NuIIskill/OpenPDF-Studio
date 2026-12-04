@@ -6,27 +6,19 @@
 
 #include "ui/view/PageCanvas.hpp"
 
-#ifdef HAVE_PDF_RENDERING
-#  include "engine/document/DocumentSource.hpp"
-#  include "engine/edit/EditCodec.hpp"
-#  include "engine/document/PdfBackend.hpp"
-#  include "engine/render/PdfRenderer.hpp"
-#  include "engine/edit/ContentMap.hpp"
-#  include "engine/edit/SourcedText.hpp"
-#  include "ui/edit/TextBoxFrame.hpp"
-#  include "ui/view/HoverHighlight.hpp"
-#  include "ui/view/ZoomController.hpp"
+#include "engine/document/DocumentSource.hpp"
+#include "engine/edit/EditCodec.hpp"
+#include "engine/document/PdfBackend.hpp"
+#include "engine/render/PdfRenderer.hpp"
+#include "engine/edit/SourcedText.hpp"
+#include "ui/edit/TextBoxFrame.hpp"
+#include "ui/view/HoverHighlight.hpp"
+#include "ui/view/ZoomController.hpp"
 
-#  include <QApplication>
-#  include <QMimeData>
-#  include <QRawFont>
-#  include <QLabel>
-#  include <QStringList>
-#  include <QUndoStack>
-#  include <QWidget>
-#  include <cmath>
-#  include <type_traits>
-#endif
+#include <QApplication>
+#include <QLabel>
+#include <cmath>
+#include <QUndoStack>
 
 /// Stores undo/redo snapshots for a text edit command.
 class EditUndoCmd : public QUndoCommand
@@ -40,7 +32,7 @@ public:
     EditUndoCmd(EditSession *s, EditController *v, int srcPage, int dstPage,
                 QList<EditSession::Edit> before,
                 QList<EditSession::Edit> after)
-        : QUndoCommand(EditController::tr("Text bearbeiten"))
+        : QUndoCommand(EditController::tr("Edit text"))
         , m_session(s), m_ctl(v), m_srcPage(srcPage), m_dstPage(dstPage)
         , m_before(std::move(before)), m_after(std::move(after)) {}
 
@@ -63,7 +55,6 @@ private:
     }
 };
 
-#ifdef HAVE_PDF_RENDERING
 QByteArray EditController::encodedEdits() const
 {
     return m_session ? EditCodec::encode(m_session->edits()) : QByteArray();
@@ -81,7 +72,6 @@ void EditController::restoreEncodedEdits(const QByteArray &data)
     m_session->restoreEdits(std::move(edits));
     for (int page : std::as_const(pages)) Q_EMIT pageNeedsRerender(page);
 }
-#endif
 
 EditController::Look EditController::currentLook() const
 {
@@ -99,9 +89,7 @@ EditController::Look EditController::currentLook() const
     look.boldChanged   = editorBoldChangedByUser;
     look.italicChanged = editorItalicChangedByUser;
     look.colorChanged  = editorColorChangedByUser;
-#ifdef HAVE_PDF_RENDERING
     look.marks         = m_frame->charMarks();
-#endif
     return look;
 }
 
@@ -125,11 +113,10 @@ TextBoxProperties EditController::textBoxProperties() const
 
 void EditController::refreshAdvanceMeasure()
 {
-#ifdef HAVE_PDF_RENDERING
     auto *backend = m_src->backend();
-    const bool eigene = editorFamilyChangedByUser || editorBoldChangedByUser
+    const bool ownFace = editorFamilyChangedByUser || editorBoldChangedByUser
                      || editorItalicChangedByUser || activeEditPdfText.isEmpty();
-    m_frame->setStandardFace(eigene && !(backend && backend->canEmbedFont(
+    m_frame->setStandardFace(ownFace && !(backend && backend->canEmbedFont(
         currentEditorFontFamily, currentEditorBold, currentEditorItalic)));
     if (!backend) { m_frame->setMetricsSource({}); return; }
     m_frame->setMetricsSource([this, backend](const QString &text) {
@@ -142,12 +129,10 @@ void EditController::refreshAdvanceMeasure()
         if (activeEditTurned) e.box.rotationDeg = 0.0;
         return backend->editMetrics(e);
     });
-#endif
 }
 
 void EditController::syncBoundsFromFrame()
 {
-#ifdef HAVE_PDF_RENDERING
     if (activeEditPage < 0 || !m_frame->isVisible()) return;
     const QLabel *lbl = m_canvas->pageLabel(activeEditPage);
     if (!lbl) return;
@@ -157,12 +142,10 @@ void EditController::syncBoundsFromFrame()
              inner.size() / scale);
     clampToPdfPage(activeEditPage, b);
     takeBounds(b);
-#endif
 }
 
 void EditController::takeBounds(const QRectF &bounds)
 {
-#ifdef HAVE_PDF_RENDERING
     // The window of turned text moves alone: the text starts where it did. Resized,
     // or dragged by its frame on the text, the pivot stays and the text follows the box.
     const bool sameSize = qAbs(bounds.width() - activeEditBounds.width()) < 0.01
@@ -172,28 +155,21 @@ void EditController::takeBounds(const QRectF &bounds)
                                                             bounds.topLeft() - activeEditBounds.topLeft());
     // A scan lying askew keeps what it turns about while its box grows, and takes it along when the box is moved.
     if (scanAskew()) activeEditTurnPivot += bounds.topLeft() - activeEditBounds.topLeft();
-#endif
     activeEditBounds  = bounds;
     currentBox.bounds = bounds;
 }
 
 QRectF EditController::frameRoom(int page) const
 {
-#ifdef HAVE_PDF_RENDERING
     const QRectF sheet(QPointF(), m_src->renderer()->pageSizePts(page));
     // The upright frame of turned text has the page turned back as its room;
     // its window moved alone has the page.
     const bool windowMoves = m_frame->movingBox() && !m_frame->paintHidden();
     return activeEditTurned && !windowMoves ? turnToShown().inverted().mapRect(sheet) : sheet;
-#else
-    Q_UNUSED(page)
-    return {};
-#endif
 }
 
 void EditController::keepWindowOnPage(std::optional<QPointF> at)
 {
-#ifdef HAVE_PDF_RENDERING
     // The window of turned text stays on the page and beside its text; the text stays put.
     if (!activeEditTurned || activeEditPage < 0 || !m_frame->isVisible()) return;
     if (m_frame->dragging()) {
@@ -217,9 +193,6 @@ void EditController::keepWindowOnPage(std::optional<QPointF> at)
     m_frame->repositionForZoom(QRectF(on.topLeft() * scale + QPointF(lbl->pos()), on.size() * scale),
                                qMax(1.0, currentEditorFontSizePt * scale), currentBox, scale);
     refreshLivePreview();
-#else
-    Q_UNUSED(at)
-#endif
 }
 
 void EditController::notifyBoundsChanged()
@@ -230,7 +203,6 @@ void EditController::notifyBoundsChanged()
 
 void EditController::refreshLivePreview()
 {
-#ifdef HAVE_PDF_RENDERING
     if (activeEditPage < 0) { Q_EMIT livePreviewChanged(-1, {}); return; }
 
     for (int i = 0; i < 4 && m_frame->isVisible() && !m_refreshingMetrics
@@ -279,12 +251,10 @@ void EditController::refreshLivePreview()
     edits += m_rest;
     showTurnedFrame(window);
     Q_EMIT livePreviewChanged(activeEditPage, edits);
-#endif
 }
 
 void EditController::setTextBoxProperties(const TextBoxProperties &properties)
 {
-#ifdef HAVE_PDF_RENDERING
     if (activeEditPage < 0 || !m_frame->isVisible()) {
 
         const QRectF defaultBounds = defaultBox.bounds;
@@ -322,9 +292,6 @@ void EditController::setTextBoxProperties(const TextBoxProperties &properties)
     syncBoundsFromFrame();
     refreshLivePreview();
     Q_EMIT textBoxPropertiesChanged(textBoxProperties());
-#else
-    Q_UNUSED(properties)
-#endif
 }
 
 void EditController::setHorizontalAlignment(Qt::Alignment alignment)
@@ -362,18 +329,13 @@ void EditController::setLineSpacing(double multiplier)
 
 void EditController::clampToPdfPage(int page, QRectF &r) const
 {
-#ifdef HAVE_PDF_RENDERING
     if (!m_src->renderer() || page < 0) return;
     const QRectF room = frameRoom(page);
     EditOpener::clampTo(QRectF(room.topLeft(), room.size().expandedTo(r.size())), r);
-#else
-    Q_UNUSED(page) Q_UNUSED(r)
-#endif
 }
 
 void EditController::placeFramePage(const QLabel *label, int page)
 {
-#ifdef HAVE_PDF_RENDERING
     if (!activeEditTurned) {
         m_frame->setPageRect(label->geometry(), m_src->renderer()->pageSizePts(page));
         return;
@@ -383,12 +345,7 @@ void EditController::placeFramePage(const QLabel *label, int page)
     m_frame->setPageRect(QRectF(area.topLeft() * scale + QPointF(label->pos()),
                                 area.size() * scale).toAlignedRect(),
                          area.size());
-#else
-    Q_UNUSED(label) Q_UNUSED(page)
-#endif
 }
-
-#ifdef HAVE_PDF_RENDERING
 
 QTransform EditController::turnToShown() const
 {
@@ -409,258 +366,6 @@ std::optional<EditController::TextMove> EditController::textMove() const
     if (activeEditPage == activeEditOriginalPage && by.isNull()) return std::nullopt;
     return TextMove { activeEditOriginalPage, shown.mapRect(activeEditOriginalBounds),
                       activeEditPage, by };
-}
-
-void EditController::presentEditor(const EditTarget &t)
-{
-
-    activeEditOriginOffset = activeEditHasOrigin
-                                   ? t.textOrigin - activeEditBounds.topLeft()
-                                   : QPointF();
-
-    m_hover->hide();
-
-    if (t.isSessionEdit) {
-        activeEditEraseRects = t.sessionEdit.eraseRects;
-    } else {
-        activeEditEraseRects.clear();
-        if (t.scanned) {
-            activeEditEraseRects = t.scanRects;
-        } else if (!t.framedLines.isEmpty()) {
-            // A frame takes out exactly the text it took, not all lines in its bounds.
-            for (const TextLayout::OriginalLine &line : t.framedLines)
-                activeEditEraseRects.append(line.rect);
-        } else if (activeEditNeedsBlank) {
-            if (auto *backend = m_src->backend())
-                activeEditEraseRects = backend->glyphRects(
-                    t.block.page, turnToShown().mapRect(activeEditOriginalBounds), t.erasedZones);
-        }
-        activeEditEraseBounds = turnToShown().mapRect(activeEditOriginalBounds);
-    }
-    activeEditOriginalLines.clear();
-    if (t.laid) {
-        activeEditOriginalLines = t.framedLines;
-    } else if (t.isSessionEdit) {
-        activeEditOriginalLines = t.sessionEdit.originalLines;
-        // Lines of a turned box move with its upright frame.
-        const QPointF toPivot = activeEditTurnPivot - t.sessionEdit.pdfBounds.center();
-        const QPointF by = activeEditTurned
-            ? toPivot - QTransform().rotate(-currentBox.rotationDeg).map(toPivot) : QPointF();
-        for (TextLayout::OriginalLine &line : activeEditOriginalLines) {
-            line.rect.translate(by);
-            line.baseline += by.y();
-            for (double &x : line.charX) x += by.x();
-            line.endX += by.x();
-        }
-    } else if (t.scanned && !t.framedLines.isEmpty()) {
-        // A frame on a scan goes back into its paragraph; nothing of the
-        // invisible text layer is kept, all of it is set anew.
-        activeEditOriginalLines = t.framedLines;
-        for (TextLayout::OriginalLine &line : activeEditOriginalLines)
-            line.objectStart = QList<bool>(line.text.size(), false);
-    } else if (t.scanned) {
-        activeEditOriginalLines = t.scanOriginals;
-    } else if (activeEditNeedsBlank && activeEditFieldName.isEmpty()) {
-        if (auto *backend = m_src->backend()) {
-            const QList<TextLayout::OriginalLine> lines = !t.framedLines.isEmpty()
-                ? t.framedLines
-                : backend->originalLines(t.block.page, activeEditOriginalBounds, t.erasedZones,
-                                         turnToShown().inverted());
-            if (!lines.isEmpty() && TextLayout::originalText(lines) == t.displayText)
-                activeEditOriginalLines = lines;
-        }
-        // The layout keeps the original glyphs where they are only while the
-        // box puts the first of them exactly on its own origin.
-        if (!activeEditOriginalLines.isEmpty() && !activeEditOriginalLines.first().charX.isEmpty()) {
-            const TextLayout::OriginalLine &first = activeEditOriginalLines.first();
-            activeEditHasOrigin    = true;
-            activeEditOriginOffset = QPointF(first.charX.first(), first.baseline)
-                                   - activeEditBounds.topLeft();
-        }
-    }
-
-    // A scan's lines fitted to its ink start where the box has its origin: they stay those lines wherever the box goes.
-    activeScanFitted = t.isSessionEdit ? t.sessionEdit.scanFitted
-        : activeEditScanned && EditSession::startsOnFirstLine(activeEditBounds, activeEditHasOrigin, activeEditOriginOffset,
-                                                              activeEditOriginalLines);
-
-    // The zoom may have moved on since the click, as while the steps of a wheel still follow each other.
-    const qreal scale = PdfRenderer::screenScale(m_zoom->zoom());
-    const QRectF canvasBounds(
-        activeEditBounds.topLeft() * scale + QPointF(t.label->pos()),
-        activeEditBounds.size() * scale);
-    const qreal fontSize = qMax(1.0, currentEditorFontSizePt * scale);
-
-    m_frame->setDecorations(true);
-    m_frame->setGlyphsVisible(!activeEditFieldName.isEmpty());
-    m_frame->setLineSpacingPt(activeEditLineSpacingPt);
-    activeEditPdfPt = t.pdfPt;
-    refreshAdvanceMeasure();
-    m_frame->setTextAnchor(activeEditHasOrigin, activeEditOriginOffset);
-    m_frame->setForbiddenZones({});
-    placeFramePage(t.label, t.editPage);
-    m_frame->setRoomRightPt(t.scanned && !activeEditTurned ? t.roomRight : 0.0);
-    m_frame->setGrowHorizontal(!t.isSessionEdit
-                               || (!t.sessionEdit.originalLines.isEmpty()
-                                   && !t.sessionEdit.newText.contains(QChar(TextLayout::kSoftBreak))));
-    currentBox.bounds = activeEditBounds;
-    m_frame->setBoxProperties(currentBox, scale);
-    m_frame->resetCommitGuard();
-    undoSnapBefore = m_session->snapshotEdits();
-    m_session->suspendEditsAt(t.block.page, t.isSessionEdit ? t.sessionEdit.pdfBounds : t.block.pdfBounds,
-                              t.blankPage, activeEditEraseBounds);
-    if (activeEditNeedsBlank)
-        Q_EMIT pageNeedsBlank(activeEditPage, activeEditEraseBounds);
-    else
-        Q_EMIT pageNeedsRerender(activeEditPage);
-    m_frame->setDocumentKey(documentKey());
-    m_frame->present(t.displayText, canvasBounds, fontSize,
-                           currentEditorColor, currentEditorFontFamily,
-                           currentEditorBold, currentEditorItalic,
-                           currentEditorUnderline);
-    // Pasted characters keep their source and marked ones their mark; the
-    // editor's text has no soft breaks.
-    const auto unbroken = [&t](const auto &list) {
-        std::remove_cvref_t<decltype(list)> out;
-        for (qsizetype i = 0; i < list.size(); ++i)
-            if (i >= t.sessionEdit.newText.size()
-                    || t.sessionEdit.newText.at(i) != QChar(TextLayout::kSoftBreak))
-                out.append(list.at(i));
-        return out;
-    };
-    if (t.laid) {
-        m_frame->setCharSources(t.framedSources);
-        if (!t.framedMarks.isEmpty()) m_frame->setCharMarks(t.framedMarks);
-    } else if (t.isSessionEdit) {
-        if (!t.sessionEdit.sources.isEmpty()) m_frame->setCharSources(unbroken(t.sessionEdit.sources));
-        if (!t.sessionEdit.marks.isEmpty()) m_frame->setCharMarks(unbroken(t.sessionEdit.marks));
-    } else if (t.scanned && !t.scanMarks.isEmpty()) {
-        m_frame->setCharMarks(t.scanMarks);
-    }
-    // Undo in the box takes back what the user does there, never the look the text opened with.
-    m_frame->forgetUndo();
-
-    activeEditOriginalText        = m_frame->currentText();
-    activeEditOriginalPlain       = m_frame->plainText();
-    activeEditMovedByUser         = false;
-    refreshLivePreview();
-    activeEditInPlace             = true;
-    m_presented                   = currentLook();
-    refreshAdvanceMeasure();
-    refreshLivePreview();
-    Q_EMIT textBoxPropertiesChanged(m_presented.box);
-    emitLineSpacing();
-    Q_EMIT textBoxEditingChanged(true);
-}
-
-void EditController::handleClick(const QPoint &canvasPos)
-{
-    openAt(canvasPos, canvasPos, false);
-}
-
-QString EditController::documentKey() const
-{
-    return SourcedText::documentKey(m_src);
-}
-
-void EditController::handleFrame(const QPoint &from, const QPoint &to)
-{
-    // A frame is drawn on purpose, also over the text just closed.
-    lastCommittedPage = -1;
-    openAt(from, to, true);
-}
-
-QList<QRect> EditController::framedText(const QPoint &from, const QPoint &to)
-{
-    QList<QRect> out;
-    int page = -1;
-    const QList<TextLayout::OriginalLine> lines = m_opener.linesInFrame(from, to, nullptr, &page);
-    const QLabel *label = page >= 0 ? m_canvas->pageLabel(page) : nullptr;
-    if (!label) return out;
-    const qreal scale = PdfRenderer::screenScale(m_zoom->zoom());
-    for (const TextLayout::OriginalLine &line : lines)
-        out.append(QRectF(line.rect.topLeft() * scale + QPointF(label->pos()),
-                          line.rect.size() * scale).toAlignedRect());
-    return out;
-}
-
-void EditController::openAt(const QPoint &from, const QPoint &to, bool framed)
-{
-    EditTarget t;
-    t.color = currentEditorColor;
-    if (!m_opener.open(from, to, framed, lastCommittedPage, lastCommittedOrigBounds, t)) {
-        if (m_opener.ocrMissing()) Q_EMIT noticeWanted(EditNotice::Kind::Ocr);
-        return;
-    }
-    openTarget(t);
-    if (!framed && m_frame->isVisible()) {
-        // The caret stands where the text was clicked, as in any text editor; a
-        // scan lying askew is laid level in its box, turned about the box's middle.
-        if (t.selStart < 0 && !activeEditTurned) {
-            QPointF at(from);
-            if (const QLabel *label = m_canvas->pageLabel(activeEditPage); label && !qFuzzyIsNull(currentBox.rotationDeg)) {
-                const QPointF about = scanAskew() ? activeEditTurnPivot : activeEditBounds.center();
-                const QPointF middle = QPointF(label->pos()) + about * PdfRenderer::screenScale(m_zoom->zoom());
-                at = QTransform().translate(middle.x(), middle.y()).rotate(-currentBox.rotationDeg)
-                                 .translate(-middle.x(), -middle.y()).map(at);
-            }
-            m_frame->placeCaretAt(at.toPoint());
-        }
-        m_frame->showLookAt(from);
-    }
-    showLook();
-    // Text that cannot be set exactly as it looks is said to be so.
-    if (!t.isSessionEdit && activeEditPage >= 0) {
-        if (t.scanned) Q_EMIT noticeWanted(EditNotice::Kind::Scan);
-        else if (!t.exactFont) Q_EMIT noticeWanted(EditNotice::Kind::Font);
-    }
-}
-
-void EditController::openTarget(const EditTarget &t)
-{
-    activeEditPage           = t.editPage;
-    activeEditSourcePage     = t.sourcePage;
-    activeEditBounds         = t.bounds;
-    activeEditOriginalBounds = t.originalBounds;
-    activeEditOriginalPage   = t.editPage;
-    activeEditNeedsBlank     = t.needsBlank;
-    activeEditEraseBounds    = t.eraseBounds;
-    currentBox               = t.box;
-    activeEditFieldName      = t.fieldName;
-    activeEditOriginalText   = t.originalText;
-    activeEditPdfText        = t.pdfText;
-    activeEditLineSpacingPt  = t.lineSpacingPt;
-    activeEditHasOrigin      = t.hasOrigin;
-    currentEditorFontSizePt   = t.fontSizePt;
-    editorSizeChangedByUser   = t.sizeChangedByUser;
-    editorColorChangedByUser  = t.colorChangedByUser;
-    currentEditorFontFamily   = t.fontFamily;
-    currentEditorBold         = t.bold;
-    currentEditorItalic       = t.italic;
-    currentEditorUnderline    = t.underline;
-    editorFamilyChangedByUser = t.familyChangedByUser;
-    editorBoldChangedByUser   = t.boldChangedByUser;
-    editorItalicChangedByUser = t.italicChangedByUser;
-    activeEditBaseSizePt      = t.baseSizePt;
-    activeEditTurned          = !qFuzzyIsNull(t.turn);
-    activeEditWindowPlaced    = false;
-    activeEditTurnPivot       = t.turnPivot;
-    currentEditorColor        = t.color;
-    currentBgColor            = t.bgColor;
-    activeEditLaid            = t.laid || (t.isSessionEdit && t.sessionEdit.laid);
-    activeEditScanned         = t.scanned;
-    activeScanMarks           = t.isSessionEdit ? t.sessionEdit.scanMarks : t.scanned ? t.scanMarks : QList<TextLayout::Mark>();
-    activeScanSpacingPt       = t.isSessionEdit ? t.sessionEdit.scanSpacingPt : t.scanned ? t.box.characterSpacingPt : 0.0;
-    m_rest                    = t.rest;
-    m_hasUnit                 = t.hasUnit;
-    m_unit                    = t.unit;
-    m_unitSources             = t.unitSources;
-    m_unitMarks               = t.unitMarks;
-
-    presentEditor(t);
-    m_opened = m_frame->appearances();
-    if (t.selStart >= 0 && m_frame->isVisible() && m_frame->plainText() == t.selectionIn)
-        m_frame->selectRange(t.selStart, t.selEnd);
 }
 
 EditSession::Edit EditController::makeSessionEdit(int page, const QRectF &bounds,
@@ -709,36 +414,9 @@ EditSession::Edit EditController::makeSessionEdit(int page, const QRectF &bounds
     e.box.bounds  = bounds;
     return e;
 }
-#endif
 
-void EditController::commit(const QString &newText)
+bool EditController::closeUntouched(const QString &newText, int page, int srcPage, const QRectF &bounds)
 {
-#ifdef HAVE_PDF_RENDERING
-    if (activeEditPage < 0) return;
-
-    const int    page       = activeEditPage;
-    const int    srcPage    = activeEditSourcePage >= 0 ? activeEditSourcePage
-                                                          : activeEditPage;
-    const QRectF bounds     = activeEditBounds;
-    const QRectF origBounds = activeEditOriginalBounds;
-    std::optional<TextMove> move = textMove();
-    // A framed edit goes back into the paragraph or box it was cut from.
-    const std::optional<EditSession::Edit> merged =
-        m_hasUnit && !activeEditMovedByUser && currentLook().sameStyle(m_presented)
-            ? mergedFrameEdit(newText) : std::nullopt;
-    // A framed part moved away leaves its line closed up behind it.
-    const std::optional<EditSession::Edit> left =
-        m_hasUnit && activeEditMovedByUser ? mergedFrameEdit(QString()) : std::nullopt;
-    m_hasUnit = false;
-    activeEditPage       = -1;
-    activeEditSourcePage = -1;
-
-    hideFrame();
-    Q_EMIT livePreviewChanged(-1, {});
-    Q_EMIT textBoxEditingChanged(false);
-
-    const QString trimNew = newText.trimmed();
-
     if (activeEditInPlace) {
 
         const double tol = qMax(1.0, 2.0 / PdfRenderer::screenScale(m_zoom->zoom()));
@@ -765,22 +443,16 @@ void EditController::commit(const QString &newText)
             lastCommittedPage = -1;
             Q_EMIT pageNeedsRerender(srcPage);
             if (page != srcPage) Q_EMIT pageNeedsRerender(page);
-            return;
+            return true;
         }
     }
-    activeEditInPlace = false;
+    return false;
+}
 
-    const auto snapBefore = undoSnapBefore;
-
-    m_session->clearSuspended();
-
-    m_session->removeEdit(srcPage, origBounds);
-    if (page != srcPage || !bounds.intersects(origBounds))
-        m_session->removeEdit(page, bounds);
-
-    const bool needBlank = activeEditNeedsBlank;
-    const QRectF eraseAt = activeEditEraseBounds.isNull() ? origBounds
-                                                          : activeEditEraseBounds;
+void EditController::addBlanks(const std::optional<EditSession::Edit> &merged,
+                               const std::optional<EditSession::Edit> &left, int srcPage, bool needBlank,
+                               const QRectF &eraseAt)
+{
     if (merged) {
         if (needBlank) {
             EditSession::Edit blank = makeSessionEdit(srcPage, merged->sourceRect,
@@ -809,6 +481,50 @@ void EditController::commit(const QString &newText)
         blank.eraseRects = activeEditEraseRects;
         m_session->addEdit(std::move(blank));
     }
+}
+
+void EditController::commit(const QString &newText)
+{
+    if (activeEditPage < 0) return;
+
+    const int    page       = activeEditPage;
+    const int    srcPage    = activeEditSourcePage >= 0 ? activeEditSourcePage
+                                                          : activeEditPage;
+    const QRectF bounds     = activeEditBounds;
+    const QRectF origBounds = activeEditOriginalBounds;
+    std::optional<TextMove> move = textMove();
+    // A framed edit goes back into the paragraph or box it was cut from.
+    const std::optional<EditSession::Edit> merged =
+        m_hasUnit && !activeEditMovedByUser && currentLook().sameStyle(m_presented)
+            ? mergedFrameEdit(newText) : std::nullopt;
+    // A framed part moved away leaves its line closed up behind it.
+    const std::optional<EditSession::Edit> left =
+        m_hasUnit && activeEditMovedByUser ? mergedFrameEdit(QString()) : std::nullopt;
+    m_hasUnit = false;
+    activeEditPage       = -1;
+    activeEditSourcePage = -1;
+
+    hideFrame();
+    Q_EMIT livePreviewChanged(-1, {});
+    Q_EMIT textBoxEditingChanged(false);
+
+    const QString trimNew = newText.trimmed();
+
+    if (closeUntouched(newText, page, srcPage, bounds)) return;
+    activeEditInPlace = false;
+
+    const auto snapBefore = undoSnapBefore;
+
+    m_session->clearSuspended();
+
+    m_session->removeEdit(srcPage, origBounds);
+    if (page != srcPage || !bounds.intersects(origBounds))
+        m_session->removeEdit(page, bounds);
+
+    const bool needBlank = activeEditNeedsBlank;
+    const QRectF eraseAt = activeEditEraseBounds.isNull() ? origBounds
+                                                          : activeEditEraseBounds;
+    addBlanks(merged, left, srcPage, needBlank, eraseAt);
 
     if (!merged && !trimNew.isEmpty()) {
         EditSession::Edit text = makeSessionEdit(page, bounds, eraseAt, newText);
@@ -844,14 +560,10 @@ void EditController::commit(const QString &newText)
     Q_EMIT pageNeedsRerender(srcPage);
     if (page != srcPage)
         Q_EMIT pageNeedsRerender(page);
-#else
-    Q_UNUSED(newText)
-#endif
 }
 
 void EditController::cancel()
 {
-#ifdef HAVE_PDF_RENDERING
     const int page    = activeEditPage;
     const int srcPage = activeEditSourcePage;
     activeEditPage       = -1;
@@ -867,12 +579,8 @@ void EditController::cancel()
         Q_EMIT pageNeedsRerender(page);
     if (srcPage >= 0 && srcPage != page)
         Q_EMIT pageNeedsRerender(srcPage);
-#else
-    activeEditPage = -1;
-#endif
 }
 
-#ifdef HAVE_PDF_RENDERING
 void EditController::hideFrame()
 {
     // Keys the box held go back to the page view (the viewport's focus proxy), not to a panel.
@@ -930,12 +638,9 @@ void EditController::showTurnedFrame(const std::optional<EditSession::Edit> &win
     m_frame->raise();
     m_callout->stackUnder(m_frame);
 }
-#endif
 
 void EditController::createTextFrame(const QRect &viewportDragRect)
 {
-#ifdef HAVE_PDF_RENDERING
-
     const QPoint scroll = -m_canvas->canvasWidget()->pos();
     const QRect canvasRect = viewportDragRect.translated(scroll);
 
@@ -1012,7 +717,4 @@ void EditController::createTextFrame(const QRect &viewportDragRect)
     Q_EMIT textBoxPropertiesChanged(m_presented.box);
     emitLineSpacing();
     Q_EMIT textBoxEditingChanged(true);
-#else
-    Q_UNUSED(viewportDragRect)
-#endif
 }

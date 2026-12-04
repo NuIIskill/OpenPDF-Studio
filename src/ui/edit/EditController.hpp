@@ -29,12 +29,10 @@ class ZoomController;
 #include "engine/historymanager/DocumentHistory.hpp"
 #include "ui/edit/EditNotice.hpp"
 
-#ifdef HAVE_PDF_RENDERING
-#  include "engine/edit/EditSession.hpp"
-#  include "engine/edit/SourcedText.hpp"
-#  include "engine/ocr/OcrEngine.hpp"
-#  include "ui/edit/EditOpener.hpp"
-#endif
+#include "engine/edit/EditSession.hpp"
+#include "engine/edit/SourcedText.hpp"
+#include "engine/ocr/OcrEngine.hpp"
+#include "ui/edit/EditOpener.hpp"
 
 /// State of the one edit that is currently open, plus what the last commit left behind.
 class EditController : public QObject
@@ -49,19 +47,15 @@ public:
                 QUndoStack *undo)
     { m_canvas = canvas; m_src = src; m_frame = frame; m_zoom = zoom;
       m_hover = hover; m_ocr = ocr; m_undo = undo;
-#ifdef HAVE_PDF_RENDERING
       m_opener.attach(canvas, src, zoom, ocr);
-#endif
     }
 
-#ifdef HAVE_PDF_RENDERING
     void setSession(EditSession *session) { m_session = session; m_opener.setSession(session); }
     void forgetScans() { m_opener.forgetScans(); }
     void readScansNear(int page) { m_opener.readScansNear(page); }
 
     QByteArray encodedEdits() const;
     void       restoreEncodedEdits(const QByteArray &data);
-#endif
 
     void refreshFontLive();
     void setFontFamily(const QString &family);
@@ -93,8 +87,6 @@ public:
     void clampToPdfPage(int page, QRectF &r) const;
     void placeFramePage(const QLabel *label, int page);
 
-#ifdef HAVE_PDF_RENDERING
-
     void handleClick(const QPoint &canvasPos);
     void handleFrame(const QPoint &from, const QPoint &to);
     QList<QRect> framedText(const QPoint &from, const QPoint &to);
@@ -120,7 +112,6 @@ public:
     bool pasteBox(const QPoint &canvasPos);
     bool hasTextAt(const QPoint &canvasPos) const;
     bool copyBoxAt(const QPoint &canvasPos);
-#endif
 
 Q_SIGNALS:
 
@@ -199,10 +190,7 @@ public:
     int    lastCommittedPage { -1 };
     QRectF lastCommittedOrigBounds;
 
-#ifdef HAVE_PDF_RENDERING
-
     QList<EditSession::Edit> undoSnapBefore;
-#endif
 
 private:
     /// How the open edit looks; one that still looks as it did when opened closes without a change.
@@ -233,19 +221,16 @@ private:
     void unmark(const TextLayout::Mark &fields);
     void emitLineSpacing();
     QList<TextLayout::Appearance> m_opened;
-#ifdef HAVE_PDF_RENDERING
     QList<EditSession::Edit>      m_rest;
     bool                              m_hasUnit { false };
     EditSession::Edit                 m_unit;
     QList<QList<TextLayout::Source>>  m_unitSources;
     QList<QList<TextLayout::Mark>>    m_unitMarks;
-#endif
     TextLayout::Appearance        m_shown;
 
     int    m_metricsPage { -1 };
     QRectF m_metricsBounds;
     bool   m_refreshingMetrics { false };
-#ifdef HAVE_PDF_RENDERING
 
     void openAt(const QPoint &from, const QPoint &to, bool framed);
     void openTarget(const EditTarget &t);
@@ -254,19 +239,35 @@ private:
     void resizeText(double ptSize);
     QString documentKey() const;
     void presentEditor(const EditTarget &t);
+    void takeEraseRects(const EditTarget &t);
+    void takeOriginalLines(const EditTarget &t);
+    void giveCharStyles(const EditTarget &t);
     QTransform turnToShown() const;
     void showTurnedFrame(const std::optional<EditSession::Edit> &window);
 
     EditSession::Edit makeSessionEdit(int page, const QRectF &bounds,
                                       const QRectF &sourceRect,
                                       const QString &text) const;
+    bool closeUntouched(const QString &newText, int page, int srcPage, const QRectF &bounds);
+    void addBlanks(const std::optional<EditSession::Edit> &merged, const std::optional<EditSession::Edit> &left,
+                   int srcPage, bool needBlank, const QRectF &eraseAt);
     std::optional<EditSession::Edit> mergedFrameEdit(const QString &text) const;
+    /// How the rest of a line follows a replaced part: its shift and the space kept between two words.
+    struct Tail {
+        double        shift { 0.0 };
+        QString       spaces;
+        QList<double> spaceX;
+    };
+    Tail tailAfter(const TextLayout::OriginalLine &line, int first, int end, const TextLayout::OriginalLine &f,
+                   const QString &part, double from, double oldWidth, double newWidth) const;
+    EditSession::Edit unitWith(const QList<TextLayout::OriginalLine> &lines,
+                               const QList<QList<TextLayout::Source>> &sources,
+                               const QList<QList<TextLayout::Mark>> &marks) const;
 
     EditSession *m_session { nullptr };
     QUndoStack  *m_undo    { nullptr };
     EditOpener   m_opener;
     std::function<void(const TextMove &, QUndoCommand *)> m_moveFollower;
-#endif
     PageCanvas     *m_canvas { nullptr };
     DocumentSource *m_src    { nullptr };
     TextBoxFrame   *m_frame  { nullptr };

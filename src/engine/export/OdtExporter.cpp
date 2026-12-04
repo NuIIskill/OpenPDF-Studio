@@ -38,7 +38,6 @@ QSizeF pageSize(const DocxPage &page)
     return page.pageSizePt.isEmpty() ? QSizeF(595.28, 841.89) : page.pageSizePt;
 }
 
-/// Text with the spaces, tabs and line breaks that ODF keeps only as elements.
 QString odfText(const QString &text)
 {
     QString out;

@@ -1,12 +1,10 @@
 #pragma once
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
 #include "engine/document/PdfBackend.hpp"
 #include "engine/edit/EditSession.hpp"
 
-#include "fpdf_formfill.h"
-#include "fpdfview.h"
+#include <fpdf_formfill.h>
+#include <fpdfview.h>
 
 #include <QList>
 
@@ -32,5 +30,3 @@ private:
     FPDF_FORMFILLINFO m_info {};
     FPDF_FORMHANDLE   m_form { nullptr };
 };
-
-#endif

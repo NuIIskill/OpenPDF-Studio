@@ -1,7 +1,5 @@
 #include "engine/document/PdfiumBackend.hpp"
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
 #include "app/PdfPwStore.hpp"
 #include "engine/document/PdfiumEdits.hpp"
 #include "engine/document/PdfiumFonts.hpp"
@@ -10,7 +8,7 @@
 #include "engine/document/PdfiumPart.hpp"
 #include "engine/forms/FormFieldWriter.hpp"
 
-#include "fpdf_formfill.h"
+#include <fpdf_formfill.h>
 
 #include <algorithm>
 
@@ -123,5 +121,3 @@ void PdfiumBackend::dropFormDoc() const
     m_formApplied.clear();
     m_formDesigned.clear();
 }
-
-#endif

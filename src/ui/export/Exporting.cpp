@@ -1,7 +1,7 @@
 #include "ui/export/Exporting.hpp"
 
 #include "ui/DocumentView.hpp"
-#include "ui/SaveIndicator.hpp"
+#include "ui/widgets/SaveIndicator.hpp"
 #include "ui/export/ExportCopy.hpp"
 #include "app/SafeWrite.hpp"
 #include "engine/export/DocxExporter.hpp"
@@ -117,6 +117,74 @@ bool writePdf(const QString &source, int pageCount, const ExportRequest &request
 
 }
 
+namespace {
+
+/// What an export format is: flowing text, plain text or one image per page.
+struct Format {
+    bool    odt, markdown, html, flowing, text, jpeg, image;
+    QString imageName;
+};
+
+Format formatOf(const QString &format)
+{
+    const bool odt      = format == QLatin1String("odt");
+    const bool markdown = format == QLatin1String("markdown");
+    const bool html     = format == QLatin1String("html");
+    const bool flowing  = odt || markdown || html || format == QLatin1String("word");
+    const bool text     = format == QLatin1String("txt");
+    const bool jpeg     = format == QLatin1String("jpeg");
+    const bool image    = jpeg || format == QLatin1String("image")
+                       || format == QLatin1String("tiff")
+                       || format == QLatin1String("webp");
+    const QString imageName = jpeg ? QStringLiteral("JPEG")
+                            : format == QLatin1String("tiff") ? QStringLiteral("TIFF")
+                            : format == QLatin1String("webp") ? QStringLiteral("WebP")
+                                                                      : QStringLiteral("PNG");
+    return { odt, markdown, html, flowing, text, jpeg, image, imageName };
+}
+
+bool writeFlowing(const Format &kind, const QString &path, const QList<DocxPage> &content, const QString &title)
+{
+    bool ok = false;
+    runInBackground([&] {
+        ok = kind.odt      ? OdtExporter::exportToOdt(path, content)
+           : kind.markdown ? MarkupExporter::exportToMarkdown(path, content)
+           : kind.html     ? MarkupExporter::exportToHtml(path, content, title)
+                           : DocxExporter::exportToDocx(path, content, title);
+    });
+    return ok;
+}
+
+void stayBusy(const QElapsedTimer &busy)
+{
+    if (busy.elapsed() < MinBusyMs) {
+        QEventLoop wait;
+        QTimer::singleShot(int(MinBusyMs - busy.elapsed()), &wait, &QEventLoop::quit);
+        wait.exec(QEventLoop::ExcludeUserInputEvents);
+    }
+}
+
+}
+
+void Exporting::reportDone(QWidget *parent, const ExportRequest &request, SaveIndicator *indicator,
+                           const QString &shownName, const QStringList &changes, bool image,
+                           const QString &imageName)
+{
+    const int pages = request.pages.size();
+    const bool many = image && pages > 1;
+    indicator->showDone(many ? tr("%1 pages exported as %2 images").arg(pages).arg(imageName)
+                             : tr("Exported \"%1\"").arg(shownName));
+    if (!changes.isEmpty())
+        QMessageBox::information(parent, tr("Exported as PDF/A"),
+                                 tr("PDF/A needed these changes to \"%1\":\n\n%2")
+                                     .arg(shownName, QStringLiteral("• ") + changes.join(QStringLiteral("\n• "))));
+
+    if (request.openAfterExport) {
+        const QString target = many ? QFileInfo(request.path).absolutePath() : request.path;
+        QDesktopServices::openUrl(QUrl::fromLocalFile(target));
+    }
+}
+
 void Exporting::run(QWidget *parent, DocumentView *view, const ExportRequest &request,
                     SaveIndicator *indicator)
 {
@@ -149,34 +217,20 @@ void Exporting::run(QWidget *parent, DocumentView *view, const ExportRequest &re
         return !guard.requested();
     };
 
-    const bool odt      = request.format == QLatin1String("odt");
-    const bool markdown = request.format == QLatin1String("markdown");
-    const bool html     = request.format == QLatin1String("html");
-    const bool flowing  = odt || markdown || html || request.format == QLatin1String("word");
-    const bool text     = request.format == QLatin1String("txt");
-    const bool jpeg     = request.format == QLatin1String("jpeg");
-    const bool image    = jpeg || request.format == QLatin1String("image")
-                       || request.format == QLatin1String("tiff")
-                       || request.format == QLatin1String("webp");
-    const QString imageName = jpeg ? QStringLiteral("JPEG")
-                            : request.format == QLatin1String("tiff") ? QStringLiteral("TIFF")
-                            : request.format == QLatin1String("webp") ? QStringLiteral("WebP")
-                                                                      : QStringLiteral("PNG");
+    const Format kind = formatOf(request.format);
+    const auto [odt, markdown, html, flowing, text, jpeg, image, imageName] = kind;
 
     ExportCopy copy(view);
     // Writing the copy hands the spinner back to the view's own state.
     view->setBusy(true);
     bool readable = !copy.path().isEmpty();
-#ifdef HAVE_PDF_RENDERING
     if (readable && (flowing || image || text)) readable = copy.open();
     const DocumentExporter exporter(copy.sources());
-#endif
 
     if (!readable) {
         failure = tr("Could not write \"%1\".").arg(shownName);
 
     } else if (flowing) {
-#ifdef HAVE_PDF_RENDERING
         DocxExportOptions docxOpt;
         docxOpt.compressImages = request.compressImages;
         docxOpt.imageQuality   = request.imageQuality;
@@ -192,31 +246,21 @@ void Exporting::run(QWidget *parent, DocumentView *view, const ExportRequest &re
 
         indicator->showProgress(tr("Writing \"%1\"…").arg(shownName));
         const QString title = QFileInfo(view->currentFile()).completeBaseName();
-        runInBackground([&] {
-            ok = odt      ? OdtExporter::exportToOdt(request.path, content)
-               : markdown ? MarkupExporter::exportToMarkdown(request.path, content)
-               : html     ? MarkupExporter::exportToHtml(request.path, content, title)
-                          : DocxExporter::exportToDocx(request.path, content, title);
-        });
-#endif
+        ok = writeFlowing(kind, request.path, content, title);
         failure = tr("Could not write to \"%1\".").arg(request.path);
 
     } else if (image) {
-#ifdef HAVE_PDF_RENDERING
         runInBackground([&] {
             ok = exporter.exportPagesToImages(request.path, request.imageQuality, request.pages,
                                               reportPage);
         });
-#endif
         failure = tr("Could not export %1 images to \"%2\".")
                       .arg(imageName, QFileInfo(request.path).absolutePath());
 
     } else if (text) {
-#ifdef HAVE_PDF_RENDERING
         runInBackground([&] {
             ok = exporter.exportPagesToText(request.path, request.pages, reportPage);
         });
-#endif
         failure = tr("Could not write to \"%1\".").arg(request.path);
 
     } else {
@@ -224,11 +268,7 @@ void Exporting::run(QWidget *parent, DocumentView *view, const ExportRequest &re
                       &changes);
     }
 
-    if (busy.elapsed() < MinBusyMs) {
-        QEventLoop wait;
-        QTimer::singleShot(int(MinBusyMs - busy.elapsed()), &wait, &QEventLoop::quit);
-        wait.exec(QEventLoop::ExcludeUserInputEvents);
-    }
+    stayBusy(busy);
     if (guard.requested()) {
         closeWindow();
         return;
@@ -241,17 +281,5 @@ void Exporting::run(QWidget *parent, DocumentView *view, const ExportRequest &re
         return;
     }
 
-    const int pages = request.pages.size();
-    const bool many = image && pages > 1;
-    indicator->showDone(many ? tr("%1 pages exported as %2 images").arg(pages).arg(imageName)
-                             : tr("Exported \"%1\"").arg(shownName));
-    if (!changes.isEmpty())
-        QMessageBox::information(parent, tr("Exported as PDF/A"),
-                                 tr("PDF/A needed these changes to \"%1\":\n\n%2")
-                                     .arg(shownName, QStringLiteral("• ") + changes.join(QStringLiteral("\n• "))));
-
-    if (request.openAfterExport) {
-        const QString target = many ? QFileInfo(request.path).absolutePath() : request.path;
-        QDesktopServices::openUrl(QUrl::fromLocalFile(target));
-    }
+    reportDone(parent, request, indicator, shownName, changes, image, imageName);
 }

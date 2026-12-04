@@ -42,7 +42,7 @@ void AddOns::open(QWidget *from)
             return;
         }
     for (QWidget *w : QApplication::topLevelWidgets())
-        if (auto *main = qobject_cast<MainWindow *>(w)) {
+        if (auto *main = qobject_cast<MainWindow *>(w); main && main->isVisible()) {
             main->openAddOns();
             return;
         }

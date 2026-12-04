@@ -3,7 +3,6 @@
 #include "app/PdfPwStore.hpp"
 #include "ui/widgets/PasswordDialog.hpp"
 #include "engine/document/OrganizerDoc.hpp"
-#include "engine/document/OrganizerWriter.hpp"
 #include "ui/organizer/OrganizerThumbnails.hpp"
 #include "ui/organizer/PageCard.hpp"
 
@@ -18,42 +17,17 @@
 #include <QMessageBox>
 #include <QPixmap>
 #include <QPainter>
-#include <QCheckBox>
 #include <QMenu>
-#include <QMouseEvent>
-#include <QApplication>
 #include <QDrag>
 #include <QMimeData>
 #include <QResizeEvent>
 #include <QEvent>
 #include <QScrollBar>
 #include <QStyle>
-#include <QMargins>
-#include <QPageSize>
 #include <QFileInfo>
-#include <QSet>
-#include <QDebug>
 #include <algorithm>
-#include <memory>
 
-#include "app/SafeWrite.hpp"
-
-
-#ifdef HAVE_PDF_RENDERING
 #include "engine/document/PdfBackend.hpp"
-#include "engine/render/PdfRenderer.hpp"
-#endif
-
-#ifdef HAVE_QPDF
-#include <qpdf/Constants.h>
-#include <qpdf/QPDF.hh>
-#include <qpdf/QPDFPageDocumentHelper.hh>
-#include <qpdf/QPDFPageObjectHelper.hh>
-#include <qpdf/QPDFAcroFormDocumentHelper.hh>
-#include <qpdf/QPDFObjectHandle.hh>
-#include <map>
-#include <memory>
-#endif
 
 PdfOrganizerDialog::PdfOrganizerDialog(const QString &initialPath, QWidget *parent)
     : QDialog(parent)
@@ -69,7 +43,6 @@ PdfOrganizerDialog::PdfOrganizerDialog(const QString &initialPath, QWidget *pare
     });
     buildUi();
 
-#ifdef HAVE_PDF_RENDERING
     m_thumbs = new OrganizerThumbnails(m_docs, this);
     connect(m_thumbs, &OrganizerThumbnails::rendered, this,
             [this](const QString &pdfPath, int pageIndex) {
@@ -78,7 +51,6 @@ PdfOrganizerDialog::PdfOrganizerDialog(const QString &initialPath, QWidget *pare
                 && m_pages[i].pdfPath == pdfPath)
                 showThumb(i);
     });
-#endif
     connect(m_scroll->verticalScrollBar(), &QScrollBar::valueChanged,
             this, &PdfOrganizerDialog::requestThumbs);
 
@@ -92,9 +64,7 @@ PdfOrganizerDialog::PdfOrganizerDialog(const QString &initialPath, QWidget *pare
 
 PdfOrganizerDialog::~PdfOrganizerDialog()
 {
-#ifdef HAVE_PDF_RENDERING
     qDeleteAll(m_docs);
-#endif
 }
 
 void PdfOrganizerDialog::buildUi()
@@ -282,7 +252,6 @@ QWidget *PdfOrganizerDialog::buildFooter()
 
 void PdfOrganizerDialog::addPdfPages(const QString &path)
 {
-#ifdef HAVE_PDF_RENDERING
     if (!m_docs.contains(path)) {
 
         bool needsPassword = false;
@@ -310,12 +279,6 @@ void PdfOrganizerDialog::addPdfPages(const QString &path)
         e.rotation  = 0;
         m_pages.append(e);
     }
-#else
-    Q_UNUSED(path)
-    PageEntry e;
-    e.isBlank = true;
-    m_pages.append(e);
-#endif
     rebuildCards();
     updatePageLabels();
     updateFooterCount();
@@ -613,7 +576,6 @@ bool PdfOrganizerDialog::eventFilter(QObject *obj, QEvent *e)
 
 void PdfOrganizerDialog::requestThumbs()
 {
-#ifdef HAVE_PDF_RENDERING
     if (!m_thumbs) return;
     // Every thumbnail still missing, those in view and just below first.
     const QRect view(QPoint(0, m_scroll->verticalScrollBar()->value()),
@@ -629,7 +591,6 @@ void PdfOrganizerDialog::requestThumbs()
     m_thumbs->request(inView + later,
                       QSize(OrgConst::THUMB_W - 4, OrgConst::THUMB_H - 4),
                       devicePixelRatioF());
-#endif
 }
 
 void PdfOrganizerDialog::showThumb(int index)
@@ -653,7 +614,6 @@ QPixmap PdfOrganizerDialog::thumbFor(const PageEntry &e) const
         p.drawText(QRect(0, 0, OrgConst::THUMB_W, OrgConst::THUMB_H),
                    Qt::AlignCenter, QStringLiteral("□"));
     }
-#ifdef HAVE_PDF_RENDERING
     else if (QImage img = m_thumbs->image(e.pdfPath, e.pageIndex); !img.isNull()) {
         if (e.rotation != 0)
             img = img.transformed(QTransform().rotate(e.rotation));
@@ -665,7 +625,6 @@ QPixmap PdfOrganizerDialog::thumbFor(const PageEntry &e) const
         p.drawImage(QPointF((OrgConst::THUMB_W - img.width() / dpr) / 2,
                             (OrgConst::THUMB_H - img.height() / dpr) / 2), img);
     }
-#endif
 
     p.end();
     return thumb;
@@ -674,155 +633,6 @@ QPixmap PdfOrganizerDialog::thumbFor(const PageEntry &e) const
 #ifdef HAVE_QPDF
 
 #endif
-
-bool PdfOrganizerDialog::writePdf(const WriteGrant &output)
-{
-    const QString outPath = output.path();
-    const QList<const PageEntry *> entries = pagesToSave();
-    QList<OrganizerPage> pages;
-    pages.reserve(entries.size());
-    for (const PageEntry *e : entries)
-        pages.append({ e->pdfPath, e->pageIndex, e->isBlank, e->rotation });
-
-    const OrganizerWriter::Result r = OrganizerWriter(pages, m_docs).write(output);
-    if (r.ok) return true;
-
-    switch (r.error) {
-    case OrganizerWriter::Error::RenderFailures:
-        QMessageBox::warning(this, tr("Save failed"),
-                             tr("%1 of %2 pages could not be rendered, so the "
-                                "document would have been saved blank. Your PDF "
-                                "was not changed.")
-                                 .arg(r.lostPages).arg(r.totalPages));
-        break;
-    case OrganizerWriter::Error::WriteFailed:
-        QMessageBox::warning(this, tr("Save failed"),
-                             tr("The organized document could not be written to "
-                                "\"%1\". Your PDF was not changed.")
-                                 .arg(QFileInfo(outPath).fileName()));
-        break;
-    case OrganizerWriter::Error::NoBackend:
-        QMessageBox::information(this, tr("Not Available"),
-                                 tr("PDF writing requires a PDF backend "
-                                    "(Qt6Pdf or Poppler)."));
-        break;
-    case OrganizerWriter::Error::None:
-        break;
-    }
-    return false;
-}
-
-QList<const PageEntry *> PdfOrganizerDialog::pagesToSave() const
-{
-    QList<const PageEntry *> pages;
-    for (const PageEntry &e : m_pages) {
-        if (e.selected)
-            pages.append(&e);
-    }
-    if (!pages.isEmpty())
-        return pages;
-
-    pages.reserve(m_pages.size());
-    for (const PageEntry &e : m_pages)
-        pages.append(&e);
-    return pages;
-}
-
-bool PdfOrganizerDialog::writeForTest(const WriteGrant &output)
-{
-    return writePdf(output);
-}
-
-// Both write the working copy the document view handed over; the view takes
-// it into the history, and Save As then saves the document like any other.
-void PdfOrganizerDialog::save()
-{
-    if (m_pages.isEmpty()) {
-        QMessageBox::warning(this, tr("Empty"),
-                             tr("Add at least one page before saving."));
-        return;
-    }
-    if (!m_workingCopy || !writePdf(*m_workingCopy)) return;
-    m_resultPath = m_workingCopy->path();
-    m_saveAsPath.clear();
-    accept();
-}
-
-void PdfOrganizerDialog::saveAs()
-{
-    if (m_pages.isEmpty()) {
-        QMessageBox::warning(this, tr("Empty"),
-                             tr("Add at least one page before saving."));
-        return;
-    }
-
-    const QString outPath = QFileDialog::getSaveFileName(
-        this, tr("Save PDF As"), m_targetPath, tr("PDF files (*.pdf)"));
-    if (outPath.isEmpty() || !m_workingCopy || !writePdf(*m_workingCopy)) return;
-    m_resultPath = m_workingCopy->path();
-    m_saveAsPath = outPath;
-    accept();
-}
-
-DocumentHistory::Change PdfOrganizerDialog::appliedChange() const
-{
-    using Kind = DocumentHistory::Kind;
-
-    const QList<const PageEntry *> pages = pagesToSave();
-    DocumentHistory::Change c;
-    c.kind  = Kind::PagesOrganized;
-    c.count = static_cast<int>(pages.size());
-
-    QList<int> survivors;
-    QSet<int>  seen;
-    int rotated = 0, added = 0;
-    int firstRotatedPos = -1, firstAddedPos = -1, rotation = 0;
-
-    for (int i = 0; i < pages.size(); ++i) {
-        const PageEntry &e = *pages[i];
-        const bool fromSource = !e.isBlank && !m_initialPath.isEmpty()
-                             && e.pdfPath == m_initialPath && !seen.contains(e.pageIndex);
-        if (fromSource) {
-            seen.insert(e.pageIndex);
-            survivors.append(e.pageIndex);
-        } else {
-            if (added++ == 0) firstAddedPos = i;
-        }
-        if (e.rotation != 0) {
-            if (rotated++ == 0) { firstRotatedPos = i; rotation = e.rotation; }
-        }
-    }
-
-    const int deleted = qMax(0, m_initialCount - static_cast<int>(survivors.size()));
-    int firstDeleted = -1;
-    if (deleted > 0) {
-        for (int p = 0; p < m_initialCount; ++p)
-            if (!seen.contains(p)) { firstDeleted = p; break; }
-    }
-    const bool reordered = !std::is_sorted(survivors.cbegin(), survivors.cend());
-
-    const int kinds = (deleted > 0) + (added > 0) + (rotated > 0) + (reordered ? 1 : 0);
-    if (kinds != 1) return c;
-
-    if (rotated > 0) {
-        c.kind  = Kind::PageRotated;
-        c.count = rotated;
-        c.page  = firstRotatedPos;
-
-        c.value = rotation == 270 ? -90 : rotation;
-    } else if (deleted > 0) {
-        c.kind  = Kind::PageDeleted;
-        c.count = deleted;
-        c.page  = firstDeleted;
-    } else if (added > 0) {
-        c.kind  = Kind::PageAdded;
-        c.count = added;
-        c.page  = firstAddedPos;
-    } else {
-        c.kind = Kind::PagesReordered;
-    }
-    return c;
-}
 
 void PdfOrganizerDialog::resizeEvent(QResizeEvent *e)
 {

@@ -10,7 +10,9 @@ of important PDFs and check the result in a second viewer.
 
 1. [Install OpenPDF Studio](installation.md) and start the application.
 2. Choose **Open** (`Ctrl+O`) or drop a file onto the window. Each document gets
-   its own tab, which you can drag to another position; `Ctrl+Shift+O` instead
+   its own tab, which you can drag to another position, out of the window
+   into a window of its own, for instance on a second screen, and from there
+   back into another window's tabs; `Ctrl+Shift+O` instead
    adds the file's pages to the end of the document in the current tab. Enter
    the opening password if the PDF requires one. An empty tab lists the
    recently opened files; right-click one to open its folder or remove it from

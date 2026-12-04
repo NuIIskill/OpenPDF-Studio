@@ -395,7 +395,7 @@ QHash<int, OriginalContent::Scan> OriginalContent::scan(const QString &source,
             out.insert(index, filter.scanned());
         }
     } catch (const std::exception &ex) {
-        qWarning() << "[OriginalContent] konnte die Seiten nicht lesen:" << ex.what();
+        qWarning() << "[OriginalContent] could not read the pages:" << ex.what();
         out.clear();
     }
 #else
@@ -427,7 +427,7 @@ bool OriginalContent::restore(const QString &source, const WriteGrant &target,
             if (index < 0 || index >= int(srcPages.size()) || index >= int(outPages.size()))
                 continue;
             if (!restorePage(out, srcPages[size_t(index)], outPages[size_t(index)], *it))
-                qWarning() << "[OriginalContent] Seite" << index << "bleibt neu erzeugt";
+                qWarning() << "[OriginalContent] page" << index << "stays regenerated";
         }
 
         fixToUnicode(out, toUnicode);
@@ -436,7 +436,7 @@ bool OriginalContent::restore(const QString &source, const WriteGrant &target,
         QPDFWriter writer(out, temp.toLocal8Bit().constData());
         writer.write();
     } catch (const std::exception &ex) {
-        qWarning() << "[OriginalContent] konnte den Originalinhalt nicht zurückschreiben:"
+        qWarning() << "[OriginalContent] could not write the original content back:"
                    << ex.what();
         QFile::remove(temp);
         return false;

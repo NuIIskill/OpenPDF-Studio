@@ -1,15 +1,13 @@
 #include "engine/document/PdfiumBackend.hpp"
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
 #include "engine/document/PdfiumEdits.hpp"
 #include "engine/document/PdfiumLock.hpp"
 #include "engine/document/PdfiumPageSpace.hpp"
 #include "engine/document/PdfiumPart.hpp"
 #include "engine/edit/EditSession.hpp"
 
-#include "fpdf_edit.h"
-#include "fpdf_progressive.h"
+#include <fpdf_edit.h>
+#include <fpdf_progressive.h>
 
 #include <QHash>
 #include <QtMath>
@@ -306,5 +304,3 @@ PdfBackend::AreaRender PdfiumBackend::renderChanges(int page, qreal scale,
     result.pixels = target;
     return result;
 }
-
-#endif

@@ -20,15 +20,11 @@ public:
 
     QString path() const { return m_path; }
 
-#ifdef HAVE_PDF_RENDERING
     bool open();
     DocumentExporter::Sources sources() const;
-#endif
 
 private:
     QTemporaryDir  m_dir;
     QString        m_path;
-#ifdef HAVE_PDF_RENDERING
     DocumentSource m_source;
-#endif
 };

@@ -3,12 +3,10 @@
 
 #include "app/SystemMemory.hpp"
 
-#ifdef HAVE_PDF_RENDERING
-#  include "engine/document/DocumentWorker.hpp"
-#  include "engine/document/PdfBackend.hpp"
-#  include "engine/edit/EditSession.hpp"
-#  include "engine/render/PdfRenderer.hpp"
-#endif
+#include "engine/document/DocumentWorker.hpp"
+#include "engine/document/PdfBackend.hpp"
+#include "engine/edit/EditSession.hpp"
+#include "engine/render/PdfRenderer.hpp"
 
 #include <QCoreApplication>
 #include <QElapsedTimer>
@@ -61,7 +59,6 @@ PageLayoutEngine::PageLayoutEngine(QWidget *canvas, QVBoxLayout *layout,
     connect(m_settleTimer, &QTimer::timeout, this, [this]() { scheduleRender(0); });
 }
 
-#ifdef HAVE_PDF_RENDERING
 void PageLayoutEngine::setSource(PdfRenderer *renderer, EditSession *session,
                                  DocumentWorker *worker)
 {
@@ -72,14 +69,11 @@ void PageLayoutEngine::setSource(PdfRenderer *renderer, EditSession *session,
     connect(m_worker, &DocumentWorker::pageRendered, this, &PageLayoutEngine::showRendered);
     connect(m_worker, &DocumentWorker::stopped, this, [this]() { scheduleRender(0); });
 }
-#endif
 
 void PageLayoutEngine::clearPages()
 {
     m_renderTimer->stop();
-#ifdef HAVE_PDF_RENDERING
     if (m_drag.page >= 0) clearDrag();
-#endif
     m_rendered.clear();
     m_previews.clear();
     m_pageVersions.clear();
@@ -87,7 +81,6 @@ void PageLayoutEngine::clearPages()
     m_changedPts.clear();
     m_refreshQueue.clear();
     m_settleLeft.clear();
-#ifdef HAVE_PDF_RENDERING
     m_anchors.clear();
     m_levels.clear();
     m_levelAsked.clear();
@@ -95,7 +88,6 @@ void PageLayoutEngine::clearPages()
     m_slowToPatch.clear();
     m_editRender = {};
     m_textBase = m_textAsked = {};
-#endif
     m_zoomWanted = 0;
     m_tiles.clear();
     m_staleBase.clear();
@@ -144,13 +136,10 @@ void PageLayoutEngine::setZoom(int percent)
     // The sharp tiles stay, stretched, until the ones for the new zoom are there.
     m_tiles.rescale(qreal(percent) / m_zoom);
     m_zoomDirection = percent > m_zoom ? 1 : -1;
-#ifdef HAVE_PDF_RENDERING
     if (m_drag.page >= 0) clearDrag();
-#endif
     m_zoom = percent;
     m_staleBase.clear();
     resizePages();
-#ifdef HAVE_PDF_RENDERING
     m_levelShown = last >= first;
     for (int page = first; page <= last; ++page)
         if (!adoptLevel(page)) m_levelShown = false;
@@ -164,7 +153,6 @@ void PageLayoutEngine::setZoom(int percent)
     // A zoom seen before brings its tiles back.
     for (int page = first; page <= last; ++page)
         if (tiled(page)) restoreTiles(page, QRect(QPoint(), fullPixels(page)));
-#endif
     // Shown exactly already, the next level is prepared at once.
     scheduleRender(m_levelShown ? 0 : kZoomRenderDelayMs);
 }
@@ -178,14 +166,12 @@ void PageLayoutEngine::setVisibleRect(const QRect &canvasRect)
         if (moved.y() != 0) m_scrollDirection.setY(moved.y() > 0 ? 1 : -1);
     }
     m_visibleRect = canvasRect;
-#ifdef HAVE_PDF_RENDERING
     // Tiles seen before are back in the same frame, not a render later.
     if (m_renderer && !m_gridActive) {
         const auto [first, last] = visibleRange(0);
         for (int page = first; page <= last; ++page)
             if (tiled(page)) restoreTiles(page, wantedTile(page, false));
     }
-#endif
     scheduleRender(kScrollRenderDelayMs);
 }
 
@@ -200,7 +186,6 @@ void PageLayoutEngine::scheduleRender(int delayMs)
 
 void PageLayoutEngine::resizePages()
 {
-#ifdef HAVE_PDF_RENDERING
     if (!m_renderer) return;
 
     const auto [first, last] = visibleRange();
@@ -218,7 +203,6 @@ void PageLayoutEngine::resizePages()
     }
 
     if (m_layout) m_layout->activate();
-#endif
     Q_EMIT layoutChanged();
 }
 
@@ -269,9 +253,114 @@ void PageLayoutEngine::setPending(QSet<int> pages)
 
 
 
+void PageLayoutEngine::wantPage(int page, const std::function<DocumentWorker::Render(int)> &request, PassRenders &pass)
+{
+    auto &[textBases, tilesNow, tilesSoon, bases, changed] = pass;
+    if (layersText(page)) {
+        if (!textBaseReady(page))
+            textBases.append(askTextBase(page));
+        else if (m_textBase.shown != m_pageVersions.value(page))
+            textBases.append(askTextLayer(page));
+        return;
+    }
+    const int version = m_pageVersions.value(page);
+    const auto it = m_rendered.constFind(page);
+    const bool baseOk = it != m_rendered.cend() && it->zoom == m_zoom
+                     && it->version == version;
+    const bool isTiled = tiled(page);
+    QList<QRect> visibleCells, marginCells;
+    if (isTiled) {
+        // Tiles sit in a fixed grid, so the ones already rendered stay
+        // valid while scrolling and only the missing ones are asked for.
+        const int keep = PageTiles::kSize;
+        m_tiles.keepOnly(page, wantedTile(page, true).adjusted(-keep, -keep, keep, keep));
+        restoreTiles(page, wantedTile(page, true));
+        visibleCells = missingCells(page, false);
+        marginCells  = missingCells(page, true);
+    } else {
+        m_tiles.keepOnly(page, QRect());
+    }
+    if (baseOk && marginCells.isEmpty()) return;
+
+    if (!m_worker) {
+        if (!baseOk)                      renderNow(page);
+        else if (!visibleCells.isEmpty()) renderTileNow(page);
+        changed = true;
+        return;
+    }
+
+    DocumentWorker::Render render = request(page);
+    render.scale = deviceScale();
+    for (const QRect &cell : std::as_const(marginCells)) {
+        render.area = cell;
+        (visibleCells.contains(cell) ? tilesNow : tilesSoon).append(render);
+    }
+    if (!baseOk) {
+        changed |= showPlaceholder(page);
+        render.scale = baseScale(page);
+        render.area  = QRect();
+        bases.append(render);
+    }
+}
+
+QList<DocumentWorker::Render> PageLayoutEngine::neighbourRenders(int first, int last,
+                                                                 const std::function<DocumentWorker::Render(int)> &request)
+{
+    QList<DocumentWorker::Render> neighbours;
+    // The pages just outside get their base early, two in the direction of
+    // scrolling, so they are not empty when scrolled into view.
+    QList<int> around { last + 1, first - 1 };
+    if (m_scrollDirection.y() > 0)      around = { last + 1, last + 2, first - 1 };
+    else if (m_scrollDirection.y() < 0) around = { first - 1, first - 2, last + 1 };
+    for (int page : std::as_const(around)) {
+        if (!m_worker || page < 0 || page >= m_pageLabels.size()) continue;
+        if (m_blank.page == page || m_preview.page == page) continue;
+        const auto it = m_rendered.constFind(page);
+        if (it != m_rendered.cend() && it->zoom == m_zoom
+                && it->version == m_pageVersions.value(page))
+            continue;
+        DocumentWorker::Render render = request(page);
+        render.scale = baseScale(page);
+        neighbours.append(render);
+    }
+    return neighbours;
+}
+
+QList<DocumentWorker::Render> PageLayoutEngine::settleRenders(const QList<int> &order)
+{
+    // Pages patched while editing get an exact render once editing pauses.
+    QList<DocumentWorker::Render> settle;
+    if (m_worker && !m_settleTimer->isActive()) {
+        for (int page : std::as_const(order)) {
+            if (!m_inexact.contains(page) || !m_rendered.contains(page)) continue;
+            DocumentWorker::Render render;
+            render.page    = page;
+            render.zoom    = m_zoom;
+            render.version = m_pageVersions.value(page);
+            render.session = std::make_shared<EditSession>(stateFor(page));
+            // What is still missing of the exact render; asked again as it is.
+            if (!m_settleLeft.contains(page)) {
+                QList<QRect> parts { QRect() };
+                if (tiled(page)) {
+                    // Tiles out of view are dropped and come back fresh when needed.
+                    const QRect shown = wantedTile(page, false);
+                    m_tiles.keepOnly(page, shown);
+                    parts += PageTiles::cells(shown, fullPixels(page));
+                }
+                m_settleLeft.insert(page, parts);
+            }
+            for (const QRect &part : std::as_const(m_settleLeft[page])) {
+                render.scale = part.isNull() ? baseScale(page) : deviceScale();
+                render.area  = part;
+                settle.append(render);
+            }
+        }
+    }
+    return settle;
+}
+
 void PageLayoutEngine::renderPending()
 {
-#ifdef HAVE_PDF_RENDERING
     m_renderTimer->stop();
     if (m_gridActive) {
         renderGrid();
@@ -306,8 +395,8 @@ void PageLayoutEngine::renderPending()
     });
 
     std::shared_ptr<const EditSession> snapshot;
-    QList<DocumentWorker::Render> textBases, tilesNow, tilesSoon, bases, neighbours;
-    bool changed = false;
+    PassRenders pass;
+    auto &[textBases, tilesNow, tilesSoon, bases, changed] = pass;
     const auto request = [this, &snapshot](int page) {
         DocumentWorker::Render render;
         render.page    = page;
@@ -324,98 +413,10 @@ void PageLayoutEngine::renderPending()
     };
 
     textBases += askDragRenders();
-    for (int page : std::as_const(order)) {
-        if (layersText(page)) {
-            if (!textBaseReady(page))
-                textBases.append(askTextBase(page));
-            else if (m_textBase.shown != m_pageVersions.value(page))
-                textBases.append(askTextLayer(page));
-            continue;
-        }
-        const int version = m_pageVersions.value(page);
-        const auto it = m_rendered.constFind(page);
-        const bool baseOk = it != m_rendered.cend() && it->zoom == m_zoom
-                         && it->version == version;
-        const bool isTiled = tiled(page);
-        QList<QRect> visibleCells, marginCells;
-        if (isTiled) {
-            // Tiles sit in a fixed grid, so the ones already rendered stay
-            // valid while scrolling and only the missing ones are asked for.
-            const int keep = PageTiles::kSize;
-            m_tiles.keepOnly(page, wantedTile(page, true).adjusted(-keep, -keep, keep, keep));
-            restoreTiles(page, wantedTile(page, true));
-            visibleCells = missingCells(page, false);
-            marginCells  = missingCells(page, true);
-        } else {
-            m_tiles.keepOnly(page, QRect());
-        }
-        if (baseOk && marginCells.isEmpty()) continue;
+    for (int page : std::as_const(order)) wantPage(page, request, pass);
 
-        if (!m_worker) {
-            if (!baseOk)                      renderNow(page);
-            else if (!visibleCells.isEmpty()) renderTileNow(page);
-            changed = true;
-            continue;
-        }
-
-        DocumentWorker::Render render = request(page);
-        render.scale = deviceScale();
-        for (const QRect &cell : std::as_const(marginCells)) {
-            render.area = cell;
-            (visibleCells.contains(cell) ? tilesNow : tilesSoon).append(render);
-        }
-        if (!baseOk) {
-            changed |= showPlaceholder(page);
-            render.scale = baseScale(page);
-            render.area  = QRect();
-            bases.append(render);
-        }
-    }
-
-    // The pages just outside get their base early, two in the direction of
-    // scrolling, so they are not empty when scrolled into view.
-    QList<int> around { last + 1, first - 1 };
-    if (m_scrollDirection.y() > 0)      around = { last + 1, last + 2, first - 1 };
-    else if (m_scrollDirection.y() < 0) around = { first - 1, first - 2, last + 1 };
-    for (int page : std::as_const(around)) {
-        if (!m_worker || page < 0 || page >= m_pageLabels.size()) continue;
-        if (m_blank.page == page || m_preview.page == page) continue;
-        const auto it = m_rendered.constFind(page);
-        if (it != m_rendered.cend() && it->zoom == m_zoom
-                && it->version == m_pageVersions.value(page))
-            continue;
-        DocumentWorker::Render render = request(page);
-        render.scale = baseScale(page);
-        neighbours.append(render);
-    }
-    // Pages patched while editing get an exact render once editing pauses.
-    QList<DocumentWorker::Render> settle;
-    if (m_worker && !m_settleTimer->isActive()) {
-        for (int page : std::as_const(order)) {
-            if (!m_inexact.contains(page) || !m_rendered.contains(page)) continue;
-            DocumentWorker::Render render;
-            render.page    = page;
-            render.zoom    = m_zoom;
-            render.version = m_pageVersions.value(page);
-            render.session = std::make_shared<EditSession>(stateFor(page));
-            // What is still missing of the exact render; asked again as it is.
-            if (!m_settleLeft.contains(page)) {
-                QList<QRect> parts { QRect() };
-                if (tiled(page)) {
-                    // Tiles out of view are dropped and come back fresh when needed.
-                    const QRect shown = wantedTile(page, false);
-                    m_tiles.keepOnly(page, shown);
-                    parts += PageTiles::cells(shown, fullPixels(page));
-                }
-                m_settleLeft.insert(page, parts);
-            }
-            for (const QRect &part : std::as_const(m_settleLeft[page])) {
-                render.scale = part.isNull() ? baseScale(page) : deviceScale();
-                render.area  = part;
-                settle.append(render);
-            }
-        }
-    }
+    const QList<DocumentWorker::Render> neighbours = neighbourRenders(first, last, request);
+    const QList<DocumentWorker::Render> settle = settleRenders(order);
     m_settling = !settle.isEmpty();
 
     const bool viewDone = tilesNow.isEmpty() && bases.isEmpty() && settle.isEmpty();
@@ -440,7 +441,6 @@ void PageLayoutEngine::renderPending()
     setPending(std::move(pending));
     evictRendered(first, last);
     if (changed) Q_EMIT layoutChanged();
-#endif
 }
 
 void PageLayoutEngine::settled(int page, const QRect &part)
@@ -456,7 +456,6 @@ void PageLayoutEngine::settled(int page, const QRect &part)
 void PageLayoutEngine::showRendered(int page, int zoom, int version, const QRect &area,
                                     const QImage &image, int milliseconds)
 {
-#ifdef HAVE_PDF_RENDERING
     if (zoom == kGridTag) {
         showThumbnail(page, version, image);
         return;
@@ -536,10 +535,6 @@ void PageLayoutEngine::showRendered(int page, int zoom, int version, const QRect
     if (m_pending.isEmpty() && sharp(page)) scheduleRender(60);
 
     Q_EMIT layoutChanged();
-#else
-    Q_UNUSED(page) Q_UNUSED(zoom) Q_UNUSED(version) Q_UNUSED(area) Q_UNUSED(image)
-    Q_UNUSED(milliseconds)
-#endif
 }
 
 bool PageLayoutEngine::showPlaceholder(int page)
@@ -607,7 +602,6 @@ void PageLayoutEngine::evictRendered(int first, int last)
 
 void PageLayoutEngine::renderNow(int page)
 {
-#ifdef HAVE_PDF_RENDERING
     QLabel *lbl = m_pageLabels.value(page, nullptr);
     if (!m_renderer || !m_renderer->backend() || !lbl) return;
 
@@ -647,14 +641,10 @@ void PageLayoutEngine::renderNow(int page)
         pending.remove(page);
         setPending(std::move(pending));
     }
-#else
-    Q_UNUSED(page)
-#endif
 }
 
 void PageLayoutEngine::renderTileNow(int page)
 {
-#ifdef HAVE_PDF_RENDERING
     QLabel *lbl = m_pageLabels.value(page, nullptr);
     if (!lbl || !m_renderer) return;
     const QList<QRect> missing = missingCells(page, false);
@@ -675,9 +665,6 @@ void PageLayoutEngine::renderTileNow(int page)
     }
     noteChanged(page, version, render.changed, deviceScale());
     if (sharp(page)) m_tiles.dropStandIns(page);
-#else
-    Q_UNUSED(page)
-#endif
 }
 
 void PageLayoutEngine::rerenderAll()

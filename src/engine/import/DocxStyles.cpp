@@ -12,8 +12,8 @@ namespace {
 
 constexpr int MaxStyleDepth = 12;
 
-/// "heading 3" and "Heading3" both mean the same thing, and files in the wild
-/// carry one or the other.
+// "heading 3" and "Heading3" both mean the same thing, and files in the wild
+// carry one or the other.
 std::optional<int> headingLevelOf(const QString &styleId, const QString &name)
 {
     for (const QString &candidate : { name.toLower(), styleId.toLower() }) {

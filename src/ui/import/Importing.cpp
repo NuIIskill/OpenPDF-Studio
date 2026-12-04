@@ -1,7 +1,7 @@
 #include "ui/import/Importing.hpp"
 
 #include "ui/DocumentView.hpp"
-#include "ui/SaveIndicator.hpp"
+#include "ui/widgets/SaveIndicator.hpp"
 #include "engine/import/DocumentImport.hpp"
 
 #include <QApplication>

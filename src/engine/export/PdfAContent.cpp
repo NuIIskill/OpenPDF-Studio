@@ -2,6 +2,8 @@
 
 #ifdef HAVE_QPDF
 
+#include "engine/document/QpdfNames.hpp"
+
 #include <qpdf/QPDFPageDocumentHelper.hh>
 #include <qpdf/QPDFPageObjectHelper.hh>
 
@@ -12,11 +14,7 @@
 namespace {
 
 using PdfAContent::Use;
-
-bool nameIs(QPDFObjectHandle object, const char *name)
-{
-    return object.isName() && object.getName() == name;
-}
+using QpdfNames::nameIs;
 
 bool isCmyk(QPDFObjectHandle space, QPDFObjectHandle resources, int depth = 0)
 {

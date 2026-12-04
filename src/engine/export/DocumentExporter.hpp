@@ -8,19 +8,16 @@
 
 #include "engine/export/DocxExporter.hpp"
 
-#ifdef HAVE_PDF_RENDERING
 class ContentProvider;
 class EditSession;
 class OcrEngine;
 class PdfRenderer;
 class PdfBackend;
-#endif
 
 /// Pulls page content out of renderer + session for the DOCX, image and text exports.
 class DocumentExporter
 {
 public:
-#ifdef HAVE_PDF_RENDERING
     struct Sources {
         PdfRenderer     *renderer  { nullptr };
         ContentProvider *provider  { nullptr };
@@ -31,9 +28,6 @@ public:
     };
 
     explicit DocumentExporter(const Sources &src) : m_src(src) {}
-#else
-    DocumentExporter() = default;
-#endif
 
     QList<DocxPage> allPageContent(const QList<int> &pages,
                                    const DocxExportOptions &options,
@@ -48,11 +42,8 @@ public:
 
 private:
 
-#ifdef HAVE_PDF_RENDERING
-
     QImage eraseTextRuns(const QImage &original, const QList<ContentItem> &items,
                          int page, qreal scale) const;
 
     Sources m_src;
-#endif
 };

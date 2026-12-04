@@ -1,7 +1,5 @@
 #pragma once
 
-#ifdef HAVE_PDF_RENDERING
-
 #include <QByteArray>
 #include <QString>
 
@@ -22,5 +20,3 @@ void send(QLocalSocket &socket, const QByteArray &payload);
 bool takeFrame(QByteArray &buffer, QByteArray &frame);
 
 }
-
-#endif

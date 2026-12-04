@@ -8,9 +8,7 @@
 #include "engine/export/PdfExporter.hpp"
 #include "engine/import/DocumentImport.hpp"
 #include "ui/DocumentView.hpp"
-#ifdef HAVE_PDF_RENDERING
-#  include "engine/document/DocumentSource.hpp"
-#endif
+#include "engine/document/DocumentSource.hpp"
 
 #include <QDebug>
 #include <QFileInfo>
@@ -25,13 +23,11 @@ namespace {
 // here, so a document that does not open with what srcpw= gave is refused first.
 bool openWithoutPrompt(DocumentView &view, const QString &path)
 {
-#ifdef HAVE_PDF_RENDERING
     if (DocumentSource probe; !probe.open(path, nullptr)) {
         qWarning().noquote() << "[export]" << path
                              << "cannot be opened; an encrypted file needs srcpw=";
         return false;
     }
-#endif
     return view.openFile(path);
 }
 
@@ -111,7 +107,6 @@ int exportTextCommand(const QStringList &args)
         if      (o.startsWith(QLatin1String("srcpw="))) PdfPwStore::set(args.at(2), o.mid(6));
         else if (o.startsWith(QLatin1String("pages="))) appendPages(o.mid(6), pages);
     }
-#ifdef HAVE_PDF_RENDERING
     DocumentSource source;
     if (!source.open(args.at(2), nullptr)) {
         qWarning().noquote() << "[export]" << args.at(2)
@@ -122,9 +117,6 @@ int exportTextCommand(const QStringList &args)
     src.backend   = source.backend();
     src.pageCount = source.pageCount();
     return DocumentExporter(src).exportPagesToText(args.at(3), pages) ? 0 : 3;
-#else
-    return 2;
-#endif
 }
 
 int importPdfCommand(const QStringList &args)

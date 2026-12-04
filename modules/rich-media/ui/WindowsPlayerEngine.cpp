@@ -96,7 +96,7 @@ QString describe(HRESULT hr)
 class WindowsPlayerEngine;
 
 /// Forwards MFPlay events to WindowsPlayerEngine.
-class PlayerCallback : public IMFPMediaPlayerCallback
+class PlayerCallback final : public IMFPMediaPlayerCallback
 {
 public:
     explicit PlayerCallback(WindowsPlayerEngine *engine) : m_engine(engine) {}

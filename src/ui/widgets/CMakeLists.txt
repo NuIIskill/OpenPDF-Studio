@@ -3,10 +3,14 @@ target_sources(OpenPDFStudio PRIVATE
     CheckBoxStyle.hpp
     ContextMenu.cpp
     ContextMenu.hpp
+    Divider.cpp
+    Divider.hpp
     IconButton.cpp
     IconButton.hpp
     IconTabBar.cpp
     IconTabBar.hpp
     PasswordDialog.cpp
     PasswordDialog.hpp
+    SaveIndicator.cpp
+    SaveIndicator.hpp
 )

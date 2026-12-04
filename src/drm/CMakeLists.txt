@@ -1,8 +1,8 @@
-# Alles, was mit der Business-Lizenz zu tun hat, in einem Ordner: der Zustand
-# (LicenseStore), die Schlüsselprüfung (LicenseKey), die Einstellungsseite
-# (LicensePage) und die beiden Hinweise (LicenseNotice). Ausnahmsweise liegen
-# hier Logik und Widget zusammen: die Lizenzgrenze wird um ein Verzeichnis
-# gezogen, nicht quer durch mehrere.
+# Everything that has to do with the business licence in one folder: the state
+# (LicenseStore), the key check (LicenseKey), the settings page (LicensePage)
+# and the two notices (LicenseNotice). As the one exception, logic and widget
+# sit together here: the licensing boundary is drawn around a directory, not
+# across several.
 target_sources(OpenPDFStudio PRIVATE
     LicenseKey.cpp
     LicenseKey.hpp

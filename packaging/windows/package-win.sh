@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Package OpenPDF Studio for Windows:
-#   1. dist/OpenPDF-Studio-<version>-win64-portable.zip   (portable, entpacken & starten)
-#   2. dist/OpenPDF-Studio-<version>-Setup.exe            (Installer mit Uninstaller)
+#   1. dist/OpenPDF-Studio-<version>-win64-portable.zip   (portable, unpack and run)
+#   2. dist/OpenPDF-Studio-<version>-Setup.exe            (installer with uninstaller)
 #
-# Voraussetzungen:
-#   - build-win/ mit fertigem Cross-Build (./build-win.sh), wird sonst automatisch gebaut
-#   - makensis:  natives Paket (dnf install mingw32-nsis)  ODER
-#                NSIS-Windows-Distribution unter ~/.cache/openpdf-studio/nsis/makensis.exe (via Wine)
-#                → wird bei Bedarf automatisch heruntergeladen
+# Requires:
+#   - build-win/ with a finished cross build (./build-win.sh), built automatically otherwise
+#   - makensis:  native package (dnf install mingw32-nsis)  OR
+#                the NSIS Windows distribution in ~/.cache/openpdf-studio/nsis/makensis.exe (via Wine),
+#                downloaded automatically when needed
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -17,16 +17,16 @@ NSIS_VERSION="3.11"
 NSIS_CACHE="${NSIS_CACHE:-$HOME/.cache/openpdf-studio/nsis-$NSIS_VERSION}"
 
 VERSION="$(tr -d '[:space:]' < "$ROOT/version.txt")"
-[[ -n "$VERSION" ]] || { echo "ERROR: Version nicht aus version.txt lesbar"; exit 1; }
+[[ -n "$VERSION" ]] || { echo "ERROR: cannot read the version from version.txt"; exit 1; }
 echo "==> OpenPDF Studio $VERSION (win64)"
 
-# ── 0. Build sicherstellen ────────────────────────────────────────────────────
+# ── 0. Make sure there is a build ─────────────────────────────────────────────
 if [[ ! -f "$BUILD_DIR/OpenPDFStudio.exe" ]]; then
-    echo "==> Kein Windows-Build gefunden, starte ./build-win.sh"
+    echo "==> No Windows build found, starting ./build-win.sh"
     (cd "$ROOT" && ./build-win.sh)
 fi
 
-# ── 1. Staging: nur Laufzeitdateien, keine CMake-Artefakte ────────────────────
+# ── 1. Staging: runtime files only, no CMake artifacts ────────────────────────
 STAGE="$DIST_DIR/stage-win64"
 APP_DIR="$STAGE/OpenPDF Studio"
 rm -rf "$STAGE"
@@ -38,47 +38,43 @@ cp "$BUILD_DIR"/*.dll "$APP_DIR/"
 for d in platforms imageformats iconengines styles tls networkinformation etc share; do
     [[ -d "$BUILD_DIR/$d" ]] && cp -r "$BUILD_DIR/$d" "$APP_DIR/"
 done
-# LICENSE ist nur die Übersicht und verweist auf LICENSES/. Beides mitgeben,
-# sonst zeigt der Installer eine Lizenz, deren Volltexte fehlen. Im
-# Installationsordner, nicht im Startmenü: Lizenztexte sind zum Nachschlagen da,
-# nicht zum Anklicken.
+# LICENSE is only the overview and refers to LICENSES/. Both are shipped,
+# otherwise the installer shows a licence whose full texts are missing. In the
+# installation folder, not in the start menu: licence texts are there to look
+# things up, not to be clicked.
 cp "$ROOT/LICENSE" "$APP_DIR/LICENSE.txt"
 cp -r "$ROOT/LICENSES" "$APP_DIR/"
 
-# Bis August 2026 stand hier eine Fallunterscheidung: ein gegen Poppler
-# gelinktes Binary durfte nur unter der GPL verteilt werden, ein Qt6::Pdf-Build
-# auch kommerziell. Beide Backends sind durch PDFium ersetzt (BSD-3-Clause),
-# es gibt nur noch einen Build und nur noch eine Lizenzlage.
+# PDFium (BSD-3-Clause) is the only backend, so there is one build and one
+# licensing situation, and no flags depend on it.
 NSIS_LICENSE_FLAGS=()
 
-# GPLv3 §6 verlangt den zugehörigen Quelltext. Für die Binärpakete genügt der
-# Verweis auf das öffentliche Repository samt Commit, damit "zugehörig" auch
-# stimmt.
-COMMIT="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo "unbekannt / unknown")"
+# GPLv3 §6 requires the corresponding source. For the binary packages the
+# reference to the public repository together with the commit is enough, so
+# that "corresponding" actually holds.
+COMMIT="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo "unknown")"
 {
     echo "OpenPDF Studio $VERSION (win64)"
     echo
-    echo "Quelltext / source code:"
+    echo "Source code:"
     echo "  https://github.com/NuIIskill/OpenPDF-Studio"
     echo "  commit $COMMIT"
     echo
-    echo "Lizenz / license: GPL-3.0-only OR LicenseRef-OpenPDF-Commercial"
-    echo "Siehe / see LICENSE.txt und LICENSES\\."
+    echo "License: GPL-3.0-only OR LicenseRef-OpenPDF-Commercial"
+    echo "See LICENSE.txt and LICENSES\\."
 } > "$APP_DIR/SOURCE.txt"
 
-# Portable-Modus ist eine Datei, keine Einstellung: liegt config.ini neben der
-# .exe, speichert das Programm dort statt im Benutzerprofil. Nur ins ZIP: im
-# Installationsordner wäre sie nicht beschreibbar und damit wirkungslos.
+# Portable mode is a file, not a setting: when config.ini lies next to the
+# .exe, the program saves there and not in the user profile. Only in the ZIP:
+# in the installation folder it would not be writable and so have no effect.
 cat > "$APP_DIR/config.ini" <<'INI'
-; OpenPDF Studio — portable Konfiguration / portable configuration
+; OpenPDF Studio: portable configuration
 ;
-; Solange diese Datei neben OpenPDFStudio.exe liegt, speichert das Programm
-; alle Einstellungen hier statt im Benutzerprofil.
 ; As long as this file sits next to OpenPDFStudio.exe, the program keeps all
 ; its settings here instead of in the user profile.
 ;
-; Hinweis: das Programm schreibt die Datei beim Beenden neu. Diese
-; Kommentarzeilen verschwinden dabei.
+; Note: the program rewrites this file when it quits. These comment lines
+; disappear in the process.
 INI
 
 SIZE="$(du -sh "$APP_DIR" | cut -f1)"
@@ -91,7 +87,7 @@ rm -f "$PORTABLE_ZIP"
 echo "==> Portable: $PORTABLE_ZIP ($(du -h "$PORTABLE_ZIP" | cut -f1))"
 
 # ── 3. Setup.exe via NSIS ─────────────────────────────────────────────────────
-# Ab hier baut NSIS aus demselben Staging, ohne die portable config.ini.
+# From here on NSIS builds from the same staging, without the portable config.ini.
 rm -f "$APP_DIR/config.ini"
 
 SETUP_EXE="$DIST_DIR/OpenPDF-Studio-$VERSION-Setup.exe"
@@ -99,7 +95,7 @@ NSI="$ROOT/packaging/windows/installer.nsi"
 
 run_makensis() {
     if command -v makensis >/dev/null 2>&1; then
-        echo "==> makensis (nativ)"
+        echo "==> makensis (native)"
         makensis -V2 \
             ${NSIS_LICENSE_FLAGS[@]+"${NSIS_LICENSE_FLAGS[@]}"} \
             -DAPP_VERSION="$VERSION" \
@@ -109,9 +105,9 @@ run_makensis() {
         return
     fi
 
-    # Fallback: Windows-NSIS unter Wine
+    # Fallback: the Windows NSIS under Wine
     if [[ ! -f "$NSIS_CACHE/makensis.exe" ]]; then
-        echo "==> Lade NSIS $NSIS_VERSION (Windows-Distribution) …"
+        echo "==> Downloading NSIS $NSIS_VERSION (Windows distribution) …"
         mkdir -p "$NSIS_CACHE"
         TMP_ZIP="$(mktemp --suffix=.zip)"
         curl -fL --retry 3 -o "$TMP_ZIP" \
@@ -122,12 +118,12 @@ run_makensis() {
     fi
 
     command -v wine >/dev/null 2>&1 || {
-        echo "ERROR: Weder makensis noch wine gefunden."
-        echo "  Nativ:  sudo dnf install mingw32-nsis"
+        echo "ERROR: neither makensis nor wine found."
+        echo "  Native:  sudo dnf install mingw32-nsis"
         exit 1
     }
 
-    echo "==> makensis.exe unter Wine"
+    echo "==> makensis.exe under Wine"
     WINEDEBUG=-all wine "$NSIS_CACHE/makensis.exe" -V2 \
         ${NSIS_LICENSE_FLAGS[@]+"${NSIS_LICENSE_FLAGS[@]}"} \
         -DAPP_VERSION="$VERSION" \
@@ -141,9 +137,9 @@ run_makensis
 echo "==> Setup:    $SETUP_EXE ($(du -h "$SETUP_EXE" | cut -f1))"
 
 echo
-echo "Fertig. Artefakte in dist/:"
-echo "  • $(basename "$PORTABLE_ZIP")  (entpacken, OpenPDFStudio.exe starten)"
-echo "  • $(basename "$SETUP_EXE")  (Installer inkl. Uninstaller)"
+echo "Done. Artifacts in dist/:"
+echo "  • $(basename "$PORTABLE_ZIP")  (unpack, run OpenPDFStudio.exe)"
+echo "  • $(basename "$SETUP_EXE")  (installer with uninstaller)"
 echo
-echo "Stille Verteilung:  $(basename "$SETUP_EXE") /S [/KEY=XXXX-XXXX]"
-echo "  /KEY legt den Business-Schlüssel maschinenweit ab (HKLM\\Software\\OpenPDFStudio\\BusinessLicense)."
+echo "Silent rollout:  $(basename "$SETUP_EXE") /S [/KEY=XXXX-XXXX]"
+echo "  /KEY stores the business key machine-wide (HKLM\\Software\\OpenPDFStudio\\BusinessLicense)."

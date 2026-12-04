@@ -3,7 +3,7 @@
 #include "ui/DocumentView.hpp"
 #include "ui/protect/PermissionGate.hpp"
 
-#if defined(HAVE_QT_PRINT) && defined(HAVE_PDF_RENDERING)
+#ifdef HAVE_QT_PRINT
 #include "ui/export/ExportCopy.hpp"
 #include "ui/export/PrintDialog.hpp"
 
@@ -15,7 +15,7 @@
 
 void Printing::run(QWidget *parent, DocumentView *view)
 {
-#if defined(HAVE_QT_PRINT) && defined(HAVE_PDF_RENDERING)
+#ifdef HAVE_QT_PRINT
     if (!view || view->contentFile().isEmpty() || view->pageCount() <= 0) return;
 
     QApplication::setOverrideCursor(Qt::WaitCursor);

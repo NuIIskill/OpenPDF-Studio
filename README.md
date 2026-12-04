@@ -15,7 +15,8 @@ Sample document: [NLBK Niedersachsen test PDF](https://www.nlbk.niedersachsen.de
 
 ## Key features
 
-- Read several documents in tabs, search text, also on scanned pages, browse
+- Read several documents in tabs, which can be pulled out into windows of their
+  own and dropped back, search text, also on scanned pages, browse
   bookmarks and present pages; an empty tab lists the recently opened files.
 - Edit text in place, also turned text, with font, size, style and colour for a
   whole box or only the selected characters; add text and images, drag images

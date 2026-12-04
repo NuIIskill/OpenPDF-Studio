@@ -1,24 +1,18 @@
 #include "engine/document/PdfiumText.hpp"
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
 #include "engine/document/PdfiumFonts.hpp"
 #include "engine/document/PdfiumPageSpace.hpp"
+#include "engine/edit/Statistics.hpp"
 
-#include "fpdf_edit.h"
-#include "fpdf_text.h"
+#include <fpdf_edit.h>
+#include <fpdf_text.h>
 
 #include <algorithm>
 #include <cmath>
 
 namespace {
 
-double median(QList<double> values)
-{
-    if (values.isEmpty()) return 0.0;
-    std::sort(values.begin(), values.end());
-    return values.at(values.size() / 2);
-}
+using Statistics::median;
 
 }
 
@@ -231,5 +225,3 @@ void Typeset::readStyles(const QList<FPDF_PAGEOBJECT> &sources, const QList<doub
 }
 
 }
-
-#endif

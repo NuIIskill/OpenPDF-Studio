@@ -1,11 +1,9 @@
 #pragma once
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
 #include "engine/edit/EditSession.hpp"
 #include "engine/edit/TextLayout.hpp"
 
-#include "fpdfview.h"
+#include <fpdfview.h>
 
 #include <QByteArray>
 #include <QColor>
@@ -151,6 +149,7 @@ private:
     FPDF_FONT fontOf(int style, char32_t codePoint) const;
     int styleAt(int position) const;
     TextLayout::Advance advanceFunction() const;
+    void layOut(bool resized, bool scaled);
     void keepScanInk();
     QPointF scanShift() const;
     QTransform turnOnScan() const;
@@ -212,5 +211,3 @@ private:
 };
 
 }
-
-#endif

@@ -1,7 +1,5 @@
 #pragma once
 
-#ifdef HAVE_PDF_RENDERING
-
 #include "engine/document/PdfBackend.hpp"
 
 #include <QHash>
@@ -130,5 +128,3 @@ private:
     QList<int>                 m_scanPages;
     std::unique_ptr<OcrSearch> m_ocr;
 };
-
-#endif

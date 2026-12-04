@@ -1,15 +1,13 @@
 #include "engine/export/DocumentExporter.hpp"
 #include "engine/document/PdfBackend.hpp"
 
-#ifdef HAVE_PDF_RENDERING
-#  include "engine/edit/ContentMap.hpp"
-#  include "engine/edit/ContentModel.hpp"
-#  include "engine/export/DocxLayout.hpp"
-#  include "engine/export/DocxXml.hpp"
-#  include "engine/edit/EditSession.hpp"
-#  include "engine/ocr/OcrEngine.hpp"
-#  include "engine/render/PdfRenderer.hpp"
-#endif
+#include "engine/edit/ContentMap.hpp"
+#include "engine/edit/ContentModel.hpp"
+#include "engine/export/DocxLayout.hpp"
+#include "engine/export/DocxXml.hpp"
+#include "engine/edit/EditSession.hpp"
+#include "engine/ocr/OcrEngine.hpp"
+#include "engine/render/PdfRenderer.hpp"
 
 #include <QDir>
 #include <QFileInfo>
@@ -20,7 +18,6 @@
 
 #include <algorithm>
 
-#ifdef HAVE_PDF_RENDERING
 namespace {
 
 int colorDistance(const QColor &a, const QColor &b)
@@ -78,28 +75,6 @@ QColor sampledBackground(const QImage &image, const QRectF &pdfRect, qreal scale
             best = &bucket;
     }
     return best->color;
-}
-
-const ContentItem *styleDonor(const QList<ContentItem> &detected,
-                              const QRectF &rect)
-{
-    const ContentItem *best = nullptr;
-    double bestScore = 0.0;
-    for (const ContentItem &candidate : detected) {
-        if (!candidate.isTextual()) continue;
-        const QRectF hit = candidate.bounds.intersected(rect);
-        if (hit.isEmpty()) continue;
-
-        const double vShare = hit.height() / qMax(1e-6, rect.height());
-        const double hShare = hit.width()  / qMax(1e-6, rect.width());
-        const double score  = vShare * 0.65 + hShare * 0.35;
-        if (score > bestScore) {
-            bestScore = score;
-            best = &candidate;
-        }
-    }
-
-    return bestScore >= 0.5 ? best : nullptr;
 }
 
 // A list line leaves a gap between its marker and its text that a space would
@@ -176,40 +151,7 @@ void takeMainLook(QList<ContentItem> &items)
     }
 }
 
-QList<QRectF> mergeGlyphBoxes(QList<QRectF> boxes)
-{
-    std::sort(boxes.begin(), boxes.end(), [](const QRectF &a, const QRectF &b) {
-        if (std::abs(a.center().y() - b.center().y()) > 1.5)
-            return a.center().y() < b.center().y();
-        return a.left() < b.left();
-    });
-
-    QList<double> widths;
-    for (const QRectF &r : boxes) widths.append(r.width());
-    std::sort(widths.begin(), widths.end());
-    const double advance = widths.isEmpty() ? 4.0 : widths[widths.size() / 2];
-
-    QList<QRectF> runs;
-    for (const QRectF &box : boxes) {
-        if (!runs.isEmpty()) {
-            QRectF &current = runs.last();
-            const double lineH = qMax(current.height(), box.height());
-            const bool sameLine =
-                std::abs(current.center().y() - box.center().y()) <= lineH * 0.6;
-            if (sameLine && box.left() - current.right() <= advance * 0.9) {
-                current = current.united(box);
-                continue;
-            }
-        }
-        runs.append(box);
-    }
-    return runs;
 }
-
-}
-#endif
-
-#ifdef HAVE_PDF_RENDERING
 
 QImage DocumentExporter::eraseTextRuns(const QImage &original,
                                        const QList<ContentItem> &items,
@@ -263,14 +205,11 @@ QImage DocumentExporter::eraseTextRuns(const QImage &original,
     return erased;
 }
 
-#endif
-
 QList<DocxPage> DocumentExporter::allPageContent(const QList<int> &pages,
                                                  const DocxExportOptions &options,
                                                  const std::function<bool(int, int)> &progress) const
 {
     QList<DocxPage> result;
-#ifdef HAVE_PDF_RENDERING
     if (!m_src.renderer || m_src.pageCount <= 0) return result;
     QList<int> wanted = pages;
     if (wanted.isEmpty())
@@ -314,9 +253,6 @@ QList<DocxPage> DocumentExporter::allPageContent(const QList<int> &pages,
 
         result.append(std::move(page));
     }
-#else
-    Q_UNUSED(pages) Q_UNUSED(options) Q_UNUSED(progress)
-#endif
     return result;
 }
 
@@ -325,7 +261,6 @@ bool DocumentExporter::exportPagesToImages(const QString &outputPath,
                                            const QList<int> &pages,
                                            const std::function<bool(int, int)> &progress) const
 {
-#ifdef HAVE_PDF_RENDERING
     if (!m_src.renderer || m_src.pageCount <= 0 || outputPath.isEmpty()) return false;
     QList<int> wanted = pages;
     if (wanted.isEmpty())
@@ -366,19 +301,11 @@ bool DocumentExporter::exportPagesToImages(const QString &outputPath,
         if (!writer.write(image)) return false;
     }
     return true;
-#else
-    Q_UNUSED(outputPath);
-    Q_UNUSED(quality);
-    Q_UNUSED(pages);
-    Q_UNUSED(progress);
-    return false;
-#endif
 }
 
 bool DocumentExporter::exportPagesToText(const QString &outputPath, const QList<int> &pages,
                                          const std::function<bool(int, int)> &progress) const
 {
-#ifdef HAVE_PDF_RENDERING
     if (!m_src.backend || m_src.pageCount <= 0 || outputPath.isEmpty()) return false;
     QList<int> wanted = pages;
     if (wanted.isEmpty())
@@ -395,8 +322,4 @@ bool DocumentExporter::exportPagesToText(const QString &outputPath, const QList<
     if (!file.open(QIODevice::WriteOnly)) return false;
     file.write((texts.join(QStringLiteral("\n\n")) + u'\n').toUtf8());
     return file.commit();
-#else
-    Q_UNUSED(outputPath) Q_UNUSED(pages) Q_UNUSED(progress)
-    return false;
-#endif
 }

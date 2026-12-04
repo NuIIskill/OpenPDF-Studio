@@ -10,6 +10,8 @@
 #include <memory>
 
 QT_BEGIN_NAMESPACE
+class QContextMenuEvent;
+class QMouseEvent;
 class QLabel;
 class QVBoxLayout;
 class QRubberBand;
@@ -56,14 +58,12 @@ class ZoomController;
 #include "ui/notes/Note.hpp"
 #include "ui/draw/DrawTool.hpp"
 
-#ifdef HAVE_PDF_RENDERING
-#  include "engine/render/PdfRenderer.hpp"
-#  include "engine/edit/EditSession.hpp"
-#  include "ui/edit/TextBoxFrame.hpp"
-#  include "engine/edit/TextBlock.hpp"
-#  include "engine/edit/ContentModel.hpp"
-#  include <memory>
-#endif
+#include "engine/render/PdfRenderer.hpp"
+#include "engine/edit/EditSession.hpp"
+#include "ui/edit/TextBoxFrame.hpp"
+#include "engine/edit/TextBlock.hpp"
+#include "engine/edit/ContentModel.hpp"
+#include <memory>
 
 class DocumentView : public QScrollArea, public PageCanvas
 {
@@ -85,6 +85,7 @@ public:
     void   clearDocument();
     void   setZoom(int percent);
     void   zoomSharply(int percent);
+    int    zoomPercent() const;
     void   setZoomSettings(int step, bool ctrlWheel, bool toPointer,
                            const QString &wheelAction);
     void   setTool(Tool tool);
@@ -129,10 +130,8 @@ public:
 
     QString     contentFile()      const { return m_src->contentPath(); }
 
-    /// Where an imported document would be saved, empty for everything else.
     QString     suggestedSavePath() const { return m_journal.suggestedPath(); }
 
-    /// What to call the document in the interface.
     QString     displayName() const;
     DocumentInfoLoader *documentInfo() const { return m_info; }
     void setProtection(const PdfProtection &protection);
@@ -219,6 +218,8 @@ Q_SIGNALS:
 
 protected:
     bool eventFilter(QObject *obj, QEvent *e) override;
+    bool pressOnPage(QMouseEvent *me, const QPoint &cvsPos, bool textTool);
+    bool contextMenuOnPage(QContextMenuEvent *ce, const QPoint &cvsPos);
     void dragEnterEvent(QDragEnterEvent *e) override;
     void dragMoveEvent(QDragMoveEvent *e) override;
     void dropEvent(QDropEvent *e) override;
@@ -242,10 +243,7 @@ private:
     void   repositionPageOverlays();
     void   scrollToSearchMatch(int page, const QRectF &bounds);
 
-#ifdef HAVE_PDF_RENDERING
-
     DocumentExporter::Sources exportSources() const;
-#endif
 
     void   showGeneralContextMenu(const QPoint &globalPos);
 
@@ -253,11 +251,14 @@ private:
 
     void   closeEditorBeforeUndo();
 
-    void   keepScroll(const std::function<void()> &schliessen);
+    void   buildCanvas();
+    void   createLayers();
+    void   createEngine();
+    void   createEditor();
+    void   connectEditing();
+    void   keepScroll(const std::function<void()> &closing);
     void   commitCurrentEdit(const QString &newText);
     void   cancelCurrentEdit();
-
-#ifdef HAVE_PDF_RENDERING
 
     struct EditOpen;
 
@@ -276,7 +277,6 @@ private:
     void   fitEditWidth(EditOpen &o);
 
     void   presentEditor(EditOpen &o);
-#endif
 
     DocumentSource::PasswordAsker askPassword();
 
@@ -352,8 +352,6 @@ private:
 
     OcrEngine *m_ocrEngine { nullptr };
 
-#ifdef HAVE_PDF_RENDERING
-
     void discardEditHistory();
 
     QString stageDocument(const QString &path);
@@ -367,5 +365,4 @@ private:
     EditSession  *m_session     { nullptr };
     TextBoxFrame *m_editorFrame { nullptr };
     EditNotice   *m_editNotice  { nullptr };
-#endif
 };

@@ -1,15 +1,13 @@
 #include "engine/document/PdfiumTextCut.hpp"
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
 #include "engine/document/PdfiumFonts.hpp"
 #include "engine/document/PdfiumPageSpace.hpp"
 #include "engine/document/PdfiumText.hpp"
 #include "engine/document/PdfiumTextRules.hpp"
 #include "engine/edit/EditSession.hpp"
 
-#include "fpdf_edit.h"
-#include "fpdf_text.h"
+#include <fpdf_edit.h>
+#include <fpdf_text.h>
 
 #include <QString>
 
@@ -126,5 +124,3 @@ std::shared_ptr<PdfiumText::Typeset> PdfiumTextCut::setAgain(FPDF_DOCUMENT doc, 
     return std::make_shared<PdfiumText::Typeset>(doc, page, textPage, rest, nullptr, true,
                                                  sourcePages, false);
 }
-
-#endif

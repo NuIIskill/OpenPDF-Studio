@@ -380,34 +380,202 @@ QByteArray xrefStreamEntries(const std::map<int, std::pair<qsizetype, int>> &off
     return bin;
 }
 
-}
-#endif
-
-SignError PdfSignatureWriter::prepare(const QString &source, const Field &field, int contentsBytes,
-                                      const std::string &password)
+QByteArray signatureDict(const PdfSignatureWriter::Field &field, int contentsBytes, qsizetype &byteRangeRel,
+                         qsizetype &contentsRel)
 {
-    m_data.clear();
-    m_contentsAt = -1;
-    m_contentsLen = 0;
-#ifndef HAVE_QPDF
-    Q_UNUSED(source)
-    Q_UNUSED(field)
-    Q_UNUSED(contentsBytes)
-    Q_UNUSED(password)
-    return SignError::NotAvailable;
-#else
-    QFile file(source);
-    if (!file.open(QIODevice::ReadOnly)) return SignError::ReadFailed;
-    const QByteArray data = file.readAll();
-    const qsizetype prevXref = lastStartXref(data);
-    if (prevXref < 0 || data.size() > 0xFFFFFFFFLL) return SignError::ReadFailed;
+    QByteArray sig = "<< /Type /Sig /Filter /Adobe.PPKLite /SubFilter /ETSI.CAdES.detached /ByteRange ";
+    byteRangeRel = sig.size();
+    sig += kByteRangePlaceholder.toByteArray();
+    sig += " /Contents ";
+    contentsRel = sig.size();
+    sig += '<' + QByteArray(qsizetype(contentsBytes) * 2, '0') + '>';
+    sig += " /M " + pdfDate(field.time);
+    if (!field.name.isEmpty())     sig += " /Name " + textString(field.name);
+    if (!field.reason.isEmpty())   sig += " /Reason " + textString(field.reason);
+    if (!field.location.isEmpty()) sig += " /Location " + textString(field.location);
+    return sig;
+}
 
+/// The object numbers a signature and its appearance take.
+struct StampIds { int sig, ap, image, mask, stamp, open, draw; };
+
+/// What a signature changes on its page besides adding the widget.
+struct PageChange {
+    QRectF                    rect;
+    QByteArray                entries;
+    std::vector<const char *> replaced;
+};
+
+PageChange stampOnPage(const PdfSignatureWriter::Field &field, QPDFPageObjectHelper &page, QPDFObjectHandle pageObj,
+                       const StampIds &ids, bool visible, QList<Object> &objects)
+{
+    const int sigId = ids.sig, apId = ids.ap, imageId = ids.image, maskId = ids.mask, stampId = ids.stamp,
+              openId = ids.open, drawId = ids.draw;
+    QRectF rect;
+    QByteArray pageEntries;
+    std::vector<const char *> pageReplaced;
+    if (visible) {
+        int rotate = page.getAttribute("/Rotate", false).isInteger()
+            ? int(page.getAttribute("/Rotate", false).getIntValue()) : 0;
+        rotate = ((rotate % 360) + 360) % 360;
+        rect = userRect(field.bounds, page.getCropBox().getArrayAsRectangle(), rotate);
+
+        // The stamp is drawn as page content: many viewers, PDFium among
+        // them, do not draw widget appearances. The widget itself stays
+        // empty so viewers that do draw them do not show it twice.
+        const QByteArray w = num(field.bounds.width()), h = num(field.bounds.height());
+        objects << streamObject(apId,
+            "/Type /XObject /Subtype /Form /BBox [0 0 " + w + ' ' + h + "] /Resources << >>", {});
+        objects << streamObject(stampId,
+            "/Type /XObject /Subtype /Form /BBox [0 0 " + w + ' ' + h + "] /Matrix "
+                + rotationMatrix(rotate) + " /Resources << /XObject << /Img " + ref(imageId) + " >> >>",
+            "q " + w + " 0 0 " + h + " 0 0 cm /Img Do Q");
+        imageObjects(field.appearance, imageId, maskId, sigId, objects);
+
+        const QByteArray name = "/OPDFSig" + QByteArray::number(sigId);
+        const QPointF at = stampOffset(rect, field.bounds.size(), rotate);
+        const auto [open, close] = stampWrapper(page);
+        objects << streamObject(openId, {}, open);
+        objects << streamObject(drawId, {},
+            close + "q 1 0 0 1 " + num(at.x()) + ' ' + num(at.y()) + " cm " + name + " Do Q");
+
+        const QPDFObjectHandle resources = page.getAttribute("/Resources", false);
+        const QPDFObjectHandle resourceCopy = resources.isDictionary()
+            ? QPDFObjectHandle(resources).shallowCopy() : QPDFObjectHandle::newDictionary();
+        const QPDFObjectHandle xobjects = resourceCopy.getKey("/XObject");
+        const QByteArray xobjectBody = dictWith(
+            xobjects.isDictionary() ? QPDFObjectHandle(xobjects).shallowCopy()
+                                    : QPDFObjectHandle::newDictionary(),
+            name + ' ' + ref(stampId), { name.constData() });
+
+        QByteArray contents;
+        const QPDFObjectHandle oldContents = pageObj.getKey("/Contents");
+        if (oldContents.isArray()) {
+            for (const QPDFObjectHandle &item : oldContents.getArrayAsVector())
+                contents += ' ' + unparsed(item);
+        } else if (oldContents.isStream()) {
+            contents = ' ' + unparsed(oldContents);
+        }
+        pageEntries = "/Resources " + dictWith(resourceCopy, "/XObject " + xobjectBody, { "/XObject" })
+                    + " /Contents [" + ref(openId) + contents + ' ' + ref(drawId) + " ]";
+        pageReplaced = { "/Resources", "/Contents" };
+    } else {
+        objects << streamObject(apId, "/Type /XObject /Subtype /Form /BBox [0 0 0 0] /Resources << >>", {});
+    }
+    return { rect, pageEntries, pageReplaced };
+}
+
+void rewrite(QList<Object> &objects, const QPDFObjectHandle &obj, const QByteArray &body)
+{
+    objects << Object { obj.getObjectID(), obj.getGeneration(), body, std::nullopt };
+}
+
+void addToAcroForm(QPDFObjectHandle acroForm, QPDFObjectHandle fields, QPDFObjectHandle root,
+                   const QByteArray &widgetRef, QList<Object> &objects)
+{
+    int sigFlags = kSigFlags;
+    if (acroForm.isDictionary() && acroForm.getKey("/SigFlags").isInteger())
+        sigFlags |= int(acroForm.getKey("/SigFlags").getIntValue());
+    QByteArray acroEntries = "/SigFlags " + QByteArray::number(sigFlags);
+    if (fields.isArray() && fields.isIndirect())
+        rewrite(objects, fields, arrayWith(fields, widgetRef));
+    else
+        acroEntries = "/Fields " + arrayWith(fields, widgetRef) + ' ' + acroEntries;
+
+    if (acroForm.isDictionary() && acroForm.isIndirect()) {
+        rewrite(objects, acroForm, dictWith(acroForm, acroEntries, { "/Fields", "/SigFlags" }));
+    } else {
+        const QByteArray acroBody = acroForm.isDictionary()
+            ? dictWith(acroForm, acroEntries, { "/Fields", "/SigFlags" })
+            : "<< " + acroEntries + " >>";
+        rewrite(objects, root, dictWith(root, "/AcroForm " + acroBody, { "/AcroForm" }));
+    }
+}
+
+QByteArray trailerEntriesOf(QPDFObjectHandle trailer, QPDFObjectHandle root, const QByteArray &data,
+                            qsizetype prevXref)
+{
+    QByteArray trailerEntries = "/Root " + unparsed(root);
+    if (trailer.getKey("/Info").isIndirect())
+        trailerEntries += " /Info " + unparsed(trailer.getKey("/Info"));
+    if (trailer.hasKey("/Encrypt"))
+        trailerEntries += " /Encrypt " + unparsed(trailer.getKey("/Encrypt"));
+    trailerEntries += " /ID " + fileId(trailer, data)
+                    + " /Prev " + QByteArray::number(prevXref);
+    return trailerEntries;
+}
+
+// The file with the new objects, their cross-reference and the trailer appended; sigAt is where the signature's body starts.
+std::optional<QByteArray> withUpdate(const QByteArray &data, const QList<Object> &objects, const Encryption &encryption,
+                                     int sigId, int size, const QByteArray &trailerEntries, qsizetype prevXref,
+                                     qsizetype &sigAt)
+{
+    QByteArray out = data;
+    if (!out.endsWith('\n') && !out.endsWith('\r')) out += '\n';
+
+    std::map<int, std::pair<qsizetype, int>> offsets;
+    sigAt = -1;
+    try {
+        for (const Object &obj : std::as_const(objects)) {
+            const QByteArray header = QByteArray::number(obj.id) + ' ' + QByteArray::number(obj.gen) + " obj\n";
+            offsets[obj.id] = { out.size(), obj.gen };
+            if (obj.id == sigId) sigAt = out.size() + header.size();
+            out += header + serialized(obj, encryption, obj.id == sigId) + "\nendobj\n";
+        }
+    } catch (const std::exception &) {
+        return std::nullopt;
+    }
+
+    qsizetype xrefAt = out.size();
+    if (usesXrefTable(data, prevXref)) {
+        out += "xref\n";
+        for (auto it = offsets.begin(); it != offsets.end();) {
+            auto end = it;
+            int count = 0;
+            for (int id = it->first; end != offsets.end() && end->first == id; ++end, ++id) ++count;
+            out += QByteArray::number(it->first) + ' ' + QByteArray::number(count) + '\n';
+            for (; it != end; ++it)
+                out += QString::asprintf("%010lld %05d n\r\n", qlonglong(it->second.first),
+                                         it->second.second).toLatin1();
+        }
+        out += "trailer\n<< /Size " + QByteArray::number(size) + ' ' + trailerEntries + " >>\n";
+    } else {
+        const int xrefId = size++;
+        offsets[xrefId] = { xrefAt, 0 };
+        QByteArray index;
+        const QByteArray entries = xrefStreamEntries(offsets, &index);
+        out += QByteArray::number(xrefId) + " 0 obj\n"
+             + serialized(streamObject(xrefId, "/Type /XRef /Size " + QByteArray::number(size)
+                                           + " /W [1 4 2] /Index [" + index + "] " + trailerEntries,
+                                       entries),
+                          Encryption(), false)
+             + "\nendobj\n";
+    }
+    out += "startxref\n" + QByteArray::number(xrefAt) + "\n%%EOF\n";
+    return out;
+}
+
+/// The objects of a signature's incremental update and where its placeholders sit in the signature object.
+struct Update {
     QList<Object> objects;
-    Encryption encryption;
-    QByteArray trailerEntries;
-    int size = 0;
-    int sigId = 0;
-    qsizetype byteRangeRel = 0, contentsRel = 0;
+    Encryption    encryption;
+    QByteArray    trailerEntries;
+    int           size { 0 };
+    int           sigId { 0 };
+    qsizetype     byteRangeRel { 0 };
+    qsizetype     contentsRel { 0 };
+};
+
+SignError buildUpdate(const QByteArray &data, const PdfSignatureWriter::Field &field, int contentsBytes,
+                      const std::string &password, qsizetype prevXref, Update &update)
+{
+    QList<Object> &objects        = update.objects;
+    Encryption    &encryption     = update.encryption;
+    QByteArray    &trailerEntries = update.trailerEntries;
+    int           &size           = update.size;
+    int           &sigId          = update.sigId;
+    qsizetype     &byteRangeRel   = update.byteRangeRel;
+    qsizetype     &contentsRel    = update.contentsRel;
 
     try {
         QPDF pdf;
@@ -437,69 +605,11 @@ SignError PdfSignatureWriter::prepare(const QString &source, const Field &field,
         const int openId   = visible ? next++ : 0;
         const int drawId   = visible ? next++ : 0;
 
-        QByteArray sig = "<< /Type /Sig /Filter /Adobe.PPKLite /SubFilter /ETSI.CAdES.detached /ByteRange ";
-        byteRangeRel = sig.size();
-        sig += kByteRangePlaceholder.toByteArray();
-        sig += " /Contents ";
-        contentsRel = sig.size();
-        sig += '<' + QByteArray(qsizetype(contentsBytes) * 2, '0') + '>';
-        sig += " /M " + pdfDate(field.time);
-        if (!field.name.isEmpty())     sig += " /Name " + textString(field.name);
-        if (!field.reason.isEmpty())   sig += " /Reason " + textString(field.reason);
-        if (!field.location.isEmpty()) sig += " /Location " + textString(field.location);
+        const QByteArray sig = signatureDict(field, contentsBytes, byteRangeRel, contentsRel);
         objects << Object { sigId, 0, sig + " >>", std::nullopt };
 
-        QRectF rect;
-        QByteArray pageEntries;
-        std::vector<const char *> pageReplaced;
-        if (visible) {
-            int rotate = page.getAttribute("/Rotate", false).isInteger()
-                ? int(page.getAttribute("/Rotate", false).getIntValue()) : 0;
-            rotate = ((rotate % 360) + 360) % 360;
-            rect = userRect(field.bounds, page.getCropBox().getArrayAsRectangle(), rotate);
-
-            // The stamp is drawn as page content: many viewers, PDFium among
-            // them, do not draw widget appearances. The widget itself stays
-            // empty so viewers that do draw them do not show it twice.
-            const QByteArray w = num(field.bounds.width()), h = num(field.bounds.height());
-            objects << streamObject(apId,
-                "/Type /XObject /Subtype /Form /BBox [0 0 " + w + ' ' + h + "] /Resources << >>", {});
-            objects << streamObject(stampId,
-                "/Type /XObject /Subtype /Form /BBox [0 0 " + w + ' ' + h + "] /Matrix "
-                    + rotationMatrix(rotate) + " /Resources << /XObject << /Img " + ref(imageId) + " >> >>",
-                "q " + w + " 0 0 " + h + " 0 0 cm /Img Do Q");
-            imageObjects(field.appearance, imageId, maskId, sigId, objects);
-
-            const QByteArray name = "/OPDFSig" + QByteArray::number(sigId);
-            const QPointF at = stampOffset(rect, field.bounds.size(), rotate);
-            const auto [open, close] = stampWrapper(page);
-            objects << streamObject(openId, {}, open);
-            objects << streamObject(drawId, {},
-                close + "q 1 0 0 1 " + num(at.x()) + ' ' + num(at.y()) + " cm " + name + " Do Q");
-
-            const QPDFObjectHandle resources = page.getAttribute("/Resources", false);
-            const QPDFObjectHandle resourceCopy = resources.isDictionary()
-                ? QPDFObjectHandle(resources).shallowCopy() : QPDFObjectHandle::newDictionary();
-            const QPDFObjectHandle xobjects = resourceCopy.getKey("/XObject");
-            const QByteArray xobjectBody = dictWith(
-                xobjects.isDictionary() ? QPDFObjectHandle(xobjects).shallowCopy()
-                                        : QPDFObjectHandle::newDictionary(),
-                name + ' ' + ref(stampId), { name.constData() });
-
-            QByteArray contents;
-            const QPDFObjectHandle oldContents = pageObj.getKey("/Contents");
-            if (oldContents.isArray()) {
-                for (const QPDFObjectHandle &item : oldContents.getArrayAsVector())
-                    contents += ' ' + unparsed(item);
-            } else if (oldContents.isStream()) {
-                contents = ' ' + unparsed(oldContents);
-            }
-            pageEntries = "/Resources " + dictWith(resourceCopy, "/XObject " + xobjectBody, { "/XObject" })
-                        + " /Contents [" + ref(openId) + contents + ' ' + ref(drawId) + " ]";
-            pageReplaced = { "/Resources", "/Contents" };
-        } else {
-            objects << streamObject(apId, "/Type /XObject /Subtype /Form /BBox [0 0 0 0] /Resources << >>", {});
-        }
+        auto [rect, pageEntries, pageReplaced] = stampOnPage(
+            field, page, pageObj, { sigId, apId, imageId, maskId, stampId, openId, drawId }, visible, objects);
 
         const QByteArray widgetRef = ref(widgetId);
         QPDFObjectHandle acroForm = root.getKey("/AcroForm");
@@ -513,92 +623,60 @@ SignError PdfSignatureWriter::prepare(const QString &source, const Field &field,
             + num(rect.right()) + ' ' + num(rect.bottom()) + ']'
             + " /AP << /N " + ref(apId) + " >> >>", std::nullopt };
 
-        auto rewrite = [&objects](const QPDFObjectHandle &obj, const QByteArray &body) {
-            objects << Object { obj.getObjectID(), obj.getGeneration(), body, std::nullopt };
-        };
-
         QPDFObjectHandle annots = pageObj.getKey("/Annots");
         if (annots.isArray() && annots.isIndirect()) {
-            rewrite(annots, arrayWith(annots, widgetRef));
+            rewrite(objects, annots, arrayWith(annots, widgetRef));
         } else {
             pageEntries += " /Annots " + arrayWith(annots, widgetRef);
             pageReplaced.push_back("/Annots");
         }
         if (!pageEntries.isEmpty())
-            rewrite(pageObj, dictWith(pageObj, pageEntries.trimmed(), pageReplaced));
+            rewrite(objects, pageObj, dictWith(pageObj, pageEntries.trimmed(), pageReplaced));
 
-        int sigFlags = kSigFlags;
-        if (acroForm.isDictionary() && acroForm.getKey("/SigFlags").isInteger())
-            sigFlags |= int(acroForm.getKey("/SigFlags").getIntValue());
-        QByteArray acroEntries = "/SigFlags " + QByteArray::number(sigFlags);
-        if (fields.isArray() && fields.isIndirect())
-            rewrite(fields, arrayWith(fields, widgetRef));
-        else
-            acroEntries = "/Fields " + arrayWith(fields, widgetRef) + ' ' + acroEntries;
+        addToAcroForm(acroForm, fields, root, widgetRef, objects);
 
-        if (acroForm.isDictionary() && acroForm.isIndirect()) {
-            rewrite(acroForm, dictWith(acroForm, acroEntries, { "/Fields", "/SigFlags" }));
-        } else {
-            const QByteArray acroBody = acroForm.isDictionary()
-                ? dictWith(acroForm, acroEntries, { "/Fields", "/SigFlags" })
-                : "<< " + acroEntries + " >>";
-            rewrite(root, dictWith(root, "/AcroForm " + acroBody, { "/AcroForm" }));
-        }
-
-        trailerEntries = "/Root " + unparsed(root);
-        if (trailer.getKey("/Info").isIndirect())
-            trailerEntries += " /Info " + unparsed(trailer.getKey("/Info"));
-        if (trailer.hasKey("/Encrypt"))
-            trailerEntries += " /Encrypt " + unparsed(trailer.getKey("/Encrypt"));
-        trailerEntries += " /ID " + fileId(trailer, data)
-                        + " /Prev " + QByteArray::number(prevXref);
+        trailerEntries = trailerEntriesOf(trailer, root, data, prevXref);
         size = next;
     } catch (const std::exception &) {
         return SignError::ReadFailed;
     }
+    return SignError::None;
+}
 
-    QByteArray out = data;
-    if (!out.endsWith('\n') && !out.endsWith('\r')) out += '\n';
+}
+#endif
 
-    std::map<int, std::pair<qsizetype, int>> offsets;
+SignError PdfSignatureWriter::prepare(const QString &source, const Field &field, int contentsBytes,
+                                      const std::string &password)
+{
+    m_data.clear();
+    m_contentsAt = -1;
+    m_contentsLen = 0;
+#ifndef HAVE_QPDF
+    Q_UNUSED(source)
+    Q_UNUSED(field)
+    Q_UNUSED(contentsBytes)
+    Q_UNUSED(password)
+    return SignError::NotAvailable;
+#else
+    QFile file(source);
+    if (!file.open(QIODevice::ReadOnly)) return SignError::ReadFailed;
+    const QByteArray data = file.readAll();
+    const qsizetype prevXref = lastStartXref(data);
+    if (prevXref < 0 || data.size() > 0xFFFFFFFFLL) return SignError::ReadFailed;
+
+    Update update;
+    if (const SignError error = buildUpdate(data, field, contentsBytes, password, prevXref, update);
+            error != SignError::None)
+        return error;
+    const int sigId = update.sigId;
+    const qsizetype byteRangeRel = update.byteRangeRel, contentsRel = update.contentsRel;
+
     qsizetype sigAt = -1;
-    try {
-        for (const Object &obj : std::as_const(objects)) {
-            const QByteArray header = QByteArray::number(obj.id) + ' ' + QByteArray::number(obj.gen) + " obj\n";
-            offsets[obj.id] = { out.size(), obj.gen };
-            if (obj.id == sigId) sigAt = out.size() + header.size();
-            out += header + serialized(obj, encryption, obj.id == sigId) + "\nendobj\n";
-        }
-    } catch (const std::exception &) {
-        return SignError::ReadFailed;
-    }
-
-    qsizetype xrefAt = out.size();
-    if (usesXrefTable(data, prevXref)) {
-        out += "xref\n";
-        for (auto it = offsets.begin(); it != offsets.end();) {
-            auto end = it;
-            int count = 0;
-            for (int id = it->first; end != offsets.end() && end->first == id; ++end, ++id) ++count;
-            out += QByteArray::number(it->first) + ' ' + QByteArray::number(count) + '\n';
-            for (; it != end; ++it)
-                out += QString::asprintf("%010lld %05d n\r\n", qlonglong(it->second.first),
-                                         it->second.second).toLatin1();
-        }
-        out += "trailer\n<< /Size " + QByteArray::number(size) + ' ' + trailerEntries + " >>\n";
-    } else {
-        const int xrefId = size++;
-        offsets[xrefId] = { xrefAt, 0 };
-        QByteArray index;
-        const QByteArray entries = xrefStreamEntries(offsets, &index);
-        out += QByteArray::number(xrefId) + " 0 obj\n"
-             + serialized(streamObject(xrefId, "/Type /XRef /Size " + QByteArray::number(size)
-                                           + " /W [1 4 2] /Index [" + index + "] " + trailerEntries,
-                                       entries),
-                          Encryption(), false)
-             + "\nendobj\n";
-    }
-    out += "startxref\n" + QByteArray::number(xrefAt) + "\n%%EOF\n";
+    const std::optional<QByteArray> updated = withUpdate(data, update.objects, update.encryption, sigId, update.size,
+                                                         update.trailerEntries, prevXref, sigAt);
+    if (!updated) return SignError::ReadFailed;
+    QByteArray out = *updated;
 
     m_contentsAt  = sigAt + contentsRel;
     m_contentsLen = qsizetype(contentsBytes) * 2;

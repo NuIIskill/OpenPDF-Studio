@@ -1,7 +1,5 @@
 #pragma once
 
-#ifdef HAVE_PDF_RENDERING
-
 #include "engine/edit/EditSession.hpp"
 #include "engine/edit/ScanFont.hpp"
 #include "engine/edit/TextBlock.hpp"
@@ -20,6 +18,7 @@
 #include <QTransform>
 
 QT_BEGIN_NAMESPACE
+class PdfBackend;
 class QLabel;
 QT_END_NAMESPACE
 
@@ -139,18 +138,29 @@ private:
     struct EditOpen;
     bool resolveEditTarget(const QPoint &canvasPos, EditOpen &o, int &lastCommittedPage,
                            const QRectF &lastCommittedOrigBounds);
+    const EditSession::Edit *editInFrame(int page, const QRectF &frame) const;
+    QList<TextLayout::OriginalLine> linesOfEdit(PdfBackend *backend, const EditSession::Edit &edited,
+                                                const QRectF &frame, Cut &taken);
+    void takeGap(const QRectF &frame, QList<TextLayout::OriginalLine> &out, Cut *cut) const;
     bool scopeToFrame(EditOpen &o, const QList<TextLayout::OriginalLine> &lines);
     bool fit(EditOpen &o);
     bool framesWholeScanUnit(EditOpen &o, const QList<TextLayout::OriginalLine> &lines, const QPoint &from, const QPoint &to);
     bool framesScanLines(EditOpen &o, const QList<TextLayout::OriginalLine> &lines, const QPoint &from, const QPoint &to);
     bool framesScanUnits(EditOpen &o, const QList<TextLayout::OriginalLine> &lines, const QPoint &from, const QPoint &to,
                          int lastCommittedPage, const QRectF &lastCommittedOrigBounds);
+    bool scanUnitsIn(const EditOpen &o, const QList<TextLayout::OriginalLine> &lines, const QRectF &frame,
+                     int lastCommittedPage, const QRectF &lastCommittedOrigBounds, QList<EditOpen> &units);
+    static bool rowsOfUnits(const QList<EditOpen> &units, QList<TextLayout::OriginalLine> &rows,
+                            QList<TextLayout::Mark> &marks, bool &marked);
     void scopeToCut(EditOpen &o, const QList<TextLayout::OriginalLine> &lines, const Cut &cut);
     void findUnit(EditOpen &whole, EditOpen &o, const QList<TextLayout::OriginalLine> &gapLines,
                   const QList<TextLayout::OriginalLine> &wholeLines);
     void clampToPage(const EditOpen &o, QRectF &r) const;
     void applyEditTargetBounds(EditOpen &o);
+    bool findAtPoint(EditOpen &o);
+    void setTurn(EditOpen &o);
     void chooseEditorFont(EditOpen &o);
+    bool chooseFontSize(EditOpen &o);
     void anchorEditOrigin(EditOpen &o);
     void fitEditHeight(EditOpen &o);
     void sampleEditColors(EditOpen &o);
@@ -164,6 +174,8 @@ private:
     QList<TextLayout::OriginalLine> scanTextLines(const EditOpen &o) const;
     QList<TextLayout::OriginalLine> scanParagraph(EditOpen &o, bool &cleaned);
     void matchScanFace(EditOpen &o);
+    bool readScanLines(EditOpen &o, QList<TextLayout::OriginalLine> &texts, bool &taken);
+    static bool settleFace(EditOpen &o, ScanFont::Match &face);
     ScanFont::Line scanLineOf(EditOpen &o, const TextLayout::OriginalLine &line);
     ScanFont::Match scanFaceOn(EditOpen &o, const TextLayout::OriginalLine &line);
     QList<ScanFont::Fit> scanFitsIn(EditOpen &o, const QList<TextLayout::OriginalLine> &texts, const QString &family);
@@ -204,5 +216,3 @@ private:
     };
     EditLines m_editLines;
 };
-
-#endif

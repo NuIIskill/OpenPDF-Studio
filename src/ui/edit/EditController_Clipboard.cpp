@@ -2,53 +2,40 @@
 
 #include "ui/view/PageCanvas.hpp"
 
-#ifdef HAVE_PDF_RENDERING
-#  include "engine/document/DocumentSource.hpp"
-#  include "engine/edit/ContentModel.hpp"
-#  include "engine/render/PdfRenderer.hpp"
-#  include "ui/edit/TextBoxFrame.hpp"
-#  include "ui/view/ZoomController.hpp"
+#include "engine/document/DocumentSource.hpp"
+#include "engine/edit/ContentModel.hpp"
+#include "engine/render/PdfRenderer.hpp"
+#include "ui/edit/TextBoxFrame.hpp"
+#include "ui/view/ZoomController.hpp"
 
-#  include <QApplication>
-#  include <QClipboard>
-#  include <QLabel>
-#  include <QMimeData>
-#  include <QStringList>
-#endif
+#include <QApplication>
+#include <QClipboard>
+#include <QLabel>
+#include <QMimeData>
+#include <QStringList>
 
 bool EditController::hasTextAt(const QPoint &canvasPos) const
 {
-#ifdef HAVE_PDF_RENDERING
     auto [page, label] = m_canvas->pageAtCanvasPos(canvasPos);
     if (page < 0 || !label) return false;
     const QPointF pdfPt = QPointF(canvasPos - label->pos()) / PdfRenderer::screenScale(m_zoom->zoom());
     EditSession::Edit edit;
     if (m_session->findEditAt(page, pdfPt, &edit)) return true;
     return m_src->contentProvider() && m_src->contentProvider()->itemAt(page, pdfPt).isValid();
-#else
-    Q_UNUSED(canvasPos)
-    return false;
-#endif
 }
 
 bool EditController::copyBoxAt(const QPoint &canvasPos)
 {
-#ifdef HAVE_PDF_RENDERING
     // Opened and closed unchanged within one event, so it never shows.
     openAt(canvasPos, canvasPos, false);
     if (activeEditPage < 0 || !m_frame->isVisible()) return false;
     m_frame->copyAll();
     cancel();
     return true;
-#else
-    Q_UNUSED(canvasPos)
-    return false;
-#endif
 }
 
 bool EditController::pasteBox(const QPoint &canvasPos)
 {
-#ifdef HAVE_PDF_RENDERING
     const QMimeData *mime = QApplication::clipboard()->mimeData();
     if (!mime || mime->text().trimmed().isEmpty()) return false;
     auto [page, label] = m_canvas->pageAtCanvasPos(canvasPos);
@@ -66,13 +53,8 @@ bool EditController::pasteBox(const QPoint &canvasPos)
     if (activeEditPage < 0 || !m_frame->isVisible()) return false;
     m_frame->paste();
     return true;
-#else
-    Q_UNUSED(canvasPos)
-    return false;
-#endif
 }
 
-#ifdef HAVE_PDF_RENDERING
 bool EditController::pasteLaid(int page, const QLabel *label, const QPoint &canvasPos,
                                const SourcedText::Box &box)
 {
@@ -119,4 +101,3 @@ bool EditController::pasteLaid(int page, const QLabel *label, const QPoint &canv
     showLook();
     return true;
 }
-#endif

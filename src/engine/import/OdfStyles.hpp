@@ -32,7 +32,6 @@ public:
     QString   defaultFamily() const;
     double    defaultSizePt() const;
 
-    /// Also used for the direct formatting on a span or a paragraph.
     void readStyleProperties(QXmlStreamReader &xml, TextStyle *text, BlockStyle *block,
                              CellStyle *cell = nullptr);
 

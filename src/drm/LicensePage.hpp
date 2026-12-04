@@ -3,6 +3,7 @@
 #include <QWidget>
 
 QT_BEGIN_NAMESPACE
+class QVBoxLayout;
 class QAction;
 class QFrame;
 class QLabel;
@@ -26,6 +27,8 @@ protected:
 
 private:
     void buildUi();
+    void addStatus(QVBoxLayout *vbox);
+    void addActivation(QVBoxLayout *vbox);
     void refreshStatus();
     void onActivateClicked();
 

@@ -1,16 +1,18 @@
 #pragma once
 
-#include <QList>
+#include <QPixmap>
 #include <QWidget>
+
+#include <functional>
 
 QT_BEGIN_NAMESPACE
 class QHBoxLayout;
+class QDropEvent;
 class QLabel;
-class QPushButton;
-class QScrollArea;
 class QTimer;
 QT_END_NAMESPACE
 
+class DocTabBar;
 class IconButton;
 
 class TopToolbar : public QWidget
@@ -20,12 +22,15 @@ class TopToolbar : public QWidget
 public:
     explicit TopToolbar(QWidget *parent = nullptr);
 
-    int  addTab(const QString &label = {});
+    void insertTab(int index, const QString &label = {});
     void removeTab(int index);
     void setTabLabel(int index, const QString &label);
     void setCurrentTab(int index);
-    int  currentTab()  const { return m_currentTab; }
-    int  tabCount()    const { return m_tabBtns.size(); }
+    int  currentTab() const;
+    int  tabCount() const;
+    void setTabPreview(std::function<QPixmap(int)> source);
+    bool takeTabDrag(QDropEvent *event, bool dropped);
+    void clearTabDrag();
 
     void setFileName(const QString &name);
     void setZoom(int percent);
@@ -39,6 +44,8 @@ Q_SIGNALS:
     void tabActivated(int index);
     void tabCloseRequested(int index);
     void tabMoved(int from, int to);
+    void tabSent(int index, QWidget *target, int targetIndex);
+    void tabPulledOut(int index, const QPoint &windowPos);
     void newTabRequested();
     void openFileRequested();
     void zoomInRequested();
@@ -49,29 +56,15 @@ Q_SIGNALS:
     void printRequested();
     void viewModeChanged(bool gridView);
 
-protected:
-    bool eventFilter(QObject *watched, QEvent *event) override;
-
 private:
     void     buildLayout();
+    void     addFileButtons(QHBoxLayout *layout);
+    void     addHistoryButtons(QHBoxLayout *layout);
+    void     addZoomButtons(QHBoxLayout *layout);
+    void     addViewButtons(QHBoxLayout *layout);
     QWidget *makeSeparator();
-    void     syncTabBarWidth();
-    void     scrollToTab(int index);
-    void     dragTabTo(int x);
 
-    QScrollArea *m_tabScroll { nullptr };
-    QWidget     *m_tabBar    { nullptr };
-    QHBoxLayout *m_tabLayout { nullptr };
-    IconButton  *m_newTabBtn { nullptr };
-
-    QList<QPushButton*> m_tabBtns;
-    QList<QLabel*>      m_tabLabels;
-    QList<bool>         m_tabEmpty;
-    int m_currentTab { -1 };
-
-    QPushButton *m_dragTab   { nullptr };
-    QPoint       m_dragStart;
-    bool         m_dragging  { false };
+    DocTabBar *m_tabs { nullptr };
 
     QLabel     *m_zoomLabel     { nullptr };
     IconButton *m_zoomInBtn     { nullptr };

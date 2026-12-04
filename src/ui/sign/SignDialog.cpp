@@ -508,9 +508,9 @@ void SignDialog::updateButtons()
     m_placeBtn->setEnabled(handwritten && hasSignature);
 }
 
-void SignDialog::applyDialogStyle()
-{
-    setStyleSheet(QStringLiteral(R"css(
+namespace {
+
+const QString kDialogStyle = QStringLiteral(R"css(
         QDialog { background: palette(window); }
         QFrame#SCard {
             border: 1px solid palette(mid);
@@ -682,5 +682,11 @@ void SignDialog::applyDialogStyle()
             background: rgba(37, 99, 235, 0.35);
             color: rgba(255, 255, 255, 0.75);
         }
-    )css"));
+    )css");
+
+}
+
+void SignDialog::applyDialogStyle()
+{
+    setStyleSheet(kDialogStyle);
 }

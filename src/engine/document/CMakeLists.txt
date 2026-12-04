@@ -1,4 +1,5 @@
 target_sources(OpenPDFStudio PRIVATE
+    BigEndian.hpp
     BookmarkWriter.cpp
     BookmarkWriter.hpp
     CffFont.cpp
@@ -22,6 +23,7 @@ target_sources(OpenPDFStudio PRIVATE
     PdfBackend.hpp
     PdfBookmark.hpp
     PdfiumBackend.cpp
+    PdfiumBackend_Lines.cpp
     PdfiumBackend.hpp
     PdfiumBackend_Forms.cpp
     PdfiumBackend_Notes.cpp
@@ -32,21 +34,26 @@ target_sources(OpenPDFStudio PRIVATE
     PdfiumContentProvider.hpp
     PdfiumEdits.cpp
     PdfiumEdits.hpp
+    PdfiumFontChoice.hpp
     PdfiumFonts.cpp
     PdfiumFonts.hpp
     PdfiumForms.cpp
     PdfiumForms.hpp
     PdfiumImages.cpp
     PdfiumImages.hpp
+    PdfiumLines.hpp
+    PdfiumObjects.hpp
     PdfiumLock.cpp
     PdfiumLock.hpp
     PdfiumPart.cpp
     PdfiumPart.hpp
     PdfiumScanInk.cpp
+    PdfiumScanInk_Cache.cpp
     PdfiumScanInk.hpp
     PdfiumScanText.cpp
     PdfiumScanText.hpp
     PdfiumText.cpp
+    PdfiumText_Insert.cpp
     PdfiumText_Scan.cpp
     PdfiumText_Styles.cpp
     PdfiumTextCut.cpp
@@ -57,10 +64,13 @@ target_sources(OpenPDFStudio PRIVATE
     PdfiumWriter.hpp
     ProtectionWriter.cpp
     ProtectionWriter.hpp
+    QpdfNames.hpp
     RenderPool.cpp
     RenderPool.hpp
     RenderServer.cpp
     RenderServer.hpp
+    SfntFont.cpp
+    SfntFont.hpp
     WriteGrant.cpp
     WriteGrant.hpp
 )

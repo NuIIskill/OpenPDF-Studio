@@ -2,10 +2,8 @@
 
 #include "app/SystemMemory.hpp"
 
-#ifdef HAVE_PDF_RENDERING
-#  include "engine/document/PdfBackend.hpp"
-#  include "engine/render/PdfRenderer.hpp"
-#endif
+#include "engine/document/PdfBackend.hpp"
+#include "engine/render/PdfRenderer.hpp"
 
 #include <QCursor>
 #include <QLabel>
@@ -29,7 +27,6 @@ void PageLayoutEngine::prepareZoom(int percent, const QPoint &canvasAnchor)
 
 bool PageLayoutEngine::sharpAt(int percent, const QPoint &canvasAnchor) const
 {
-#ifdef HAVE_PDF_RENDERING
     if (percent == m_zoom || !m_worker || !m_renderer || !m_canvas->isVisible()) return true;
     const qreal scale = PdfRenderer::screenScale(percent) * m_canvas->devicePixelRatioF();
     const QRect view = zoomView(percent, canvasAnchor);
@@ -53,22 +50,11 @@ bool PageLayoutEngine::sharpAt(int percent, const QPoint &canvasAnchor) const
             continue;
         return false;
     }
-#else
-    Q_UNUSED(percent) Q_UNUSED(canvasAnchor)
-#endif
     return true;
 }
 
-#ifdef HAVE_PDF_RENDERING
-PageLayoutEngine::ZoomRenders PageLayoutEngine::planZoomRenders(
-        int first, int last, int shownFirst, int shownLast, bool viewDone, bool idle,
-        const std::function<DocumentWorker::Render(int)> &request)
+void PageLayoutEngine::trimLevels(const QList<int> &path, int first, int last)
 {
-    ZoomRenders out;
-    // The zoom levels one or more wheel steps away, so a zoom step shows a
-    // picture rendered for exactly that zoom. The nearest ones are asked for
-    // as soon as the view itself is done, the others only while idle.
-    const QList<int> path = zoomPath();
     // Levels stay while memory allows, so a zoom seen before comes back at
     // once; the ones furthest from the view and its zoom go first.
     qint64 levelBytes = 0;
@@ -104,6 +90,18 @@ PageLayoutEngine::ZoomRenders PageLayoutEngine::planZoomRenders(
             it = m_levelAsked.erase(it);
         else ++it;
     }
+}
+
+PageLayoutEngine::ZoomRenders PageLayoutEngine::planZoomRenders(
+        int first, int last, int shownFirst, int shownLast, bool viewDone, bool idle,
+        const std::function<DocumentWorker::Render(int)> &request)
+{
+    ZoomRenders out;
+    // The zoom levels one or more wheel steps away, so a zoom step shows a
+    // picture rendered for exactly that zoom. The nearest ones are asked for
+    // as soon as the view itself is done, the others only while idle.
+    const QList<int> path = zoomPath();
+    trimLevels(path, first, last);
     // A level is asked for with some room around what it has to cover, so a
     // view that moves by a few pixels between two steps keeps the render running.
     const auto askLevel = [&](int page, int zoom, const QRect &area, const QRect &roomy,
@@ -311,4 +309,3 @@ bool PageLayoutEngine::adoptLevel(int page)
     m_anchors.insert(page, { deviceScale(), stateFor(page), {}, {}, {} });
     return true;
 }
-#endif

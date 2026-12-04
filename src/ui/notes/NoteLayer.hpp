@@ -13,9 +13,7 @@
 
 #include <functional>
 
-#ifdef HAVE_PDF_RENDERING
-#  include "engine/document/PdfBackend.hpp"
-#endif
+#include "engine/document/PdfBackend.hpp"
 
 QT_BEGIN_NAMESPACE
 class QFrame;
@@ -39,13 +37,9 @@ class NoteLayer : public QObject
 public:
     explicit NoteLayer(PageCanvas *canvas, QObject *parent = nullptr);
 
-#ifdef HAVE_PDF_RENDERING
     void setSource(PdfBackend *backend, EditSession *session, QUndoStack *undo);
-#endif
 
-#ifdef HAVE_PDF_RENDERING
     void addPage(int page, const QList<PdfBackend::Note> &notes);
-#endif
     void setBeforeChange(std::function<void()> hook) { m_beforeChange = std::move(hook); }
     void setSelection(TextSelectionController *selection) { m_selection = selection; }
 
@@ -159,9 +153,7 @@ private:
     bool         m_toolActive { false };
     std::function<void()> m_beforeChange;
 
-#ifdef HAVE_PDF_RENDERING
     PdfBackend  *m_backend { nullptr };
     EditSession *m_session { nullptr };
     QUndoStack  *m_undo { nullptr };
-#endif
 };

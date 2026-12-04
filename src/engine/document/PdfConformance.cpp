@@ -1,5 +1,7 @@
 #include "engine/document/PdfConformance.hpp"
 
+#include "engine/document/QpdfNames.hpp"
+
 #include <QDebug>
 #include <QFile>
 
@@ -47,10 +49,7 @@ struct Need {
     }
 };
 
-bool nameIs(QPDFObjectHandle object, const char *name)
-{
-    return object.isName() && object.getName() == name;
-}
+using QpdfNames::nameIs;
 
 bool hasFilter(QPDFObjectHandle dict, const char *name)
 {

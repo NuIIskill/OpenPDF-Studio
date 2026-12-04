@@ -45,10 +45,8 @@ void FormLayer::setDocument(const QString &path)
 {
     closeEditor();
     ++m_generation;
-#ifdef HAVE_PDF_RENDERING
     m_fileWidgets.clear();
     m_fileOriginals.clear();
-#endif
     m_values.clear();
     m_specs.clear();
     rebuild();
@@ -73,7 +71,6 @@ void FormLayer::setActiveTool(const QString &toolId)
 
 void FormLayer::relayout()
 {
-#ifdef HAVE_PDF_RENDERING
     const bool shown = fillable() && m_view && m_view->pageCount() > 0
                     && m_view->viewMode() == DocumentView::ViewMode::Single;
     const qreal scale = m_view ? m_view->screenScale() : 1.0;
@@ -100,7 +97,6 @@ void FormLayer::relayout()
     }
     layoutEditor();
     m_editor->raise();
-#endif
 }
 
 QString FormLayer::stateKey() const
@@ -143,7 +139,6 @@ void FormLayer::restoreState(const QByteArray &state)
 
 void FormLayer::readPages(int budgetMs)
 {
-#ifdef HAVE_PDF_RENDERING
     if (m_nextPage < 0 || !m_backend) return;
     if (m_nextPage == 0 && !m_backend->hasForms()) {
         m_nextPage = -1;
@@ -184,9 +179,6 @@ void FormLayer::readPages(int budgetMs)
     }
     m_nextPage = -1;
     rebuild();
-#else
-    Q_UNUSED(budgetMs)
-#endif
 }
 
 void FormLayer::rebuild()
@@ -200,7 +192,6 @@ void FormLayer::rebuild()
         }
     m_boxes.clear();
     m_order.clear();
-#ifdef HAVE_PDF_RENDERING
     m_widgets.clear();
     m_fields.clear();
     QSet<QString> designed;
@@ -247,12 +238,10 @@ void FormLayer::rebuild()
             addWidget(w, original);
         }
     }
-#endif
     m_designer->rebuild();
     relayout();
 }
 
-#ifdef HAVE_PDF_RENDERING
 void FormLayer::addWidget(const Widget &w, const QString &original)
 {
     auto field = m_fields.find(w.name);
@@ -280,12 +269,10 @@ void FormLayer::addWidget(const Widget &w, const QString &original)
     QWidget *canvas = m_view ? m_view->canvasWidget() : nullptr;
     m_boxes.append(canvas && !(w.flags & FormFlags::ReadOnly) ? new FormBox(this, index, canvas) : nullptr);
 }
-#endif
 
 QList<FormLayer::Place> FormLayer::places() const
 {
     QList<Place> out;
-#ifdef HAVE_PDF_RENDERING
     QHash<QString, int> seen;
     for (const Widget &w : m_widgets) {
         Place p;
@@ -302,14 +289,12 @@ QList<FormLayer::Place> FormLayer::places() const
         }
         out.append(p);
     }
-#endif
     return out;
 }
 
 FormSpec FormLayer::fileSpec(const QString &field) const
 {
     FormSpec spec;
-#ifdef HAVE_PDF_RENDERING
     for (const Widget &w : m_fileWidgets) {
         if (w.name != field) continue;
         if (spec.original.isEmpty()) {
@@ -334,9 +319,6 @@ FormSpec FormLayer::fileSpec(const QString &field) const
         spec.places.append({ w.page, w.bounds, w.exportValue, w.bounds });
         if (!spec.filePages.contains(w.page)) spec.filePages.append(w.page);
     }
-#else
-    Q_UNUSED(field)
-#endif
     return spec;
 }
 
@@ -349,12 +331,7 @@ FormSpec FormLayer::specFor(const QString &field) const
 
 bool FormLayer::hasField(const QString &field) const
 {
-#ifdef HAVE_PDF_RENDERING
     return m_fields.contains(field);
-#else
-    Q_UNUSED(field)
-    return false;
-#endif
 }
 
 bool FormLayer::commitSpec(const QString &field, const FormSpec &spec, const QString &title)
@@ -435,7 +412,6 @@ void FormLayer::removeField(const QString &field)
 
 void FormLayer::setValue(const QString &field, const QString &value)
 {
-#ifdef HAVE_PDF_RENDERING
     readPages(-1);
     const QMap<QString, QString> before = m_values;
     put(field, value);
@@ -443,24 +419,16 @@ void FormLayer::setValue(const QString &field, const QString &value)
     if (m_values == before) return;
     applyChange(before, {});
     reportChange(tr("Form field filled in"), m_fields[field].pages.value(0, -1));
-#else
-    Q_UNUSED(field) Q_UNUSED(value)
-#endif
 }
 
 void FormLayer::put(const QString &field, const QString &value)
 {
-#ifdef HAVE_PDF_RENDERING
     if (value == m_fields.value(field).original) m_values.remove(field);
     else                                         m_values.insert(field, value);
-#else
-    Q_UNUSED(field) Q_UNUSED(value)
-#endif
 }
 
 void FormLayer::recalculate()
 {
-#ifdef HAVE_PDF_RENDERING
     const FormScript::Lookup lookup = [this](const QString &name) {
         if (m_fields.contains(name)) return QStringList { current(name) };
         // A name above the fields stands for all of them, as getField() does.
@@ -486,12 +454,10 @@ void FormLayer::recalculate()
         }
         if (!changed) break;
     }
-#endif
 }
 
 void FormLayer::applyChange(const QMap<QString, QString> &before, QList<int> pages)
 {
-#ifdef HAVE_PDF_RENDERING
     const auto touch = [&](const QString &name) {
         for (int page : m_fields.value(name).pages)
             if (!pages.contains(page)) pages.append(page);
@@ -509,14 +475,10 @@ void FormLayer::applyChange(const QMap<QString, QString> &before, QList<int> pag
     }
     for (const QPointer<FormBox> &box : std::as_const(m_boxes))
         if (box) box->update();
-#else
-    Q_UNUSED(before) Q_UNUSED(pages)
-#endif
 }
 
 void FormLayer::syncSession()
 {
-#ifdef HAVE_PDF_RENDERING
     if (!m_session) return;
     QList<EditSession::FormValue> values;
     for (auto it = m_values.cbegin(); it != m_values.cend(); ++it)
@@ -527,17 +489,12 @@ void FormLayer::syncSession()
             values.append({ spec.name, current(spec.name), m_fields.value(spec.name).pages });
     m_session->replaceFormValues(std::move(values));
     m_session->replaceFormDesign(m_specs);
-#endif
 }
 
 QString FormLayer::current(const QString &field) const
 {
-#ifdef HAVE_PDF_RENDERING
     const auto it = m_values.constFind(field);
     return it != m_values.cend() ? *it : m_fields.value(field).original;
-#else
-    return m_values.value(field);
-#endif
 }
 
 bool FormLayer::fillable() const
@@ -548,14 +505,9 @@ bool FormLayer::fillable() const
 
 bool FormLayer::missing(int index) const
 {
-#ifdef HAVE_PDF_RENDERING
     if (index < 0 || index >= m_widgets.size()) return false;
     const QString &name = m_widgets.at(index).name;
     if (!(m_fields.value(name).flags & FormFlags::Required)) return false;
     const QString value = current(name);
     return value.isEmpty() || value == FormFlags::Off;
-#else
-    Q_UNUSED(index)
-    return false;
-#endif
 }

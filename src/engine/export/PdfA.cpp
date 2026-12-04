@@ -2,6 +2,7 @@
 
 #ifdef HAVE_QPDF
 
+#include "engine/document/QpdfNames.hpp"
 #include "engine/export/PdfAAppearances.hpp"
 #include "engine/export/PdfAContent.hpp"
 #include "engine/export/PdfAFonts.hpp"
@@ -27,10 +28,7 @@
 
 namespace {
 
-bool nameIs(QPDFObjectHandle object, const char *name)
-{
-    return object.isName() && object.getName() == name;
-}
+using QpdfNames::nameIs;
 
 void note(QStringList &list, const QString &text)
 {

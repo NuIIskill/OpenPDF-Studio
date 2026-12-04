@@ -183,8 +183,7 @@ QPDFObjectHandle instanceParams(QPDF &pdf, const MediaSpec &spec)
     return pdf.makeIndirectObject(params);
 }
 
-QPDFObjectHandle richMediaSettings(QPDF &pdf, const MediaSpec &spec,
-                                   QPDFObjectHandle configuration)
+QPDFObjectHandle richMediaSettings(const MediaSpec &spec, QPDFObjectHandle configuration)
 {
 
     QPDFObjectHandle presentation = QPDFObjectHandle::newDictionary();
@@ -389,7 +388,7 @@ bool insertOne(QPDF &pdf, std::vector<QPDFPageObjectHelper> &pages,
         annot.replaceKey("/AP", ap);
     }
     annot.replaceKey("/RichMediaContent",  content);
-    annot.replaceKey("/RichMediaSettings", richMediaSettings(pdf, spec, configuration));
+    annot.replaceKey("/RichMediaSettings", richMediaSettings(spec, configuration));
 
     QPDFObjectHandle annots = page.getObjectHandle().getKey("/Annots");
     if (!annots.isArray()) {

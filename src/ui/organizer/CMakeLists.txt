@@ -5,5 +5,6 @@ target_sources(OpenPDFStudio PRIVATE
     PageAppend.hpp
     PageCard.hpp
     PdfOrganizerDialog.cpp
+    PdfOrganizerDialog_Save.cpp
     PdfOrganizerDialog.hpp
 )

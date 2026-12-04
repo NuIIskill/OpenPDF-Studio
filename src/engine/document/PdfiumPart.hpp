@@ -1,8 +1,6 @@
 #pragma once
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
-#include "fpdfview.h"
+#include <fpdfview.h>
 
 #include <QImage>
 #include <QRect>
@@ -24,5 +22,3 @@ Frame frameFor(FPDF_PAGE page, const QRect &part, const QSize &pagePx);
 QImage cut(FPDF_BITMAP bitmap, const Frame &frame, const QSize &part);
 
 }
-
-#endif

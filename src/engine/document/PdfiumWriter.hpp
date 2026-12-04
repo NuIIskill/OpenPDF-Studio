@@ -1,10 +1,8 @@
 #pragma once
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
 #include "engine/document/WriteGrant.hpp"
 
-#include "fpdfview.h"
+#include <fpdfview.h>
 
 #include <QList>
 #include <QString>
@@ -29,5 +27,3 @@ bool rewrite(const QString &sourcePath, const WriteGrant &output, const PagePass
              const std::function<bool()> &cancelled = {});
 
 }
-
-#endif

@@ -327,6 +327,8 @@ void FormDesigner::dragTo(const QPoint &canvasPos)
         else                                r.setBottom(qMax(r.bottom() + delta.y(), r.top() + kSmallest));
         break;
     case Drag::None:
+    case Drag::Swallow:
+    case Drag::Drop:
         break;
     }
     m_dragBounds = r.intersected(page);

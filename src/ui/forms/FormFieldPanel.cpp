@@ -51,7 +51,6 @@ QString defaultPattern(int choice)
 }
 
 QColor linkColor() { return Theme::DarkMode ? QColor(QStringLiteral("#60A5FA")) : QColor(QStringLiteral("#2563EB")); }
-QColor dangerColor() { return Theme::DarkMode ? QColor(QStringLiteral("#F87171")) : QColor(QStringLiteral("#DC2626")); }
 
 QIcon gripIcon()
 {
@@ -689,7 +688,7 @@ void FormFieldPanel::refreshIcons()
     m_addTooltip->setIcon(Theme::makeIcon(QStringLiteral("plus"), linkColor(), linkColor()));
     m_more->setIcon(Theme::makeIcon(m_more->isChecked() ? QStringLiteral("chevron-up") : QStringLiteral("chevron-down"),
                                     linkColor(), linkColor()));
-    m_remove->setIcon(Theme::makeIcon(QStringLiteral("trash-2"), dangerColor(), dangerColor()));
+    m_remove->setIcon(Theme::makeIcon(QStringLiteral("trash-2"), Theme::dangerColor(), Theme::dangerColor()));
     for (int i = 0; i < m_options->count(); ++i) m_options->item(i)->setIcon(gripIcon());
     for (int i = 0; i < m_kindRows.size(); ++i) {
         const QIcon icon = Theme::makeIcon(QString::fromLatin1(kKindIcons[i]));

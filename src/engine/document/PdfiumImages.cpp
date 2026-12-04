@@ -1,11 +1,9 @@
 #include "engine/document/PdfiumImages.hpp"
 
-#if defined(HAVE_PDF_RENDERING) && defined(HAVE_PDFIUM)
-
 #include "engine/document/PdfiumPageSpace.hpp"
 
-#include "fpdf_edit.h"
-#include "fpdf_transformpage.h"
+#include <fpdf_edit.h>
+#include <fpdf_transformpage.h>
 
 #include <QString>
 #include <QTransform>
@@ -353,5 +351,3 @@ void apply(FPDF_DOCUMENT doc, FPDF_PAGE page, const QList<EditSession::ImageChan
 }
 
 }
-
-#endif

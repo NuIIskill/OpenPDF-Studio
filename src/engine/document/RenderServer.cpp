@@ -1,7 +1,5 @@
 #include "engine/document/RenderServer.hpp"
 
-#ifdef HAVE_PDF_RENDERING
-
 #include "engine/document/PdfBackend.hpp"
 
 #include <QDataStream>
@@ -129,5 +127,3 @@ int run(const QString &serverName)
 }
 
 }
-
-#endif

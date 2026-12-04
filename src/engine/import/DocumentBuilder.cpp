@@ -18,19 +18,19 @@ constexpr double DefaultPageWidthPt  = 595.0;
 constexpr double DefaultPageHeightPt = 842.0;
 constexpr double DefaultMarginPt     = 56.7;   // 2 cm
 
-/// Qt drops a border thinner than one unit, so a hairline still has to ask for
-/// a whole one. Measured, and pinned by .claude/testing/builder_units_smoke.cpp.
+// Qt drops a border thinner than one unit, so a hairline still has to ask for
+// a whole one. Measured, and pinned by .claude/testing/builder_units_smoke.cpp.
 qreal borderWidth(double points)
 {
     if (points <= 0.0) return 0.0;
     return qMax(1.0, DocumentBuilder::pt2scaled(points));
 }
 
-/// Ligatures are turned off for the whole document. Qt writes a ligature into
-/// the PDF as one glyph without a character mapping behind it, so "starting"
-/// comes back out of the file as "star" and "ng": unsearchable, and wrong as
-/// soon as anyone copies it. One glyph per character is worth more here than
-/// the typography.
+// Ligatures are turned off for the whole document. Qt writes a ligature into
+// the PDF as one glyph without a character mapping behind it, so "starting"
+// comes back out of the file as "star" and "ng": unsearchable, and wrong as
+// soon as anyone copies it. One glyph per character is worth more here than
+// the typography.
 const QMap<QFont::Tag, quint32> &noLigatures()
 {
     static const QMap<QFont::Tag, quint32> features {
@@ -61,8 +61,8 @@ struct DocumentBuilder::Private {
     QMarginsF marginsPt  { DefaultMarginPt, DefaultMarginPt,
                            DefaultMarginPt, DefaultMarginPt };
 
-    /// The cursor sits on an empty block that the next paragraph should take
-    /// over instead of inserting one of its own.
+    // The cursor sits on an empty block that the next paragraph should take
+    // over instead of inserting one of its own.
     bool emptyBlockReady { true };
     bool breakBeforeNext { false };
 

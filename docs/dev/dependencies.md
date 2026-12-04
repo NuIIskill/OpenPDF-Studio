@@ -11,10 +11,9 @@ the build commands; [Releasing](releasing.md) covers runtime packaging.
 - CMake 3.20 or later and a C++20 compiler.
 - Qt 6 Core, Widgets, Gui and Network. Network is used for the update check
   and is part of qtbase.
-
-PDFium is optional to CMake but required for a usable document application.
-Without it the window starts, while PDF rendering, text and document functions
-are absent. There is no alternate PDF backend.
+- PDFium, fetched by `packaging/fetch-pdfium.sh`. It opens, renders, reads and
+  saves every document and is the only PDF backend; configuring stops without
+  it.
 
 ## Feature dependencies
 
@@ -23,7 +22,6 @@ Other distributions use their own development package names.
 
 | Dependency | Definition or target | Enables | Fedora package or source |
 | --- | --- | --- | --- |
-| PDFium | `HAVE_PDFIUM`, `HAVE_PDF_RENDERING` | PDF opening, rendering, text access and saving | `packaging/fetch-pdfium.sh` |
 | qpdf | `HAVE_QPDF` | Preserving original content, PDF export options, vector organizer output, bookmarks, protection and media PDF objects | `qpdf-devel` |
 | qpdf plus GnuTLS and p11-kit | `HAVE_DIGITAL_SIGNATURE` on Linux | Certificate providers, signing and verification | `gnutls-devel`, `p11-kit-devel` |
 | qpdf plus Windows CNG | `HAVE_DIGITAL_SIGNATURE` on Windows | Windows certificate store and signing | Windows system libraries |

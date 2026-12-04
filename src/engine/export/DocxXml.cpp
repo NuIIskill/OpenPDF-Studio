@@ -107,10 +107,10 @@ QString colorHex(const QColor &color)
                            : QStringLiteral("000000");
 }
 
-/// Text drawn in a symbol font arrives as private use codepoints: Symbol and
-/// Wingdings keep their glyphs in U+F020..U+F0FF. Written out unchanged they
-/// drag the whole run into that font, and every latin letter beside them comes
-/// out as Greek. Mapped to real characters they need no special font at all.
+// Text drawn in a symbol font arrives as private use codepoints: Symbol and
+// Wingdings keep their glyphs in U+F020..U+F0FF. Written out unchanged they
+// drag the whole run into that font, and every latin letter beside them comes
+// out as Greek. Mapped to real characters they need no special font at all.
 QString withoutSymbolFont(const QString &text)
 {
     static const QHash<ushort, ushort> known {
@@ -135,7 +135,7 @@ QString withoutSymbolFont(const QString &text)
     return out;
 }
 
-/// A font whose letters are pictures. It must never end up on ordinary text.
+// A font whose letters are pictures. It must never end up on ordinary text.
 bool isSymbolFont(const QString &family)
 {
     static const QStringList names {
@@ -210,8 +210,6 @@ bool sameLook(const ContentItem &a, const ContentItem &b)
         && qAbs(a.fontSizePt - b.fontSizePt) < 0.1 && a.textColor == b.textColor;
 }
 
-/// The line's text cut where its look changes; a space between two words goes
-/// with the word before it.
 QList<Span> lineSpans(const ContentItem &line)
 {
     const auto look = [&line](const ContentRun *run) {
@@ -306,7 +304,6 @@ QList<Span> paragraphSpans(const DocxBlock &block)
     return out;
 }
 
-/// Where the tabs of text set apart by position stop, from the paragraph's start.
 QList<double> tabStops(const DocxBlock &block)
 {
     QList<double> stops;
@@ -367,9 +364,9 @@ int linePitchTwips(const DocxBlock &block)
     return qRound(qMax(pitch, fontSizeOf_(first) * 1.05) * 20.0);
 }
 
-/// Where a block starts in the flow. Word and LibreOffice seat the baseline of
-/// a line with a fixed height at four fifths of it, so a paragraph starts that
-/// far above its first baseline, wherever its ink begins.
+// Where a block starts in the flow. Word and LibreOffice seat the baseline of
+// a line with a fixed height at four fifths of it, so a paragraph starts that
+// far above its first baseline, wherever its ink begins.
 double flowTop(const DocxBlock &block)
 {
     if (block.kind != DocxBlock::Kind::Paragraph || block.lines.isEmpty()
@@ -438,8 +435,8 @@ QString paragraphXml(const DocxBlock &block, double spaceBeforePt,
     return x;
 }
 
-/// The space above a cell's text that seats its baseline where it was, or a
-/// negative value for a cell without a known baseline, which is centred.
+// The space above a cell's text that seats its baseline where it was, or a
+// negative value for a cell without a known baseline, which is centred.
 double cellLead(const DocxBlock &table, int row, const ContentItem &item)
 {
     if (item.textOrigin.y() <= 0.0) return -1.0;
@@ -545,7 +542,7 @@ QString tableXml(const DocxBlock &block)
 
 QString pictureXml(const DocxBlock &block, const QString &relId, int id)
 {
-    const QString name = QStringLiteral("Grafik%1").arg(id);
+    const QString name = QStringLiteral("Picture%1").arg(id);
     return QStringLiteral(
         "<w:r><w:drawing><wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" "
         "simplePos=\"0\" relativeHeight=\"%1\" behindDoc=\"1\" locked=\"0\" "
@@ -604,9 +601,6 @@ QString shapeXml(const DocxBlock &block, int id)
     return x;
 }
 
-/// A text box sets its lines at a fixed height and is placed so that the first
-/// baseline and the text's start land where they were; without a known origin
-/// it takes the fallback's corner.
 QRectF textBoxRect(const ContentItem &item, const QRectF &fallback, double *lineHeightPt)
 {
     const double fontPt = item.fontSizePt > 0.0 ? item.fontSizePt : 10.0;
