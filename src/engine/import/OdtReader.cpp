@@ -76,7 +76,17 @@ void readInline(QXmlStreamReader &xml, Context &context, const TextStyle &style)
                 TextStyle inner = style;
                 inner.merge(context.styles.textFor(attribute(xml, u"style-name").toString()));
                 readInline(xml, context, inner);
-            } else if (name == u"a" || name == u"bookmark-ref" || name == u"ruby-base") {
+            } else if (name == u"a") {
+                // A place in the document by its bookmark, or an address outside it;
+                // "#1.Title|outline" names a heading, which has no name here.
+                TextStyle linked = style;
+                const QString target = attribute(xml, u"href").toString();
+                if (!target.isEmpty() && !target.contains(u'|')) linked.link = target;
+                readInline(xml, context, linked);
+            } else if (name == u"bookmark" || name == u"bookmark-start") {
+                context.builder.addTarget(attribute(xml, u"name").toString());
+                xml.skipCurrentElement();
+            } else if (name == u"bookmark-ref" || name == u"ruby-base") {
                 readInline(xml, context, style);
             } else if (name == u"s") {
                 const int count = qMax(1, attribute(xml, u"c").toInt());
@@ -112,7 +122,9 @@ void readParagraph(QXmlStreamReader &xml, Context &context,
     }
 
     context.builder.startParagraph(block, list);
-    readInline(xml, context, context.styles.textFor(styleName));
+    const TextStyle text = context.styles.textFor(styleName);
+    readInline(xml, context, text);
+    context.builder.endParagraph(text);
 }
 
 void readList(QXmlStreamReader &xml, Context &context, const QString &styleName,
@@ -226,7 +238,9 @@ void readBody(QXmlStreamReader &xml, Context &context)
         if      (name == u"p" || name == u"h") readParagraph(xml, context, {});
         else if (name == u"list")              readList(xml, context, QString(), 0);
         else if (name == u"table")             readTable(xml, context);
-        else if (name == u"section")           readBody(xml, context);
+        else if (name == u"section" || name == u"table-of-content"
+                 || name == u"index-body" || name == u"index-title")
+                                               readBody(xml, context);
         else                                   xml.skipCurrentElement();
     }
 }

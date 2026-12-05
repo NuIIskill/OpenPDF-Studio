@@ -57,6 +57,7 @@ public:
     struct Link {
         QRectF  bounds;
         QString url;
+        int     targetPage { -1 };
         QList<QRectF> textRects;
         bool styledByOpenPdf { false };
     };

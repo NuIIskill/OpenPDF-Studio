@@ -4,6 +4,7 @@
 #include "ui/view/TextSelectionController.hpp"
 
 #include <QByteArray>
+#include <QHash>
 #include <QList>
 #include <QObject>
 #include <QPoint>
@@ -41,6 +42,7 @@ public:
     void       restoreEncoded(const QByteArray &data);
     void clear();
     void setToolActive(bool active);
+    void setJumpsActive(bool active);
     void relayout();
 
     void addInRect(const QRect &canvasRect);
@@ -54,6 +56,7 @@ protected:
 
 Q_SIGNALS:
     void pageNeedsRerender(int page);
+    void jumpRequested(int page);
     void linkAdded(int page, int count);
     void linkEdited(int page);
     void linkRemoved(int page);
@@ -86,7 +89,16 @@ private:
         bool operator==(const State &) const = default;
     };
 
+    struct Jump {
+        QRectF bounds;
+        int    targetPage { -1 };
+    };
+
     void addEntry(Entry entry, bool position = true);
+    void clearEntries();
+    void watchCanvas(QEvent *event);
+    int  jumpTargetAt(const QPoint &canvasPos) const;
+    void showJumpCursor(bool over);
     void addAt(const QPoint &canvasPos);
     void showContextMenu(QFrame *widget, const QPoint &globalPos);
     void openExternal(const QString &address);
@@ -103,6 +115,10 @@ private:
     QList<Entry> m_entries;
     QFrame      *m_pressedLink { nullptr };
     QPoint       m_pressGlobal;
+    QHash<int, QList<Jump>> m_jumps;
+    bool         m_jumpsActive { true };
+    bool         m_overJump    { false };
+    int          m_pressedJump { -1 };
     std::function<void()> m_beforeChange;
 
     PdfBackend  *m_backend { nullptr };

@@ -6,16 +6,12 @@
 #include <QList>
 #include <QString>
 
-QT_BEGIN_NAMESPACE
-class QPageLayout;
-class QTextDocument;
-QT_END_NAMESPACE
-
-/// Writes a QTextDocument into a PDF, one page at a time.
+/// Writes the document a DocumentBuilder holds into a PDF, one page at a time.
 namespace TextDocumentPdf {
 
-bool write(QTextDocument *document, const QPageLayout &layout,
-           const WriteGrant &outPdf, QString *error = nullptr,
-           const QList<DocumentBuilder::Decoration> &decorations = {});
+// tooLong: the document is longer than Qt can lay out at the builder's
+// resolution, and nothing of use was written.
+bool write(const DocumentBuilder &builder, const WriteGrant &outPdf,
+           QString *error = nullptr, bool *tooLong = nullptr);
 
 }

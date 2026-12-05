@@ -112,6 +112,14 @@ QList<PdfBookmark> bookmarkLevel(FPDF_DOCUMENT document, FPDF_BOOKMARK parent,
     return result;
 }
 
+int jumpPage(FPDF_DOCUMENT document, FPDF_LINK link, FPDF_ACTION action)
+{
+    if (action && FPDFAction_GetType(action) != PDFACTION_GOTO) return -1;
+    // Answers for /Dest and for the action's /D, given as an array or by name.
+    const FPDF_DEST dest = FPDFLink_GetDest(document, link);
+    return dest ? FPDFDest_GetDestPageIndex(document, dest) : -1;
+}
+
 QString markName(FPDF_PAGEOBJECTMARK mark)
 {
     unsigned long bytes = 0;
@@ -285,6 +293,13 @@ QList<PdfBackend::Link> PdfiumBackend::pageLinks(int page) const
         const FPDF_LINK link = FPDFAnnot_GetLink(annot);
         const FPDF_ACTION action = link ? FPDFLink_GetAction(link) : nullptr;
         FS_RECTF rect {};
+        const int target = link ? jumpPage(m_doc, link, action) : -1;
+        if (target >= 0 && target < pageCount() && FPDFAnnot_GetRect(annot, &rect)) {
+            Link jump;
+            jump.bounds     = space.toView(rect.left, rect.bottom, rect.right, rect.top);
+            jump.targetPage = target;
+            result.append(std::move(jump));
+        }
         if (!action || FPDFAction_GetType(action) != PDFACTION_URI
                 || !FPDFAnnot_GetRect(annot, &rect)) {
             FPDFPage_CloseAnnot(annot);

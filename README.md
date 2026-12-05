@@ -56,7 +56,7 @@ Feature availability depends on the components included in a build. The
 ## Installation
 
 Download a package from [GitHub Releases](https://github.com/NuIIskill/OpenPDF-Studio/releases)
-or the [download page](https://openpdf-studio.nullskill.de/download.html).
+or the [website](https://openpdf-studio.nullskill.de/).
 
 On Linux, install the RPM or DEB with your package manager, or run the AppImage:
 

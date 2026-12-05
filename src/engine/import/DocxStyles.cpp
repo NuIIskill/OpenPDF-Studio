@@ -6,11 +6,17 @@
 #include <QTextCharFormat>
 #include <QXmlStreamReader>
 
+#include <utility>
+
 using XmlRead::attribute;
 
 namespace {
 
 constexpr int MaxStyleDepth = 12;
+
+// How DrawingML writes "the theme's heading font" and "the theme's body font".
+const QString MajorFont = QStringLiteral("+mj-lt");
+const QString MinorFont = QStringLiteral("+mn-lt");
 
 // "heading 3" and "Heading3" both mean the same thing, and files in the wild
 // carry one or the other.
@@ -24,6 +30,65 @@ std::optional<int> headingLevelOf(const QString &styleId, const QString &name)
         if (ok && level >= 1 && level <= 6) return level;
     }
     return {};
+}
+
+TabStop tabStopOf(QXmlStreamReader &xml)
+{
+    const QStringView kind   = attribute(xml, u"val");
+    const QStringView leader = attribute(xml, u"leader");
+
+    TabStop stop;
+    stop.positionPt = XmlRead::twipsToPt(attribute(xml, u"pos"));
+    if      (kind == u"clear" || kind == u"bar")                   stop.kind = TabStop::Kind::Clear;
+    else if (kind == u"center")                                    stop.kind = TabStop::Kind::Center;
+    else if (kind == u"right" || kind == u"end" || kind == u"decimal") stop.kind = TabStop::Kind::Right;
+    if      (leader == u"dot")                                stop.leader = u'.';
+    else if (leader == u"middleDot")                          stop.leader = QChar(0x00B7);
+    else if (leader == u"hyphen")                             stop.leader = u'-';
+    else if (leader == u"underscore" || leader == u"heavy")   stop.leader = u'_';
+    return stop;
+}
+
+DocxLevel readLevel(QXmlStreamReader &xml)
+{
+    DocxLevel level;
+    while (xml.readNextStartElement()) {
+        const QStringView name  = xml.name();
+        const QStringView value = attribute(xml, u"val");
+
+        if (name == u"pPr") {
+            level.block = DocxStyles::readParagraphProperties(xml);
+            continue;
+        }
+        if      (name == u"numFmt")  level.format = value.toString();
+        else if (name == u"lvlText") level.text   = value.toString();
+        else if (name == u"start")   level.start  = value.toInt();
+        else if (name == u"suff")
+            level.suffix = value == u"space" ? QStringLiteral(" ")
+                         : value == u"nothing" ? QString() : QStringLiteral("\t");
+        xml.skipCurrentElement();
+    }
+    return level;
+}
+
+QString numberAs(int value, const QString &format)
+{
+    if (format == u"none") return {};
+    if (format.endsWith(u"Letter") && value > 0) {
+        const QString letters((value - 1) / 26 + 1, QChar(u'a' + (value - 1) % 26));
+        return format.startsWith(u"upper") ? letters.toUpper() : letters;
+    }
+    if (format.endsWith(u"Roman") && value > 0 && value < 4000) {
+        static const std::pair<int, const char *> parts[] = {
+            { 1000, "m" }, { 900, "cm" }, { 500, "d" }, { 400, "cd" }, { 100, "c" }, { 90, "xc" },
+            { 50, "l" }, { 40, "xl" }, { 10, "x" }, { 9, "ix" }, { 5, "v" }, { 4, "iv" }, { 1, "i" },
+        };
+        QString roman;
+        for (const auto &[worth, sign] : parts)
+            for (; value >= worth; value -= worth) roman += QLatin1String(sign);
+        return format.startsWith(u"upper") ? roman.toUpper() : roman;
+    }
+    return QString::number(value);
 }
 
 Qt::Alignment alignmentOf(QStringView value)
@@ -59,7 +124,10 @@ TextStyle DocxStyles::readRunProperties(QXmlStreamReader &xml)
         }
         else if (name == u"rFonts") {
             const QStringView family = attribute(xml, u"ascii");
-            if (!family.isEmpty()) style.family = family.toString();
+            const QStringView theme  = attribute(xml, u"asciiTheme");
+            if (!family.isEmpty())              style.family = family.toString();
+            else if (theme.startsWith(u"major")) style.family = MajorFont;
+            else if (theme.startsWith(u"minor")) style.family = MinorFont;
         }
         else if (name == u"vertAlign") {
             if (value == QStringView(u"superscript"))
@@ -77,7 +145,8 @@ BlockStyle DocxStyles::readParagraphProperties(QXmlStreamReader &xml,
                                                DocxListRef *list,
                                                bool *pageBreakBefore,
                                                const std::function<void(QXmlStreamReader &)>
-                                                   &section)
+                                                   &section,
+                                               TextStyle *mark)
 {
     BlockStyle block;
     while (xml.readNextStartElement()) {
@@ -143,6 +212,28 @@ BlockStyle DocxStyles::readParagraphProperties(QXmlStreamReader &xml,
             section(xml);
             continue;
         }
+        else if (name == u"tabs") {
+            while (xml.readNextStartElement()) {
+                if (xml.name() == u"tab") block.tabs.append(tabStopOf(xml));
+                xml.skipCurrentElement();
+            }
+            continue;
+        }
+        else if (name == u"rPr" && mark) {
+            *mark = readRunProperties(xml);
+            continue;
+        }
+        else if (name == u"framePr" && !XmlRead::hasAttribute(xml, u"dropCap")) {
+            const QStringView side = attribute(xml, u"xAlign");
+            FramePlace place;
+            place.fromPage = attribute(xml, u"hAnchor") == u"page";
+            place.yPt      = XmlRead::twipsToPt(attribute(xml, u"y"));
+            if      (side == u"center")                      place.align = Qt::AlignHCenter;
+            else if (side == u"right" || side == u"outside") place.align = Qt::AlignRight;
+            if (side.isEmpty() && XmlRead::hasAttribute(xml, u"x"))
+                place.xPt = XmlRead::twipsToPt(attribute(xml, u"x"));
+            block.frame = place;
+        }
         xml.skipCurrentElement();
     }
     return block;
@@ -150,9 +241,34 @@ BlockStyle DocxStyles::readParagraphProperties(QXmlStreamReader &xml,
 
 void DocxStyles::load(const ZipArchive &zip)
 {
+    readTheme(zip.read(QStringLiteral("word/theme/theme1.xml")));
     readStyles(zip.read(QStringLiteral("word/styles.xml")));
     readNumbering(zip.read(QStringLiteral("word/numbering.xml")));
-    readRelationships(zip.read(QStringLiteral("word/_rels/document.xml.rels")));
+    readSettings(zip.read(QStringLiteral("word/settings.xml")));
+    m_relationships = relationshipsOf(zip.read(QStringLiteral("word/_rels/document.xml.rels")));
+}
+
+void DocxStyles::readTheme(const QByteArray &data)
+{
+    QXmlStreamReader xml(data);
+    QString *font = nullptr;
+    while (!xml.atEnd()) {
+        if (xml.readNext() != QXmlStreamReader::StartElement) continue;
+        if      (xml.name() == u"majorFont") font = &m_majorFont;
+        else if (xml.name() == u"minorFont") font = &m_minorFont;
+        else if (xml.name() == u"latin" && font && font->isEmpty())
+            *font = attribute(xml, u"typeface").toString();
+    }
+}
+
+TextStyle DocxStyles::themed(TextStyle style) const
+{
+    if (style.family == MajorFont || style.family == MinorFont) {
+        const QString &font = style.family == MajorFont ? m_majorFont : m_minorFont;
+        if (font.isEmpty()) style.family.reset();
+        else                style.family = font;
+    }
+    return style;
 }
 
 void DocxStyles::readStyles(const QByteArray &data)
@@ -168,7 +284,7 @@ void DocxStyles::readStyles(const QByteArray &data)
                 while (xml.readNextStartElement()) {
                     const bool run = xml.name() == u"rPrDefault";
                     while (xml.readNextStartElement()) {
-                        if (run) m_defaultText = readRunProperties(xml);
+                        if (run) m_defaultText = themed(readRunProperties(xml));
                         else     m_defaultBlock = readParagraphProperties(xml);
                     }
                 }
@@ -190,7 +306,7 @@ void DocxStyles::readStyles(const QByteArray &data)
                     style.basedOn = attribute(xml, u"val").toString();
                     xml.skipCurrentElement();
                 } else if (name == u"rPr") {
-                    style.text = readRunProperties(xml);
+                    style.text = themed(readRunProperties(xml));
                 } else if (name == u"pPr") {
                     style.block = readParagraphProperties(xml, nullptr, &style.list);
                 } else {
@@ -216,19 +332,19 @@ void DocxStyles::readNumbering(const QByteArray &data)
         while (xml.readNextStartElement()) {
             if (xml.name() == u"abstractNum") {
                 const int id = attribute(xml, u"abstractNumId").toInt();
-                bool numbered = false;
+                QList<DocxLevel> levels;
                 while (xml.readNextStartElement()) {
-                    if (xml.name() == u"lvl" && attribute(xml, u"ilvl").toInt() == 0) {
-                        while (xml.readNextStartElement()) {
-                            if (xml.name() == u"numFmt")
-                                numbered = attribute(xml, u"val") != QStringView(u"bullet");
-                            xml.skipCurrentElement();
-                        }
+                    const int index = attribute(xml, u"ilvl").toInt();
+                    if (xml.name() == u"lvl" && index >= 0 && index < 9) {
+                        while (levels.size() <= index) levels.append(DocxLevel {});
+                        levels[index] = readLevel(xml);
                         continue;
                     }
                     xml.skipCurrentElement();
                 }
-                m_abstractIsNumbered.insert(id, numbered);
+                const QString first = levels.value(0).format;
+                m_abstractIsNumbered.insert(id, !first.isEmpty() && first != u"bullet");
+                m_abstractLevels.insert(id, levels);
                 continue;
             }
             if (xml.name() == u"num") {
@@ -245,17 +361,24 @@ void DocxStyles::readNumbering(const QByteArray &data)
     }
 }
 
-void DocxStyles::readRelationships(const QByteArray &data)
+void DocxStyles::readSettings(const QByteArray &data)
 {
-    if (data.isEmpty()) return;
     QXmlStreamReader xml(data);
+    while (!xml.atEnd())
+        if (xml.readNext() == QXmlStreamReader::StartElement && xml.name() == u"evenAndOddHeaders")
+            m_evenPagesDiffer = XmlRead::onOff(attribute(xml, u"val"));
+}
 
+QHash<QString, QString> DocxStyles::relationshipsOf(const QByteArray &data)
+{
+    QHash<QString, QString> targets;
+    QXmlStreamReader xml(data);
     while (!xml.atEnd()) {
         if (xml.readNext() != QXmlStreamReader::StartElement) continue;
         if (xml.name() != u"Relationship") continue;
-        m_relationships.insert(attribute(xml, u"Id").toString(),
-                               attribute(xml, u"Target").toString());
+        targets.insert(attribute(xml, u"Id").toString(), attribute(xml, u"Target").toString());
     }
+    return targets;
 }
 
 QStringList DocxStyles::chainFor(const QString &styleId) const
@@ -293,9 +416,30 @@ DocxListRef DocxStyles::listFor(const QString &styleId) const
     DocxListRef result;
     for (const QString &id : chainFor(styleId)) {
         const DocxListRef &list = m_styles.value(id).list;
-        if (list.numberId > 0) result = list;
+        // A stated 0 takes the numbering off again, as the heading of a table of contents does.
+        if (list.numberId >= 0) result = list;
     }
     return result;
+}
+
+std::optional<QString> DocxStyles::numberText(const DocxListRef &list, const QList<int> &counts) const
+{
+    const QList<DocxLevel> &levels = levelsFor(list);
+    if (list.level < 0 || list.level >= levels.size() || counts.size() < levels.size()) return {};
+    const DocxLevel &level = levels[list.level];
+    if (level.format == u"bullet" || level.text == QStringLiteral("%%1.").arg(list.level + 1))
+        return {};
+    QString label = level.text;
+    for (qsizetype i = levels.size() - 1; i >= 0; --i)
+        label.replace(QStringLiteral("%%1").arg(i + 1), numberAs(counts[i], levels[i].format));
+    return label.isEmpty() ? label : label + level.suffix;
+}
+
+const QList<DocxLevel> &DocxStyles::levelsFor(const DocxListRef &list) const
+{
+    static const QList<DocxLevel> none;
+    const auto levels = m_abstractLevels.constFind(m_numberToAbstract.value(list.numberId, -1));
+    return levels == m_abstractLevels.cend() ? none : *levels;
 }
 
 bool DocxStyles::isNumbered(const DocxListRef &list) const

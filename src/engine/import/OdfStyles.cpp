@@ -124,6 +124,28 @@ void OdfStyles::readStyleProperties(QXmlStreamReader &xml, TextStyle *text,
     }
 }
 
+void OdfStyles::readTabStops(QXmlStreamReader &xml, BlockStyle *block)
+{
+    while (xml.readNextStartElement()) {
+        if (xml.name() != u"tab-stops") { xml.skipCurrentElement(); continue; }
+        while (xml.readNextStartElement()) {
+            const QStringView kind = attribute(xml, u"type");
+            TabStop stop;
+            stop.positionPt = odfLengthToPt(attribute(xml, u"position"));
+            stop.fromIndent = true;
+            if      (kind == u"right" || kind == u"char") stop.kind = TabStop::Kind::Right;
+            else if (kind == u"center")                   stop.kind = TabStop::Kind::Center;
+            const QStringView leader = attribute(xml, u"leader-text");
+            if (!leader.isEmpty())                                  stop.leader = leader.at(0);
+            else if (attribute(xml, u"leader-style") == u"dotted")  stop.leader = u'.';
+            else if (XmlRead::hasAttribute(xml, u"leader-style")
+                     && attribute(xml, u"leader-style") != u"none") stop.leader = u'_';
+            if (xml.name() == u"tab-stop") block->tabs.append(stop);
+            xml.skipCurrentElement();
+        }
+    }
+}
+
 void OdfStyles::readStyle(QXmlStreamReader &xml)
 {
     const QString name = attribute(xml, u"name").toString();
@@ -143,7 +165,8 @@ void OdfStyles::readStyle(QXmlStreamReader &xml)
                 style.columnWidthPt = share.chopped(1).toDouble();
         }
         readStyleProperties(xml, &style.text, &style.block, &style.cell);
-        xml.skipCurrentElement();
+        if (xml.name() == u"paragraph-properties") readTabStops(xml, &style.block);
+        else                                       xml.skipCurrentElement();
     }
     if (!name.isEmpty()) m_styles.insert(name, style);
 }

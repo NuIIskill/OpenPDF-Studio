@@ -1,16 +1,24 @@
 #include "engine/import/DocumentBuilder.hpp"
 
+#include "engine/document/BigEndian.hpp"
+
 #include <QFont>
+#include <QHash>
 #include <QImage>
 #include <QMap>
 #include <QPageSize>
+#include <QRawFont>
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTextList>
+#include <QTextOption>
 #include <QTextTable>
 #include <QFontMetricsF>
 #include <QTextTableCell>
 #include <QUrl>
+
+#include <algorithm>
+#include <utility>
 
 namespace {
 
@@ -66,6 +74,17 @@ struct DocumentBuilder::Private {
     bool emptyBlockReady { true };
     bool breakBeforeNext { false };
 
+    int resolution { Resolution };
+    double device(double points) const { return points * resolution / 72.0; }
+
+    QStringList targets;
+    PageField field { PageField::None };
+    bool floating { false };
+    QList<Floating> floatings;
+    QList<PageBands> pageBands;
+    QHash<QString, double> leadingShares;
+    double leadingShare(const QFont &stated);
+
     QList<Decoration>   decorations;
     QList<TableState>   tables;
     QList<QTextList *>  lists;
@@ -73,8 +92,34 @@ struct DocumentBuilder::Private {
     int imageCount { 0 };
 };
 
-DocumentBuilder::DocumentBuilder() : d(std::make_unique<Private>())
+// Word and LibreOffice set a line as tall as the font's Windows ascent and
+// descent plus its external leading, the way GDI works that out. Qt sets it
+// without the leading: what the leading adds, as a share of Qt's line.
+double DocumentBuilder::Private::leadingShare(const QFont &stated)
 {
+    const QFont font = stated.resolve(document->defaultFont());
+    const QString key = font.families().join(u',') + QString::number(font.weight())
+                      + (font.italic() ? u'i' : u'n');
+    const auto known = leadingShares.constFind(key);
+    if (known != leadingShares.cend()) return *known;
+
+    const QRawFont raw = QRawFont::fromFont(font);
+    const QByteArray hhea = raw.fontTable("hhea"), os2 = raw.fontTable("OS/2");
+    double share = 0.0;
+    // With the typographic metrics chosen (fsSelection bit 7) Qt counts the leading itself.
+    if (hhea.size() >= 10 && os2.size() >= 78 && !(BigEndian::u16(os2, 62) & 0x80)) {
+        const int line    = BigEndian::u16(os2, 74) + BigEndian::u16(os2, 76);
+        const int inner   = qint16(BigEndian::u16(hhea, 4)) - qint16(BigEndian::u16(hhea, 6));
+        const int leading = qint16(BigEndian::u16(hhea, 8)) - (line - inner);
+        if (line > 0 && leading > 0) share = double(leading) / line;
+    }
+    leadingShares.insert(key, share);
+    return share;
+}
+
+DocumentBuilder::DocumentBuilder(int resolution) : d(std::make_unique<Private>())
+{
+    d->resolution = resolution;
     d->document = std::make_unique<QTextDocument>();
     d->document->setDocumentMargin(0);
     d->document->setUndoRedoEnabled(false);
@@ -82,6 +127,8 @@ DocumentBuilder::DocumentBuilder() : d(std::make_unique<Private>())
 }
 
 DocumentBuilder::~DocumentBuilder() = default;
+
+int DocumentBuilder::resolution() const { return d->resolution; }
 
 QTextDocument *DocumentBuilder::document() const { return d->document.get(); }
 
@@ -113,14 +160,46 @@ void DocumentBuilder::setDefaultFont(const QString &family, double sizePt)
     d->document->setDefaultFont(font);
 }
 
+namespace {
+
+// Qt measures a stop from where the line begins, in units it scales itself.
+void setTabStops(QTextBlockFormat &format, const BlockStyle &block)
+{
+    const double left  = block.leftIndentPt.value_or(0.0);
+    const double first = block.firstLineIndentPt.value_or(0.0);
+    QList<TabStop> stops = block.tabs;
+    // A hanging first line has a stop where the lines under it begin.
+    if (first < 0.0) stops.append(TabStop { left, TabStop::Kind::Left, QChar(), false });
+    for (TabStop &stop : stops) stop.positionPt -= first + (stop.fromIndent ? 0.0 : left);
+    std::sort(stops.begin(), stops.end(), [](const TabStop &a, const TabStop &b) {
+        return a.positionPt < b.positionPt;
+    });
+
+    QList<QTextOption::Tab> tabs;
+    QString leaders;
+    for (const TabStop &stop : std::as_const(stops)) {
+        if (stop.kind == TabStop::Kind::Clear || stop.positionPt <= 0.0) continue;
+        const QTextOption::TabType type = stop.kind == TabStop::Kind::Right ? QTextOption::RightTab
+                                        : stop.kind == TabStop::Kind::Center ? QTextOption::CenterTab
+                                                                             : QTextOption::LeftTab;
+        tabs.append(QTextOption::Tab(DocumentBuilder::pt2scaled(stop.positionPt), type));
+        leaders.append(stop.leader.isNull() ? QChar(u' ') : stop.leader);
+    }
+    if (tabs.isEmpty()) return;
+    format.setTabPositions(tabs);
+    if (!leaders.trimmed().isEmpty()) format.setProperty(DocumentBuilder::LeaderProperty, leaders);
+}
+
+}
+
 void DocumentBuilder::startParagraph(const BlockStyle &block,
                                      const std::optional<ListStyle> &list)
 {
     QTextBlockFormat format;
     if (block.alignment)         format.setAlignment(*block.alignment);
-    if (block.leftIndentPt)      format.setLeftMargin(pt2device(*block.leftIndentPt));
-    if (block.rightIndentPt)     format.setRightMargin(pt2device(*block.rightIndentPt));
-    if (block.firstLineIndentPt) format.setTextIndent(pt2device(*block.firstLineIndentPt));
+    if (block.leftIndentPt)      format.setLeftMargin(d->device(*block.leftIndentPt));
+    if (block.rightIndentPt)     format.setRightMargin(d->device(*block.rightIndentPt));
+    if (block.firstLineIndentPt) format.setTextIndent(d->device(*block.firstLineIndentPt));
     if (block.spaceBeforePt)     format.setTopMargin(pt2scaled(*block.spaceBeforePt));
     if (block.spaceAfterPt)      format.setBottomMargin(pt2scaled(*block.spaceAfterPt));
     if (block.background)        format.setBackground(*block.background);
@@ -133,6 +212,7 @@ void DocumentBuilder::startParagraph(const BlockStyle &block,
                              QTextBlockFormat::MinimumHeight);
     else if (block.lineHeightPercent)
         format.setLineHeight(*block.lineHeightPercent, QTextBlockFormat::ProportionalHeight);
+    setTabStops(format, block);
     if (block.pageBreakBefore.value_or(false)) d->breakBeforeNext = true;
     if (d->breakBeforeNext) {
         format.setPageBreakPolicy(QTextFormat::PageBreak_AlwaysBefore);
@@ -166,6 +246,9 @@ void DocumentBuilder::startParagraph(const BlockStyle &block,
         d->cursor->insertBlock(format, QTextCharFormat());
     }
 
+    for (Floating &piece : d->floatings)
+        if (piece.anchorPosition < 0) piece.anchorPosition = d->cursor->block().position();
+
     if (list) {
         if (!d->currentList || !(*d->currentList == *list)
                 || list->level >= d->lists.size() || !d->lists.value(list->level)) {
@@ -188,6 +271,13 @@ void DocumentBuilder::startParagraph(const BlockStyle &block,
 void DocumentBuilder::appendText(const QString &text, const TextStyle &style)
 {
     if (text.isEmpty()) return;
+    if (d->floating) {
+        Floating &piece = d->floatings.last();
+        if (piece.text.isEmpty()) piece.style = style;
+        piece.text += d->field == PageField::Page ? QString(QChar(PageMark))
+                    : d->field == PageField::Pages ? QString(QChar(PagesMark)) : text;
+        return;
+    }
 
     QTextCharFormat format;
     format.setFontFeatures(noLigatures());
@@ -208,8 +298,107 @@ void DocumentBuilder::appendText(const QString &text, const TextStyle &style)
         format.setVerticalAlignment(
             static_cast<QTextCharFormat::VerticalAlignment>(*style.verticalAlign));
 
-    d->cursor->insertText(text, format);
+    if (style.link && !style.link->isEmpty()) {
+        format.setAnchor(true);
+        format.setAnchorHref(*style.link);
+    }
+    if (d->field != PageField::None) format.setProperty(FieldProperty, int(d->field));
+
+    // Qt takes one name per piece of text into the PDF: with several waiting,
+    // each of the first characters carries one.
+    QString rest = text;
+    while (!d->targets.isEmpty() && !rest.isEmpty()) {
+        QTextCharFormat named = format;
+        named.setAnchorNames({ d->targets.takeFirst() });
+        const qsizetype size = !d->targets.isEmpty() ? (rest.at(0).isHighSurrogate() ? 2 : 1)
+                                                     : rest.size();
+        d->cursor->insertText(rest.left(size), named);
+        rest.remove(0, size);
+    }
+    if (!rest.isEmpty()) d->cursor->insertText(rest, format);
     d->emptyBlockReady = false;
+}
+
+void DocumentBuilder::addTarget(const QString &name)
+{
+    if (!name.isEmpty() && !d->targets.contains(name)) d->targets.append(name);
+}
+
+void DocumentBuilder::setPageField(PageField field) { d->field = field; }
+
+void DocumentBuilder::startFloating(const FramePlace &place)
+{
+    Floating piece;
+    piece.place = place;
+    d->floatings.append(piece);
+    d->floating = true;
+}
+
+void DocumentBuilder::endFloating()
+{
+    d->floating = false;
+    if (!d->floatings.isEmpty() && d->floatings.last().text.isEmpty()) d->floatings.removeLast();
+}
+
+const QList<DocumentBuilder::Floating> &DocumentBuilder::floatings() const { return d->floatings; }
+
+void DocumentBuilder::addPageBands(const PageBands &bands) { d->pageBands.append(bands); }
+
+const QList<DocumentBuilder::PageBands> &DocumentBuilder::pageBands() const { return d->pageBands; }
+
+int DocumentBuilder::position() const { return d->cursor->position(); }
+
+void DocumentBuilder::endParagraph(const TextStyle &mark)
+{
+    const QTextBlock block = d->cursor->block();
+    // Inside a table the cell keeps its own format on the block.
+    if (block.length() <= 1 && d->tables.isEmpty()) {
+        QTextCharFormat format;
+        if (mark.sizePt && *mark.sizePt > 0.0) format.setFontPointSize(*mark.sizePt);
+        if (mark.family && !mark.family->isEmpty()) {
+            format.setFontFamilies({ *mark.family });
+            format.setFontStyleHint(QFont::SansSerif);
+        }
+        d->cursor->mergeBlockCharFormat(format);
+    }
+
+    // A tab set larger than the text around it does not make its line taller.
+    double tallest = 0.0;
+    QList<std::pair<int, int>> tabs;
+    for (QTextBlock::iterator it = block.begin(); !it.atEnd(); ++it) {
+        const QTextFragment fragment = it.fragment();
+        if (fragment.text().count(u'\t') == fragment.length())
+            tabs.append({ fragment.position(), fragment.length() });
+        else if (!fragment.text().trimmed().isEmpty())
+            tallest = qMax(tallest, fragment.charFormat().fontPointSize());
+    }
+    for (const auto &[position, length] : std::as_const(tabs)) {
+        QTextCursor tab(d->document.get());
+        tab.setPosition(position);
+        tab.setPosition(position + length, QTextCursor::KeepAnchor);
+        if (tallest <= 0.0 || tab.charFormat().fontPointSize() <= tallest) continue;
+        QTextCharFormat smaller;
+        smaller.setFontPointSize(tallest);
+        tab.mergeCharFormat(smaller);
+    }
+
+    const QTextBlockFormat::LineHeightTypes spacing
+        = QTextBlockFormat::LineHeightTypes(block.blockFormat().lineHeightType());
+    if (spacing != QTextBlockFormat::SingleHeight && spacing != QTextBlockFormat::ProportionalHeight)
+        return;
+    double share = block.length() <= 1 ? d->leadingShare(block.charFormat().font()) : 0.0;
+    for (QTextBlock::iterator it = block.begin(); !it.atEnd(); ++it) {
+        // A line that holds a picture is as tall as the picture.
+        if (it.fragment().charFormat().isImageFormat()) return;
+        share = qMax(share, d->leadingShare(it.fragment().charFormat().font()));
+    }
+    if (share <= 0.0) return;
+
+    const double percent = spacing == QTextBlockFormat::ProportionalHeight
+                         ? block.blockFormat().lineHeight() : 100.0;
+    QTextBlockFormat taller;
+    taller.setLineHeight(percent * (1.0 + share), QTextBlockFormat::ProportionalHeight);
+    d->cursor->mergeBlockFormat(taller);
 }
 
 void DocumentBuilder::appendLineBreak(const TextStyle &style)

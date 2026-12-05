@@ -141,6 +141,7 @@ void DocumentView::setTool(Tool tool)
     m_canvas->setMouseTracking(tool == Tool::Image);
     viewport()->setMouseTracking(tool == Tool::Image);
     m_linkLayer->setToolActive(tool == Tool::Attach);
+    m_linkLayer->setJumpsActive(tool == Tool::Select || tool == Tool::Pan);
     m_noteLayer->setToolActive(tool == Tool::Comment);
     m_drawingLayer->setActive(m_editMode && tool == Tool::Draw);
 
@@ -170,6 +171,10 @@ void DocumentView::setActiveToolId(const QString &toolId)
 {
     for (PageOverlay *overlay : std::as_const(m_overlays))
         overlay->setActiveTool(toolId);
+    // An overlay's tool runs on the select tool and takes the page's clicks and pointer.
+    if (toolId != QLatin1String("select") && toolId != QLatin1String("pan")
+            && toolId != QLatin1String("bookmark"))
+        m_linkLayer->setJumpsActive(false);
 }
 
 QString DocumentView::selectedText() const

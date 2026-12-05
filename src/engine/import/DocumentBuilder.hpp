@@ -10,6 +10,7 @@
 #include <QPageLayout>
 #include <QSizeF>
 #include <QString>
+#include <QTextFormat>
 
 #include <memory>
 #include <optional>
@@ -25,8 +26,10 @@ QT_END_NAMESPACE
 class DocumentBuilder
 {
 public:
-    DocumentBuilder();
+    explicit DocumentBuilder(int resolution = Resolution);
     ~DocumentBuilder();
+
+    int resolution() const;
 
     QTextDocument *document() const;
     QPageLayout    pageLayout() const;
@@ -37,6 +40,45 @@ public:
 
     void startParagraph(const BlockStyle &block, const std::optional<ListStyle> &list = {});
     void appendText(const QString &text, const TextStyle &style);
+    // The text that comes next is a place links can lead to, under this name.
+    void addTarget(const QString &name);
+
+    enum class PageField { None, Page, Pages };
+    // Text added while a field is set stands for a page number, which is
+    // filled in for every page a header or footer is drawn on.
+    void setPageField(PageField field);
+
+    /// A short text at a place of its own beside the flow, as Word frames the
+    /// page number of a footer. It hangs on the paragraph that comes after it.
+    struct Floating {
+        QString    text;
+        TextStyle  style;
+        FramePlace place;
+        int        anchorPosition { -1 };
+    };
+    void startFloating(const FramePlace &place);
+    void endFloating();
+    const QList<Floating> &floatings() const;
+
+    /// The headers and footers of the pages from a place in the text on, each
+    /// a document of its own.
+    struct PageBands {
+        std::shared_ptr<DocumentBuilder> header, firstHeader, evenHeader;
+        std::shared_ptr<DocumentBuilder> footer, firstFooter, evenFooter;
+        bool   firstPageDiffers { false };
+        bool   evenPagesDiffer  { false };
+        // From the page's top and bottom edge.
+        double headerTopPt      { 0.0 };
+        double footerBottomPt   { 0.0 };
+        // The text up to here belongs to the bands before these.
+        int    startPosition    { 0 };
+    };
+    void addPageBands(const PageBands &bands);
+    const QList<PageBands> &pageBands() const;
+    int position() const;
+    // Closes the paragraph: without text it is as tall as a line of the font it
+    // would be typed in, and its lines get the leading Word gives them.
+    void endParagraph(const TextStyle &mark);
     void appendLineBreak(const TextStyle &style);
     void appendPageBreak();
     void appendImage(const QImage &image, const QSizeF &sizePt);
@@ -73,8 +115,18 @@ public:
     void markPageStart();
     const QList<Decoration> &decorations() const;
 
+    // On a paragraph: one character per tab stop, the one that fills the gap
+    // up to that stop, or a space.
+    static constexpr int LeaderProperty = QTextFormat::UserProperty + 1;
+    // On text: the PageField it stands for.
+    static constexpr int FieldProperty = QTextFormat::UserProperty + 2;
+    // In a floating text: the characters that stand for the page number and the page count.
+    static constexpr char16_t PageMark = 0xE000, PagesMark = 0xE001;
+
     // The document is laid out for a device of this resolution, so its lengths
-    // are in pixels of that device while fonts stay in points.
+    // are in pixels of that device while fonts stay in points. Qt lays out no
+    // further down than about 8.39 million of them, some 620 pages at this
+    // resolution; a longer document is built for a coarser device.
     static constexpr int Resolution = 1200;
 
     // Lengths the layout uses as they are: left and right margins, and the

@@ -32,6 +32,7 @@ public:
     QString   defaultFamily() const;
     double    defaultSizePt() const;
 
+    void readTabStops(QXmlStreamReader &xml, BlockStyle *block);
     void readStyleProperties(QXmlStreamReader &xml, TextStyle *text, BlockStyle *block,
                              CellStyle *cell = nullptr);
 

@@ -273,6 +273,11 @@ Links and notes are read by `AnnotationLoader`: as much as fits 50 ms when the
 document opens, the rest page by page on the worker. Any change to a link or
 note first reads the remaining pages, so undo always sees the whole list.
 
+A link that leads to a page of the same document, as the entries of a table
+of contents do, is read along with the web links (`PdfBackend::Link::targetPage`)
+but is not part of that list: `LinkAnnotationLayer` only keeps its area and
+follows a click on it in the select and pan tools.
+
 A note linked to text is a highlight annotation. New links are drawn by
 `NoteLayer` over the page; ones already in the file are drawn by the page,
 so a removed one is hidden in the open document while rendering

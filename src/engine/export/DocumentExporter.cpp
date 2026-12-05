@@ -244,6 +244,7 @@ QList<DocxPage> DocumentExporter::allPageContent(const QList<int> &pages,
             page.background = DocxXml::encodePicture(layout.erased, options);
         if (m_src.backend)
             for (const PdfBackend::Link &link : m_src.backend->pageLinks(i)) {
+                if (link.targetPage >= 0) continue;
                 QStringList words;
                 for (const QRectF &rect : link.textRects)
                     words << m_src.backend->selectPage(i, QPointF(rect.left(), rect.center().y()),

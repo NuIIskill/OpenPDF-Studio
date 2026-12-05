@@ -174,6 +174,8 @@ void DocumentView::createLayers()
     m_linkLayer = new LinkAnnotationLayer(this, this);
     connect(m_linkLayer, &LinkAnnotationLayer::pageNeedsRerender,
             this, &DocumentView::rerenderPage);
+    connect(m_linkLayer, &LinkAnnotationLayer::jumpRequested,
+            this, &DocumentView::goToPage, Qt::QueuedConnection);
     connect(m_linkLayer, &LinkAnnotationLayer::linkAdded,
             this, [this](int page, int count) {
         m_journal.recordChange({ DocumentHistory::Kind::LinkAdded, page, count });

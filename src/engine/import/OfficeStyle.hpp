@@ -1,6 +1,8 @@
 #pragma once
 
+#include <QChar>
 #include <QColor>
+#include <QList>
 #include <QMarginsF>
 #include <QString>
 #include <Qt>
@@ -18,6 +20,8 @@ struct TextStyle {
     std::optional<QString> family;
     std::optional<QColor>  color;
     std::optional<int>     verticalAlign;   // QTextCharFormat::VerticalAlignment
+    // Where the text leads: a web address, or "#" and the name of a place in the document.
+    std::optional<QString> link;
 
     void merge(const TextStyle &over)
     {
@@ -29,7 +33,31 @@ struct TextStyle {
         if (over.family)        family        = over.family;
         if (over.color)         color         = over.color;
         if (over.verticalAlign) verticalAlign = over.verticalAlign;
+        if (over.link)          link          = over.link;
     }
+};
+
+/// A tab stop of a paragraph: where it is, how the text after the tab meets it
+/// and what fills the gap up to it.
+struct TabStop {
+    enum class Kind { Left, Center, Right, Clear };
+
+    double positionPt { 0.0 };
+    Kind   kind       { Kind::Left };
+    QChar  leader;
+    // Measured from the paragraph's left indent, as odt does, not from the text area's edge.
+    bool   fromIndent { false };
+};
+
+/// Where a paragraph stands that Word takes out of the text flow (w:framePr),
+/// as it does with the page number of a footer.
+struct FramePlace {
+    // The x counts from the page's edge, else from the text's.
+    bool                  fromPage { false };
+    std::optional<double> xPt;
+    // Used where no x is given.
+    Qt::Alignment         align { Qt::AlignLeft };
+    double                yPt { 0.0 };
 };
 
 struct BlockStyle {
@@ -45,9 +73,18 @@ struct BlockStyle {
     std::optional<int>           headingLevel;
     std::optional<QColor>        background;
     std::optional<bool>          pageBreakBefore;
+    std::optional<FramePlace>    frame;
+    QList<TabStop>               tabs;
 
     void merge(const BlockStyle &over)
     {
+        // A stop replaces the one at its place; a cleared one only takes it away.
+        for (const TabStop &stop : over.tabs) {
+            tabs.removeIf([&](const TabStop &own) {
+                return qAbs(own.positionPt - stop.positionPt) < 0.05;
+            });
+            if (stop.kind != TabStop::Kind::Clear) tabs.append(stop);
+        }
         if (over.alignment)         alignment         = over.alignment;
         if (over.leftIndentPt)      leftIndentPt      = over.leftIndentPt;
         if (over.rightIndentPt)     rightIndentPt     = over.rightIndentPt;
@@ -60,6 +97,7 @@ struct BlockStyle {
         if (over.headingLevel)      headingLevel      = over.headingLevel;
         if (over.background)        background        = over.background;
         if (over.pageBreakBefore)   pageBreakBefore   = over.pageBreakBefore;
+        if (over.frame)             frame             = over.frame;
     }
 };
 

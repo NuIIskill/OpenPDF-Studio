@@ -8,6 +8,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QClipboard>
+#include <QCursor>
 #include <QDataStream>
 #include <QDesktopServices>
 #include <QFrame>
@@ -53,7 +54,9 @@ private:
 LinkAnnotationLayer::LinkAnnotationLayer(PageCanvas *canvas, QObject *parent)
     : QObject(parent)
     , m_canvas(canvas)
-{}
+{
+    m_canvas->canvasWidget()->installEventFilter(this);
+}
 
 void LinkAnnotationLayer::setSource(PdfBackend *backend, EditSession *session,
                                     QUndoStack *undo)
@@ -66,6 +69,10 @@ void LinkAnnotationLayer::setSource(PdfBackend *backend, EditSession *session,
 void LinkAnnotationLayer::addPage(int page, const QList<PdfBackend::Link> &links)
 {
     for (const PdfBackend::Link &link : links) {
+        if (link.targetPage >= 0) {
+            m_jumps[page].append({ link.bounds, link.targetPage });
+            continue;
+        }
         Entry entry;
         entry.page           = page;
         entry.originalBounds = link.bounds;
@@ -78,14 +85,86 @@ void LinkAnnotationLayer::addPage(int page, const QList<PdfBackend::Link> &links
         addEntry(std::move(entry), false);
     }
     if (!links.isEmpty()) relayout();
+    // The pointing hand over a jump needs the moves without a button held.
+    if (m_jumpsActive && m_jumps.contains(page))
+        m_canvas->canvasWidget()->setMouseTracking(true);
 }
 
 void LinkAnnotationLayer::clear()
+{
+    m_jumps.clear();
+    m_pressedJump = -1;
+    showJumpCursor(false);
+    clearEntries();
+}
+
+void LinkAnnotationLayer::clearEntries()
 {
     m_pressedLink = nullptr;
     for (const Entry &entry : std::as_const(m_entries))
         delete entry.widget;
     m_entries.clear();
+}
+
+void LinkAnnotationLayer::setJumpsActive(bool active)
+{
+    m_jumpsActive = active;
+    m_pressedJump = -1;
+    if (!active) showJumpCursor(false);
+    else if (!m_jumps.isEmpty()) m_canvas->canvasWidget()->setMouseTracking(true);
+}
+
+int LinkAnnotationLayer::jumpTargetAt(const QPoint &canvasPos) const
+{
+    const auto [page, label] = m_canvas->pageAtCanvasPos(canvasPos);
+    const auto jumps = m_jumps.constFind(page);
+    if (!label || jumps == m_jumps.cend()) return -1;
+    const QPointF onPage = QPointF(canvasPos - label->pos()) / m_canvas->screenScale();
+    // Where two overlap, the later one lies on top.
+    for (auto jump = jumps->crbegin(); jump != jumps->crend(); ++jump)
+        if (jump->bounds.contains(onPage)) return jump->targetPage;
+    return -1;
+}
+
+void LinkAnnotationLayer::showJumpCursor(bool over)
+{
+    if (m_overJump == over) return;
+    m_overJump = over;
+    if (over) m_canvas->canvasWidget()->setCursor(Qt::PointingHandCursor);
+    else      m_canvas->canvasWidget()->unsetCursor();
+}
+
+void LinkAnnotationLayer::watchCanvas(QEvent *event)
+{
+    if (!m_jumpsActive || m_jumps.isEmpty()) return;
+    QWidget *canvas = m_canvas->canvasWidget();
+
+    if (event->type() == QEvent::Move) {
+        showJumpCursor(QApplication::mouseButtons() == Qt::NoButton && canvas->underMouse()
+                       && jumpTargetAt(canvas->mapFromGlobal(QCursor::pos())) >= 0);
+    } else if (event->type() == QEvent::Leave) {
+        showJumpCursor(false);
+    } else if (event->type() == QEvent::MouseButtonPress) {
+        auto *mouse = static_cast<QMouseEvent *>(event);
+        const bool plain = mouse->button() == Qt::LeftButton
+                        && mouse->modifiers() == Qt::NoModifier;
+        m_pressedJump = plain ? jumpTargetAt(mouse->pos()) : -1;
+        m_pressGlobal = mouse->globalPosition().toPoint();
+    } else if (event->type() == QEvent::MouseMove) {
+        auto *mouse = static_cast<QMouseEvent *>(event);
+        if (mouse->buttons() == Qt::NoButton) {
+            showJumpCursor(jumpTargetAt(mouse->pos()) >= 0);
+        } else if ((mouse->globalPosition().toPoint() - m_pressGlobal).manhattanLength()
+                       > QApplication::startDragDistance()) {
+            m_pressedJump = -1;
+            showJumpCursor(false);
+        }
+    } else if (event->type() == QEvent::MouseButtonRelease) {
+        auto *mouse = static_cast<QMouseEvent *>(event);
+        if (mouse->button() != Qt::LeftButton) return;
+        const int target = std::exchange(m_pressedJump, -1);
+        if (target >= 0 && jumpTargetAt(mouse->pos()) == target) Q_EMIT jumpRequested(target);
+    }
 }
 
 void LinkAnnotationLayer::setToolActive(bool active)
@@ -121,6 +200,11 @@ void LinkAnnotationLayer::addEntry(Entry entry, bool position)
 
 bool LinkAnnotationLayer::eventFilter(QObject *watched, QEvent *event)
 {
+    if (watched == m_canvas->canvasWidget()) {
+        // Only looked at: the press, the drag and the release stay the tool's.
+        watchCanvas(event);
+        return false;
+    }
     auto *frame = qobject_cast<QFrame *>(watched);
     if (!frame || indexOf(frame) < 0)
         return QObject::eventFilter(watched, event);
@@ -396,7 +480,7 @@ void LinkAnnotationLayer::restoreState(const QList<State> &restored)
     for (const Entry &entry : std::as_const(m_entries))
         if (!pages.contains(entry.page)) pages.append(entry.page);
 
-    clear();
+    clearEntries();
     for (const State &item : restored) {
         Entry entry;
         entry.page           = item.page;

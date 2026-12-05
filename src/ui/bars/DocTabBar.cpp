@@ -260,18 +260,11 @@ void DocTabBar::paintTab(QPainter &p, int index, const QRectF &rect, bool lifted
     }
 
     if (index == m_current) {
-        QColor fill = Theme::Primary;
-        QColor edge = Theme::Primary;
-        fill.setAlphaF(dark ? 0.26f : 0.09f);
-        edge.setAlphaF(dark ? 0.70f : 0.32f);
-        p.setPen(Qt::NoPen);
-        p.setBrush(pal.color(dark ? QPalette::Window : QPalette::Base));
-        p.drawRoundedRect(box, kRadius, kRadius);
-        p.setPen(QPen(edge, 1));
-        p.setBrush(fill);
+        p.setPen(QPen(dark ? QColor(0x60, 0x60, 0x60) : pal.color(QPalette::Mid), 1));
+        p.setBrush(dark ? QColor(0x4A, 0x4A, 0x4A) : pal.color(QPalette::Window));
     } else {
         p.setPen(QPen(dark ? QColor(0x50, 0x50, 0x50) : pal.color(QPalette::Mid), 1));
-        p.setBrush(dark ? QColor(0x40, 0x40, 0x40) : pal.color(QPalette::Window));
+        p.setBrush(pal.color(dark ? QPalette::Window : QPalette::Base));
     }
     p.drawRoundedRect(box, kRadius, kRadius);
 

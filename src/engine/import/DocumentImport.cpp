@@ -114,19 +114,27 @@ bool DocumentImport::convertToPdf(const QString &path, const WriteGrant &outPdfG
             return false;
         }
 
-        DocumentBuilder builder;
-        const bool read = suffix == QLatin1String("docx")
-            ? DocxReader::read(zip, builder, error)
-            : OdtReader::read(zip, builder, error);
-        if (!read) return false;
+        // A document too long for Qt's layout at the full resolution is read
+        // again for a coarser one, which reaches four times as far.
+        for (const int resolution : { DocumentBuilder::Resolution, 600, 300 }) {
+            DocumentBuilder builder(resolution);
+            if (error) error->clear();
+            const bool read = suffix == QLatin1String("docx")
+                ? DocxReader::read(zip, builder, error)
+                : OdtReader::read(zip, builder, error);
+            if (!read) return false;
 
-        if (!textDumpPath.isEmpty()) {
-            QFile dump(textDumpPath);
-            if (dump.open(QIODevice::WriteOnly | QIODevice::Truncate))
-                dump.write(builder.document()->toPlainText().toUtf8());
+            if (!textDumpPath.isEmpty()) {
+                QFile dump(textDumpPath);
+                if (dump.open(QIODevice::WriteOnly | QIODevice::Truncate))
+                    dump.write(builder.document()->toPlainText().toUtf8());
+            }
+
+            bool tooLong = false;
+            if (TextDocumentPdf::write(builder, outPdfGrant, error, &tooLong)) return true;
+            if (!tooLong) return false;
         }
-        return TextDocumentPdf::write(builder.document(), builder.pageLayout(),
-                                      outPdfGrant, error, builder.decorations());
+        return false;
     }
 
     if (error) *error = tr("%1 files cannot be opened.").arg(suffix.toUpper());
