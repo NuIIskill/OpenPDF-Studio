@@ -151,10 +151,13 @@ void OdfStyles::readStyle(QXmlStreamReader &xml)
     const QString name = attribute(xml, u"name").toString();
 
     Style style;
-    style.parent = attribute(xml, u"parent-style-name").toString();
-    style.family = attribute(xml, u"family").toString();
+    style.parent     = attribute(xml, u"parent-style-name").toString();
+    style.family     = attribute(xml, u"family").toString();
+    style.masterPage = attribute(xml, u"master-page-name").toString();
 
     while (xml.readNextStartElement()) {
+        if (xml.name() == u"paragraph-properties" && attribute(xml, u"page-number").toInt() > 0)
+            style.pageNumber = attribute(xml, u"page-number").toInt();
         if (xml.name() == u"table-column-properties") {
             style.columnWidthPt = odfLengthToPt(attribute(xml, u"column-width"));
             // A relative width such as "21845*" is a share, not a length. Only
@@ -184,7 +187,10 @@ void OdfStyles::readListStyle(QXmlStreamReader &xml)
 
 void OdfStyles::readPageLayout(QXmlStreamReader &xml)
 {
+    const QString name = attribute(xml, u"name").toString();
+    PageSetup setup { m_pageSizePt, m_marginsPt };
     while (xml.readNextStartElement()) {
+        const bool header = xml.name() == u"header-style";
         if (xml.name() == u"page-layout-properties") {
             const QSizeF size(odfLengthToPt(attribute(xml, u"page-width")),
                               odfLengthToPt(attribute(xml, u"page-height")));
@@ -194,9 +200,41 @@ void OdfStyles::readPageLayout(QXmlStreamReader &xml)
                                     odfLengthToPt(attribute(xml, u"margin-top")),
                                     odfLengthToPt(attribute(xml, u"margin-right")),
                                     odfLengthToPt(attribute(xml, u"margin-bottom")));
+            setup.sizePt       = m_pageSizePt;
+            setup.marginsPt    = m_marginsPt;
+            setup.numberFormat = NumberText::fromOdf(attribute(xml, u"num-format"));
+        } else if (header || xml.name() == u"footer-style") {
+            // The least height counts the gap to the text in.
+            while (xml.readNextStartElement()) {
+                if (xml.name() == u"header-footer-properties") {
+                    const double room = odfLengthToPt(attribute(xml, u"min-height"));
+                    const double gap  = odfLengthToPt(attribute(xml, header ? u"margin-bottom" : u"margin-top"));
+                    (header ? setup.headerRoomPt : setup.footerRoomPt) = room;
+                    (header ? setup.headerGapPt : setup.footerGapPt)   = gap;
+                }
+                xml.skipCurrentElement();
+            }
+            continue;
         }
         xml.skipCurrentElement();
     }
+    if (!name.isEmpty()) m_pageLayouts.insert(name, setup);
+}
+
+OdfStyles::PageSetup OdfStyles::pageSetup(const QString &masterPage) const
+{
+    const auto layout = m_pageLayouts.constFind(m_masterLayouts.value(masterPage));
+    return layout == m_pageLayouts.cend() ? PageSetup { m_pageSizePt, m_marginsPt } : *layout;
+}
+
+QString OdfStyles::masterPageOf(const QString &styleName) const
+{
+    return m_styles.value(styleName).masterPage;
+}
+
+std::optional<int> OdfStyles::pageNumberOf(const QString &styleName) const
+{
+    return m_styles.value(styleName).pageNumber;
 }
 
 void OdfStyles::readFontFace(QXmlStreamReader &xml)
@@ -222,6 +260,9 @@ void OdfStyles::readStyleDocument(const QByteArray &data)
         else if (name == u"style")       readStyle(xml);
         else if (name == u"list-style")  readListStyle(xml);
         else if (name == u"page-layout") readPageLayout(xml);
+        else if (name == u"master-page")
+            m_masterLayouts.insert(attribute(xml, u"name").toString(),
+                                   attribute(xml, u"page-layout-name").toString());
         else if (name == u"default-style") {
             Style style;
             style.family = attribute(xml, u"family").toString();

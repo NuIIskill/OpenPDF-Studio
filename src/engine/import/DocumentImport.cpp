@@ -115,9 +115,14 @@ bool DocumentImport::convertToPdf(const QString &path, const WriteGrant &outPdfG
         }
 
         // A document too long for Qt's layout at the full resolution is read
-        // again for a coarser one, which reaches four times as far.
-        for (const int resolution : { DocumentBuilder::Resolution, 600, 300 }) {
-            DocumentBuilder builder(resolution);
+        // again for a coarser one, which reaches four times as far. One whose
+        // frames would stand on its text is read again with them beside their
+        // paragraphs.
+        bool framesBesideText = false;
+        const QList<int> resolutions { DocumentBuilder::Resolution, 600, 300 };
+        for (qsizetype attempt = 0; attempt < resolutions.size(); ++attempt) {
+            DocumentBuilder builder(resolutions[attempt]);
+            builder.setFramesBesideText(framesBesideText);
             if (error) error->clear();
             const bool read = suffix == QLatin1String("docx")
                 ? DocxReader::read(zip, builder, error)
@@ -130,9 +135,16 @@ bool DocumentImport::convertToPdf(const QString &path, const WriteGrant &outPdfG
                     dump.write(builder.document()->toPlainText().toUtf8());
             }
 
-            bool tooLong = false;
-            if (TextDocumentPdf::write(builder, outPdfGrant, error, &tooLong)) return true;
-            if (!tooLong) return false;
+            bool tooLong = false, framesOnText = false;
+            if (TextDocumentPdf::write(builder, outPdfGrant, error, &tooLong,
+                                       framesBesideText ? nullptr : &framesOnText))
+                return true;
+            if (framesOnText) {
+                framesBesideText = true;
+                --attempt;
+            } else if (!tooLong) {
+                return false;
+            }
         }
         return false;
     }

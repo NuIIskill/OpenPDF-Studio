@@ -10,6 +10,7 @@
 #include <QRawFont>
 #include <QTextCursor>
 #include <QTextDocument>
+#include <QTextFrame>
 #include <QTextList>
 #include <QTextOption>
 #include <QTextTable>
@@ -18,6 +19,7 @@
 #include <QUrl>
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 namespace {
@@ -25,6 +27,10 @@ namespace {
 constexpr double DefaultPageWidthPt  = 595.0;
 constexpr double DefaultPageHeightPt = 842.0;
 constexpr double DefaultMarginPt     = 56.7;   // 2 cm
+
+// The line height of an empty paragraph that should take no room; none at all
+// would count as not set.
+constexpr double SlimLine = 0.01;
 
 // Qt drops a border thinner than one unit, so a hairline still has to ask for
 // a whole one. Measured, and pinned by .claude/testing/builder_units_smoke.cpp.
@@ -79,7 +85,7 @@ struct DocumentBuilder::Private {
 
     QStringList targets;
     PageField field { PageField::None };
-    bool floating { false };
+    std::optional<NumberText::Format> fieldFormat;
     QList<Floating> floatings;
     QList<PageBands> pageBands;
     QHash<QString, double> leadingShares;
@@ -90,7 +96,126 @@ struct DocumentBuilder::Private {
     QList<QTextList *>  lists;
     std::optional<ListStyle> currentList;
     int imageCount { 0 };
+
+    // A frame in the text: the one the next paragraph belongs to, and the one
+    // the cursor is in.
+    std::optional<FramePlace> frameAhead;
+    QTextFrame *frame { nullptr };
+    FramePlace  framePlace;
+    // The space under the paragraph before the frame, which Qt drops there.
+    double      spaceAboveFrame { 0.0 };
+    // The width the frames since the last paragraph of the text take up side by side.
+    double      floatedPt { 0.0 };
+    bool        framesBesideText { false };
+    double textWidthPt() const { return pageSizePt.width() - marginsPt.left() - marginsPt.right(); }
+    double frameLeftPt(const FramePlace &place) const;
+    std::optional<FramePlace> settleFrame();
+    void openFrame(const FramePlace &place);
+    void closeFrame();
 };
+
+namespace {
+
+// How wide the paragraphs of a frame are when nothing makes them wrap.
+double naturalWidthPt(const QTextFrame *frame, const QFont &base)
+{
+    double widest = 0.0;
+    for (QTextFrame::iterator it = frame->begin(); !it.atEnd(); ++it) {
+        const QTextBlock block = it.currentBlock();
+        double width = 0.0;
+        for (QTextBlock::iterator run = block.begin(); !run.atEnd(); ++run) {
+            // Measured on a font of a thousand pixels, which no screen's resolution alters.
+            QFont font = run.fragment().charFormat().font().resolve(base);
+            const double size = font.pointSizeF();
+            font.setPixelSize(1000);
+            width += QFontMetricsF(font).horizontalAdvance(run.fragment().text()) * size / 1000.0;
+        }
+        widest = qMax(widest, width);
+    }
+    return widest;
+}
+
+}
+
+double DocumentBuilder::Private::frameLeftPt(const FramePlace &place) const
+{
+    return place.leftPt(place.widthPt.value_or(0.0), textWidthPt(), marginsPt.left(), marginsPt.right());
+}
+
+// The paragraph that starts now enters, keeps or leaves the frame in the text.
+std::optional<FramePlace> DocumentBuilder::Private::settleFrame()
+{
+    std::optional<FramePlace> wanted = std::exchange(frameAhead, std::nullopt);
+    if (frame && !(wanted && *wanted == framePlace)) closeFrame();
+    if (!wanted) floatedPt = 0.0;
+    if (wanted && wanted->wraps && !frame) {
+        // Qt sets frames side by side whether there is room or not: one that
+        // no longer fits beside those before it stands between the paragraphs.
+        const double width = wanted->widthPt.value_or(textWidthPt());
+        if (floatedPt > 0.0 && floatedPt + width > textWidthPt()) {
+            wanted->wraps = false;
+        } else {
+            openFrame(*wanted);
+            floatedPt += width + wanted->gapPt;
+        }
+    }
+    return wanted;
+}
+
+void DocumentBuilder::Private::openFrame(const FramePlace &place)
+{
+    const bool   known   = place.widthPt.has_value();
+    const double left    = known || place.xPt ? qMax(0.0, frameLeftPt(place)) : 0.0;
+    const double right   = known ? qMax(0.0, textWidthPt() - left - *place.widthPt) : 0.0;
+    const bool   atRight = known ? left > right : !place.xPt && (place.align & Qt::AlignRight);
+
+    QTextFrameFormat format;
+    format.setPosition(atRight ? QTextFrameFormat::FloatRight : QTextFrameFormat::FloatLeft);
+    format.setLeftMargin(pt2scaled(atRight ? place.gapPt : left));
+    format.setRightMargin(pt2scaled(atRight ? right : place.gapPt));
+    if (known) format.setWidth(pt2scaled(*place.widthPt) + format.leftMargin() + format.rightMargin());
+    spaceAboveFrame = emptyBlockReady ? 0.0 : cursor->blockFormat().bottomMargin();
+    format.setTopMargin(spaceAboveFrame);
+
+    // An empty paragraph the cursor waits on stays above the frame, as good as
+    // no line, and a page break that is due falls before it.
+    if (breakBeforeNext && !emptyBlockReady) cursor->insertBlock();
+    if (breakBeforeNext || emptyBlockReady) {
+        QTextBlockFormat slim;
+        slim.setLineHeight(SlimLine, QTextBlockFormat::FixedHeight);
+        if (breakBeforeNext) slim.setPageBreakPolicy(QTextFormat::PageBreak_AlwaysBefore);
+        cursor->setBlockFormat(slim);
+        breakBeforeNext = false;
+    }
+    frame      = cursor->insertFrame(format);
+    framePlace = place;
+    emptyBlockReady = true;
+    currentList.reset();
+    lists.clear();
+}
+
+void DocumentBuilder::Private::closeFrame()
+{
+    // Without a width of its own a frame is as wide as its text.
+    if (!framePlace.widthPt) {
+        QTextFrameFormat format = frame->frameFormat();
+        format.setWidth(pt2scaled(naturalWidthPt(frame, document->defaultFont()) + 1.0)
+                        + format.leftMargin() + format.rightMargin());
+        frame->setFrameFormat(format);
+    }
+    // Qt gives the paragraph after a frame no space above it. An empty
+    // paragraph, as good as no line, stands in between and hands on the space
+    // of the paragraph before the frame.
+    QTextBlockFormat slim;
+    slim.setLineHeight(SlimLine, QTextBlockFormat::FixedHeight);
+    slim.setBottomMargin(spaceAboveFrame);
+    cursor->setPosition(frame->lastPosition() + 1);
+    cursor->setBlockFormat(slim);
+    frame = nullptr;
+    emptyBlockReady = false;
+    currentList.reset();
+    lists.clear();
+}
 
 // Word and LibreOffice set a line as tall as the font's Windows ascent and
 // descent plus its external leading, the way GDI works that out. Qt sets it
@@ -195,6 +320,9 @@ void setTabStops(QTextBlockFormat &format, const BlockStyle &block)
 void DocumentBuilder::startParagraph(const BlockStyle &block,
                                      const std::optional<ListStyle> &list)
 {
+    if (block.pageBreakBefore.value_or(false)) d->breakBeforeNext = true;
+    const std::optional<FramePlace> frame = d->settleFrame();
+
     QTextBlockFormat format;
     if (block.alignment)         format.setAlignment(*block.alignment);
     if (block.leftIndentPt)      format.setLeftMargin(d->device(*block.leftIndentPt));
@@ -213,7 +341,14 @@ void DocumentBuilder::startParagraph(const BlockStyle &block,
     else if (block.lineHeightPercent)
         format.setLineHeight(*block.lineHeightPercent, QTextBlockFormat::ProportionalHeight);
     setTabStops(format, block);
-    if (block.pageBreakBefore.value_or(false)) d->breakBeforeNext = true;
+    // A frame the text does not flow beside is its paragraphs, set in to its place.
+    if (frame && !frame->wraps) {
+        const double left = qMax(0.0, d->frameLeftPt(*frame));
+        format.setLeftMargin(format.leftMargin() + d->device(left));
+        if (frame->widthPt)
+            format.setRightMargin(format.rightMargin()
+                                  + d->device(qMax(0.0, d->textWidthPt() - left - *frame->widthPt)));
+    }
     if (d->breakBeforeNext) {
         format.setPageBreakPolicy(QTextFormat::PageBreak_AlwaysBefore);
         d->breakBeforeNext = false;
@@ -271,13 +406,6 @@ void DocumentBuilder::startParagraph(const BlockStyle &block,
 void DocumentBuilder::appendText(const QString &text, const TextStyle &style)
 {
     if (text.isEmpty()) return;
-    if (d->floating) {
-        Floating &piece = d->floatings.last();
-        if (piece.text.isEmpty()) piece.style = style;
-        piece.text += d->field == PageField::Page ? QString(QChar(PageMark))
-                    : d->field == PageField::Pages ? QString(QChar(PagesMark)) : text;
-        return;
-    }
 
     QTextCharFormat format;
     format.setFontFeatures(noLigatures());
@@ -297,12 +425,25 @@ void DocumentBuilder::appendText(const QString &text, const TextStyle &style)
     if (style.verticalAlign)
         format.setVerticalAlignment(
             static_cast<QTextCharFormat::VerticalAlignment>(*style.verticalAlign));
+    if (style.raisePt && *style.raisePt != 0.0) {
+        // Qt takes it as a share of the font's height, measured here on a font
+        // of a thousand pixels, which no screen's resolution alters. It keeps
+        // the share in 64ths and cuts off the rest.
+        QFont font = format.font().resolve(d->document->defaultFont());
+        const double size = font.pointSizeF();
+        font.setPixelSize(1000);
+        const QFontMetricsF metrics(font);
+        const double share = std::round(*style.raisePt * 64000.0 / (size * (metrics.ascent() + metrics.descent()))) / 64.0;
+        format.setBaselineOffset((share + std::copysign(1.0e-4, share)) * 100.0);
+    }
 
     if (style.link && !style.link->isEmpty()) {
         format.setAnchor(true);
         format.setAnchorHref(*style.link);
     }
-    if (d->field != PageField::None) format.setProperty(FieldProperty, int(d->field));
+    if (d->field != PageField::None)
+        format.setProperty(FieldProperty, int(d->field)
+                               + FieldFormats * (d->fieldFormat ? int(*d->fieldFormat) + 1 : 0));
 
     // Qt takes one name per piece of text into the PDF: with several waiting,
     // each of the first characters carries one.
@@ -324,23 +465,47 @@ void DocumentBuilder::addTarget(const QString &name)
     if (!name.isEmpty() && !d->targets.contains(name)) d->targets.append(name);
 }
 
-void DocumentBuilder::setPageField(PageField field) { d->field = field; }
-
-void DocumentBuilder::startFloating(const FramePlace &place)
+void DocumentBuilder::setPageField(PageField field, std::optional<NumberText::Format> format)
 {
-    Floating piece;
-    piece.place = place;
-    d->floatings.append(piece);
-    d->floating = true;
+    d->field       = field;
+    d->fieldFormat = format;
 }
 
-void DocumentBuilder::endFloating()
+DocumentBuilder &DocumentBuilder::floating(const FramePlace &place)
 {
-    d->floating = false;
-    if (!d->floatings.isEmpty() && d->floatings.last().text.isEmpty()) d->floatings.removeLast();
+    if (!d->floatings.isEmpty() && d->floatings.last().anchorPosition < 0
+            && d->floatings.last().place == place)
+        return *d->floatings.last().content;
+
+    Floating piece;
+    piece.place   = place;
+    piece.content = std::make_shared<DocumentBuilder>(d->resolution);
+    piece.content->document()->setDefaultFont(d->document->defaultFont());
+    d->floatings.append(piece);
+    return *piece.content;
 }
 
 const QList<DocumentBuilder::Floating> &DocumentBuilder::floatings() const { return d->floatings; }
+
+DocumentBuilder &DocumentBuilder::framed(const FramePlace &place)
+{
+    // In a table cell the paragraph stays where it is.
+    if (!d->tables.isEmpty()) return *this;
+
+    const double left    = d->frameLeftPt(place);
+    const bool   beside  = (place.widthPt && left + *place.widthPt <= 0.0)
+                        || ((place.widthPt || place.xPt) && left >= d->textWidthPt());
+    const bool   fixed   = place.down != FramePlace::Anchor::Text;
+    const bool   fromTop = place.down == FramePlace::Anchor::Page && place.yPt;
+    const bool   above   = fromTop && place.heightPt && *place.yPt + *place.heightPt <= d->marginsPt.top();
+    const bool   below   = fromTop && *place.yPt >= d->pageSizePt.height() - d->marginsPt.bottom();
+    if (beside || above || below || (fixed && !d->framesBesideText)) return floating(place);
+
+    d->frameAhead = place;
+    return *this;
+}
+
+void DocumentBuilder::setFramesBesideText(bool beside) { d->framesBesideText = beside; }
 
 void DocumentBuilder::addPageBands(const PageBands &bands) { d->pageBands.append(bands); }
 
@@ -463,6 +628,8 @@ void DocumentBuilder::startTable(const QList<double> &columnWidthsPt,
                                 const TableStyle &style)
 {
     const int columns = qMax(1, static_cast<int>(columnWidthsPt.size()));
+    d->frameAhead.reset();
+    d->settleFrame();
 
     QTextTableFormat format;
     format.setCellPadding(pt2scaled(2.0));

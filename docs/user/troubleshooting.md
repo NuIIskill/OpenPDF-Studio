@@ -3,7 +3,7 @@
 [README](../../README.md) · [User documentation](../../README.md#user-documentation)
 
 Start with the application version, operating system, package type and exact
-error. Version 0.3.9 is an alpha and saving replaces the original file, so
+error. Version 0.4.0 is a beta and saving replaces the original file, so
 reproduce an editing or saving problem on a backup. For source builds, consult [Dependencies](../dev/dependencies.md).
 
 ## No PDF opens or a feature is missing
@@ -59,8 +59,10 @@ them are read from the user profile. OCR errors and approximate font matching
 need review.
 
 For imported Word or OpenDocument files, compare the result with the original.
-Headers, footers, fields, footnotes, columns and tracked changes are not
-supported. See [Editing](editing.md) for details.
+Footnotes, columns, tracked changes, borders around paragraphs and fields other
+than page numbers are not supported. A frame Word sets at a fixed place of the
+page is moved beside its paragraph where it would cover text. See
+[Editing](editing.md) for details.
 
 ## Digital signatures and certificates
 

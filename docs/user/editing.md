@@ -44,6 +44,8 @@ page exactly. qpdf is needed to preserve original page content during text saves
 
 ## Scans and OCR
 
+Editing scanned pages is experimental in this beta.
+
 When a page has no usable text, the editor falls back to OCR if Tesseract is
 included in the build. A scanned page is read once, a few seconds after it
 is in view with the text tool chosen or when the search reaches it, and is then
@@ -133,13 +135,17 @@ saving. Opening an already encrypted PDF may require entering its password again
 
 `.docx` and `.odt` are read directly and converted into PDF without an external
 office application or uploading the file. Paragraph and character formatting,
-headings, lists, tables with borders and shading, embedded pictures, page size,
-margins and fixed boxes are supported. Both formats require zlib in the build.
+headings, lists, tab stops, tables with borders and shading, embedded pictures,
+page size, margins, fixed boxes, tables of contents with their links, and
+headers and footers with their page numbers are supported, and from Word files
+also framed paragraphs such as a drop cap. Both formats require zlib in the
+build.
 
-Headers, footers, footnotes, fields such as page numbers and tables of contents,
-multi-column layout and tracked changes are omitted. Every page takes the
-page size of the first section. Reflow and fixed box positions can differ from
-Word. Legacy `.doc`, `.rtf`, `.xlsx` and `.pptx` are not supported.
+Footnotes, multi-column layout, tracked changes, borders around paragraphs and
+fields other than page numbers are omitted. Every page takes the page size of
+the first section and leaves the room the tallest header and footer need.
+Reflow and fixed box positions can differ from Word. Legacy `.doc`, `.rtf`,
+`.xlsx` and `.pptx` are not supported.
 
 JPEG, PNG, GIF, BMP, TIFF and WebP open as image pages. JPEG bytes are embedded
 without another lossy encode; other formats retain their pixels. TIFF and

@@ -10,8 +10,9 @@
 namespace TextDocumentPdf {
 
 // tooLong: the document is longer than Qt can lay out at the builder's
-// resolution, and nothing of use was written.
+// resolution, and nothing of use was written. framesOnText: asked for, a frame
+// with a fixed place on its page that stands on text stops the writing too.
 bool write(const DocumentBuilder &builder, const WriteGrant &outPdf,
-           QString *error = nullptr, bool *tooLong = nullptr);
+           QString *error = nullptr, bool *tooLong = nullptr, bool *framesOnText = nullptr);
 
 }

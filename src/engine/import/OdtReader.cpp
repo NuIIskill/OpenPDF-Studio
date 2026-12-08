@@ -9,6 +9,10 @@
 #include <QImage>
 #include <QXmlStreamReader>
 
+#include <algorithm>
+#include <iterator>
+#include <memory>
+
 using XmlRead::attribute;
 using XmlRead::odfLengthToPt;
 
@@ -24,7 +28,26 @@ struct Context {
     const OdfStyles  &styles;
     DocumentBuilder  &builder;
     int tableDepth { 0 };
+
+    // Set while a header or footer is read: a page number means the page it is drawn on.
+    bool band { false };
+    // The headers and footers of the master pages by name, the master page a
+    // document begins with, and whether the text has begun.
+    QHash<QString, DocumentBuilder::PageBands> masters;
+    QString firstMaster;
+    bool    begun { false };
 };
+
+// Fields whose text the file stores; it is taken as it stands.
+bool showsStoredText(QStringView name)
+{
+    static const QStringView fields[] = {
+        u"title", u"subject", u"description", u"keywords", u"author-name", u"creator", u"date", u"time",
+        u"chapter", u"file-name", u"sequence", u"user-defined", u"variable-get", u"variable-set",
+        u"text-input", u"creation-date", u"modification-date", u"print-date",
+    };
+    return std::find(std::begin(fields), std::end(fields), name) != std::end(fields);
+}
 
 void readParagraph(QXmlStreamReader &xml, Context &context,
                    const std::optional<ListStyle> &list);
@@ -88,6 +111,20 @@ void readInline(QXmlStreamReader &xml, Context &context, const TextStyle &style)
                 xml.skipCurrentElement();
             } else if (name == u"bookmark-ref" || name == u"ruby-base") {
                 readInline(xml, context, style);
+            } else if (name == u"page-number" || name == u"page-count") {
+                if (context.band) {
+                    const QStringView format = attribute(xml, u"num-format");
+                    context.builder.setPageField(
+                        name == u"page-number" ? DocumentBuilder::PageField::Page
+                                               : DocumentBuilder::PageField::Pages,
+                        format.isEmpty() ? std::nullopt : std::optional(NumberText::fromOdf(format)));
+                }
+                const QString stored = xml.readElementText(QXmlStreamReader::IncludeChildElements);
+                context.builder.appendText(stored.isEmpty() ? QStringLiteral("0") : stored, style);
+                context.builder.setPageField(DocumentBuilder::PageField::None);
+            } else if (showsStoredText(name)) {
+                context.builder.appendText(
+                    xml.readElementText(QXmlStreamReader::IncludeChildElements), style);
             } else if (name == u"s") {
                 const int count = qMax(1, attribute(xml, u"c").toInt());
                 context.builder.appendText(QString(count, QLatin1Char(' ')), style);
@@ -109,6 +146,38 @@ void readInline(QXmlStreamReader &xml, Context &context, const TextStyle &style)
     }
 }
 
+// The text begins on a master page, and a paragraph whose style names one
+// begins a page of that kind: the page is laid out as the first one says, the
+// headers and footers follow the master pages.
+void beginMasterPage(Context &context, const QString &styleName)
+{
+    if (context.band || context.tableDepth > 0) return;
+    QString master = context.styles.masterPageOf(styleName);
+    if (master.isEmpty() && context.begun) return;
+    if (master.isEmpty()) master = context.firstMaster;
+
+    const OdfStyles::PageSetup setup = context.styles.pageSetup(master);
+    if (!context.begun && !master.isEmpty()) {
+        context.builder.setPageSizePt(setup.sizePt);
+        context.builder.setMarginsPt(setup.marginsPt);
+    }
+    if (context.begun) context.builder.appendPageBreak();
+    context.begun = true;
+
+    DocumentBuilder::PageBands bands = context.masters.value(master);
+    bands.startPosition  = context.builder.position();
+    bands.firstNumber    = context.styles.pageNumberOf(styleName);
+    bands.numberFormat   = setup.numberFormat;
+    bands.headerTopPt    = setup.marginsPt.top();
+    bands.footerBottomPt = setup.marginsPt.bottom();
+    bands.headerRoomPt   = setup.headerRoomPt;
+    bands.headerGapPt    = setup.headerGapPt;
+    bands.footerRoomPt   = setup.footerRoomPt;
+    bands.footerGapPt    = setup.footerGapPt;
+    bands.footerHangs    = true;
+    context.builder.addPageBands(bands);
+}
+
 void readParagraph(QXmlStreamReader &xml, Context &context,
                    const std::optional<ListStyle> &list)
 {
@@ -120,6 +189,7 @@ void readParagraph(QXmlStreamReader &xml, Context &context,
         const int level = attribute(xml, u"outline-level").toInt();
         if (level >= 1 && level <= 6) block.headingLevel = level;
     }
+    beginMasterPage(context, styleName);
 
     context.builder.startParagraph(block, list);
     const TextStyle text = context.styles.textFor(styleName);
@@ -247,6 +317,43 @@ void readBody(QXmlStreamReader &xml, Context &context)
 
 }
 
+namespace {
+
+// The master pages of styles.xml hold the headers and footers: for all pages,
+// for left pages and for the first page of their kind.
+void readMasterPages(const QByteArray &data, Context &context)
+{
+    QXmlStreamReader xml(data);
+    while (!xml.atEnd()) {
+        if (xml.readNext() != QXmlStreamReader::StartElement || xml.name() != u"master-page") continue;
+        const QString master = attribute(xml, u"name").toString();
+        DocumentBuilder::PageBands bands;
+        while (xml.readNextStartElement()) {
+            const QStringView name = xml.name();
+            std::shared_ptr<DocumentBuilder> *band
+                = name == u"header" ? &bands.header : name == u"header-left" ? &bands.evenHeader
+                : name == u"header-first" ? &bands.firstHeader : name == u"footer" ? &bands.footer
+                : name == u"footer-left" ? &bands.evenFooter
+                : name == u"footer-first" ? &bands.firstFooter : nullptr;
+            if (!band || attribute(xml, u"display") == u"false") {
+                xml.skipCurrentElement();
+                continue;
+            }
+            *band = std::make_shared<DocumentBuilder>(context.builder.resolution());
+            (*band)->setDefaultFont(context.styles.defaultFamily(), context.styles.defaultSizePt());
+            Context inside { context.zip, context.styles, **band };
+            inside.band = true;
+            readBody(xml, inside);
+        }
+        bands.firstPageDiffers = bands.firstHeader || bands.firstFooter;
+        bands.evenPagesDiffer  = bands.evenHeader || bands.evenFooter;
+        context.masters.insert(master, bands);
+        if (context.firstMaster.isEmpty() || master == u"Standard") context.firstMaster = master;
+    }
+}
+
+}
+
 bool OdtReader::read(const ZipArchive &zip, DocumentBuilder &builder, QString *error)
 {
     const QByteArray data = zip.read(QStringLiteral("content.xml"));
@@ -262,6 +369,7 @@ bool OdtReader::read(const ZipArchive &zip, DocumentBuilder &builder, QString *e
     builder.setDefaultFont(styles.defaultFamily(), styles.defaultSizePt());
 
     Context context { zip, styles, builder, 0 };
+    readMasterPages(zip.read(QStringLiteral("styles.xml")), context);
     QXmlStreamReader xml(data);
 
     while (!xml.atEnd()) {

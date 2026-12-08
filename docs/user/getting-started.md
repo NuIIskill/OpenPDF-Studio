@@ -3,8 +3,8 @@
 [README](../../README.md) · [User documentation](../../README.md#user-documentation)
 
 OpenPDF Studio is a native desktop PDF viewer and editor for Linux and Windows.
-Version 0.3.9 is an alpha. Saving replaces the original file, so keep a backup
-of important PDFs and check the result in a second viewer.
+Version 0.4.0 is a beta. Each save is checked for structural faults before it
+replaces the file; if saving introduced one, the file stays unchanged.
 
 ## Open a document
 

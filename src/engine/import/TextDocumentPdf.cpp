@@ -17,9 +17,12 @@
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTextLayout>
+#include <QTextList>
 #include <QTextOption>
 
 #include <climits>
+#include <memory>
+#include <optional>
 #include <tuple>
 
 namespace {
@@ -91,6 +94,13 @@ QList<double> pageEndsOf(QTextDocument *document, const QSizeF &body, int pages,
     return pageEnds;
 }
 
+// The page a line that starts here is drawn on.
+int pageOfTop(double top, const QSizeF &body, const QList<double> &pageEnds)
+{
+    const int page = qBound(0, int(top / body.height()), int(pageEnds.size()) - 1);
+    return top > pageEnds[page] && page + 1 < pageEnds.size() ? page + 1 : page;
+}
+
 QList<QTextBlock> blocksWithLeaders(QTextDocument *document)
 {
     QList<QTextBlock> blocks;
@@ -143,6 +153,85 @@ void drawLeaders(QPainter &painter, QTextDocument *document, const QTextBlock &b
     }
 }
 
+// A paragraph that is drawn by hand on a page, with the place its lines are counted from.
+struct Carried {
+    QTextBlock block;
+    QPointF    origin;
+};
+
+// Qt draws one line too many of a paragraph that began on an earlier page, the
+// last one above the page, and fills a shaded one over the page's edge. These
+// are left out of its drawing and done by hand.
+QHash<int, QList<Carried>> carriedByPage(QTextDocument *document, const QSizeF &body,
+                                         const QList<double> &pageEnds)
+{
+    QHash<int, QList<Carried>> perPage;
+    const int pages = pageEnds.size();
+    for (QTextBlock block = document->begin(); block.isValid(); block = block.next()) {
+        const QTextLayout *lines = block.layout();
+        if (!lines || lines->lineCount() == 0) continue;
+        const QRectF bounds = document->documentLayout()->blockBoundingRect(block);
+        const int begins = pageOfTop(bounds.top() + lines->lineAt(0).y(), body, pageEnds);
+        const int ends   = qMin(int(bounds.bottom() / body.height()), pages - 1);
+        // The marker of a list item is Qt's to draw, on the page the item begins.
+        const bool shaded = block.blockFormat().background().style() != Qt::NoBrush && !block.textList();
+        for (int page = shaded && ends > begins ? begins : begins + 1; page <= ends; ++page)
+            perPage[page].append({ block, bounds.topLeft() });
+    }
+    return perPage;
+}
+
+// What the main text needs to be drawn page by page.
+struct PageText {
+    QSizeF                     body;
+    QList<double>              ends;
+    QList<QTextBlock>          leaders;
+    QHash<int, QList<Carried>> carried;
+};
+
+void drawCarried(QPainter &painter, const Carried &paragraph, const PageText &text, int page)
+{
+    const QTextLayout *lines = paragraph.block.layout();
+    const QBrush fill = paragraph.block.blockFormat().background();
+    const QRectF filled = lines->boundingRect().translated(paragraph.origin);
+    const QRectF onPage(filled.left(), page * text.body.height(), filled.width(), text.body.height());
+    if (fill.style() != Qt::NoBrush) painter.fillRect(filled & onPage, fill);
+
+    painter.setPen(Qt::black);
+    for (int i = 0; i < lines->lineCount(); ++i) {
+        const double top = paragraph.origin.y() + lines->lineAt(i).y();
+        if ((page == 0 || top > text.ends[page - 1]) && top <= text.ends[page])
+            lines->lineAt(i).draw(&painter, paragraph.origin);
+    }
+}
+
+void drawTextOfPage(QPainter &painter, QTextDocument *document, const PageText &text, int page)
+{
+    const double top = page * text.body.height();
+    QAbstractTextDocumentLayout::PaintContext context;
+    context.palette.setColor(QPalette::Text, Qt::black);
+    // A paragraph is picked for a page when its rectangle touches it, and
+    // that rectangle starts at its top margin. One that begins in the last
+    // point of a page therefore gets painted here as well as on the page it
+    // really belongs to, with its text landing in the bottom margin. The
+    // last point is left out, where nothing can be visible anyway.
+    context.clip = QRectF(0, top, text.body.width(), text.ends[page] - top);
+
+    const QList<Carried> carried = text.carried.value(page);
+    const auto show = [&carried](bool visible) {
+        for (Carried paragraph : carried) paragraph.block.setVisible(visible);
+    };
+    painter.save();
+    painter.translate(0, -top);
+    show(false);
+    document->documentLayout()->draw(&painter, context);
+    show(true);
+    for (const Carried &paragraph : carried) drawCarried(painter, paragraph, text, page);
+    for (const QTextBlock &block : text.leaders)
+        drawLeaders(painter, document, block, top, text.ends[page]);
+    painter.restore();
+}
+
 // The headers and footers of a page are those of the section its first paragraph is in.
 QList<int> sectionOfPages(QTextDocument *document, const QList<DocumentBuilder::PageBands> &bands,
                           const QSizeF &body, int pages)
@@ -165,13 +254,28 @@ QList<int> sectionOfPages(QTextDocument *document, const QList<DocumentBuilder::
     return sections;
 }
 
+// What a header or footer has to know of the page it is drawn on.
 struct BandPage {
     int                number;
     int                count;
+    int                sectionCount;
+    NumberText::Format format;
     const QPageLayout &layout;
     QSizeF             body;
     double             toPixels;
 };
+
+// The number every page shows: counted on, or started anew where its section says so.
+QList<int> numbersOfPages(const QList<int> &sections, const QList<DocumentBuilder::PageBands> &bands)
+{
+    QList<int> numbers;
+    for (int page = 0; page < sections.size(); ++page) {
+        const bool first = page == 0 || sections[page - 1] != sections[page];
+        const std::optional<int> start = bands.isEmpty() ? std::nullopt : bands[sections[page]].firstNumber;
+        numbers.append(first && start ? *start : page > 0 ? numbers.last() + 1 : 1);
+    }
+    return numbers;
+}
 
 // The text of a band that stands for a page number is set to this page's.
 void fillPageFields(QTextDocument *document, const BandPage &page)
@@ -179,57 +283,159 @@ void fillPageFields(QTextDocument *document, const BandPage &page)
     QList<std::tuple<int, int, int>> fields;
     for (QTextBlock block = document->begin(); block.isValid(); block = block.next())
         for (QTextBlock::iterator it = block.begin(); !it.atEnd(); ++it) {
-            const int kind = it.fragment().charFormat().intProperty(DocumentBuilder::FieldProperty);
-            if (kind != 0) fields.prepend({ it.fragment().position(), it.fragment().length(), kind });
+            const int field = it.fragment().charFormat().intProperty(DocumentBuilder::FieldProperty);
+            if (field != 0) fields.prepend({ it.fragment().position(), it.fragment().length(), field });
         }
     // From the back, so that the places before keep their positions.
-    for (const auto &[position, length, kind] : std::as_const(fields)) {
+    for (const auto &[position, length, field] : std::as_const(fields)) {
+        const auto kind = DocumentBuilder::PageField(field % DocumentBuilder::FieldFormats);
+        const int  own  = field / DocumentBuilder::FieldFormats;
+        const bool isPage = kind == DocumentBuilder::PageField::Page;
+        const int  value  = isPage ? page.number
+                          : kind == DocumentBuilder::PageField::Pages ? page.count : page.sectionCount;
+        const NumberText::Format format = own > 0 ? NumberText::Format(own - 1)
+                                        : isPage ? page.format : NumberText::Format::Decimal;
         QTextCursor cursor(document);
         cursor.setPosition(position);
         cursor.setPosition(position + length, QTextCursor::KeepAnchor);
-        const QTextCharFormat format = cursor.charFormat();
-        cursor.insertText(QString::number(kind == int(DocumentBuilder::PageField::Page)
-                                              ? page.number : page.count), format);
+        const QTextCharFormat look = cursor.charFormat();
+        cursor.insertText(NumberText::of(value, format), look);
     }
-}
-
-void drawFloating(QPainter &painter, const DocumentBuilder::Floating &piece, QTextDocument *document,
-                  const BandPage &page)
-{
-    QString text = piece.text;
-    text.replace(QChar(DocumentBuilder::PageMark), QString::number(page.number));
-    text.replace(QChar(DocumentBuilder::PagesMark), QString::number(page.count));
-
-    QFont font = document->defaultFont();
-    if (piece.style.family && !piece.style.family->isEmpty()) font.setFamilies({ *piece.style.family });
-    if (piece.style.sizePt && *piece.style.sizePt > 0.0) font.setPointSizeF(*piece.style.sizePt);
-    font.setBold(piece.style.bold.value_or(false));
-    font.setItalic(piece.style.italic.value_or(false));
-    const QFontMetricsF metrics(QFont(font, painter.device()));
-    const double width = metrics.horizontalAdvance(text);
-
-    // It hangs on the paragraph after it, or under the last one.
-    const QTextBlock anchor = document->findBlock(piece.anchorPosition);
-    const double top = (piece.anchorPosition >= 0 && anchor.isValid()
-                            ? document->documentLayout()->blockBoundingRect(anchor).top()
-                            : document->size().height())
-                     + piece.place.yPt * page.toPixels;
-    const double left = page.layout.margins(QPageLayout::Point).left();
-    const double x = piece.place.xPt ? (*piece.place.xPt - (piece.place.fromPage ? left : 0.0)) * page.toPixels
-                   : piece.place.align & Qt::AlignRight   ? page.body.width() - width
-                   : piece.place.align & Qt::AlignHCenter ? (page.body.width() - width) / 2.0 : 0.0;
-    painter.setFont(font);
-    painter.setPen(piece.style.color && piece.style.color->isValid() ? *piece.style.color : QColor(Qt::black));
-    painter.drawText(QPointF(x, top + metrics.ascent()), text);
 }
 
 void drawDecoration(QPainter &painter, const DocumentBuilder::Decoration *decoration, QTextDocument *document,
                     const QPointF &origin, double toPixels);
 
-// A header hangs from its distance to the page's top edge, a footer stands on
-// its distance to the bottom edge; both are as wide as the text.
+// Draws a document of its own, a band or a frame, with its top left corner at the place given.
+void drawPiece(QPainter &painter, QTextDocument *document, const QPointF &at)
+{
+    QAbstractTextDocumentLayout::PaintContext context;
+    context.palette.setColor(QPalette::Text, Qt::black);
+    painter.save();
+    painter.translate(at);
+    document->documentLayout()->draw(&painter, context);
+    for (const QTextBlock &block : blocksWithLeaders(document))
+        drawLeaders(painter, document, block, 0.0, document->size().height());
+    painter.restore();
+}
+
+// Where the paragraph a frame hangs on begins, or the end of the text without one.
+double anchorTop(QTextDocument *beside, const DocumentBuilder::Floating &piece)
+{
+    const QTextBlock anchor = beside->findBlock(piece.anchorPosition);
+    return piece.anchorPosition >= 0 && anchor.isValid()
+         ? beside->documentLayout()->blockBoundingRect(anchor).top() : beside->size().height();
+}
+
+// A frame is as wide as Word made it or as its text. Its y counts from the top given.
+QRectF placeOfFloating(QPdfWriter &writer, const DocumentBuilder::Floating &piece, double top,
+                       const BandPage &page)
+{
+    QTextDocument *content = piece.content->document();
+    fillPageFields(content, page);
+    content->documentLayout()->setPaintDevice(&writer);
+    content->setTextWidth(piece.place.widthPt ? *piece.place.widthPt * page.toPixels : -1);
+    const double width = piece.place.widthPt ? content->textWidth() : content->idealWidth();
+
+    const QMarginsF margins = page.layout.margins(QPageLayout::Point);
+    const double left = piece.place.leftPt(width / page.toPixels, page.body.width() / page.toPixels,
+                                           margins.left(), margins.right());
+    return QRectF(left * page.toPixels, top + piece.place.yPt.value_or(0.0) * page.toPixels,
+                  width, content->size().height());
+}
+
+// The frames of the text that have a place of their own, by the page of the paragraph they hang on.
+QHash<int, QList<const DocumentBuilder::Floating *>> floatingsByPage(
+    QTextDocument *document, const QList<DocumentBuilder::Floating> &floatings, const QSizeF &body,
+    const QList<double> &pageEnds)
+{
+    QHash<int, QList<const DocumentBuilder::Floating *>> perPage;
+    for (const DocumentBuilder::Floating &piece : floatings)
+        perPage[pageOfTop(anchorTop(document, piece), body, pageEnds)].append(&piece);
+    return perPage;
+}
+
+// Where such a frame stands on its page, counted from where that page's text
+// begins. Down the page it counts from its paragraph, from where the text
+// begins or from the page's edge, and in the last two it can be aligned.
+QRectF placeOfFloatingOfText(QPdfWriter &writer, const DocumentBuilder::Floating &piece,
+                             QTextDocument *document, int index, const BandPage &page)
+{
+    const FramePlace &place = piece.place;
+    if (place.down == FramePlace::Anchor::Text)
+        return placeOfFloating(writer, piece, anchorTop(document, piece) - index * page.body.height(), page);
+
+    const bool   fromPage = place.down == FramePlace::Anchor::Page;
+    const double from = fromPage ? -page.layout.margins(QPageLayout::Point).top() * page.toPixels : 0.0;
+    const double room = fromPage ? page.layout.fullRect(QPageLayout::Point).height() * page.toPixels
+                                 : page.body.height();
+    QRectF at = placeOfFloating(writer, piece, from, page);
+    const double height = qMax(at.height(), place.heightPt.value_or(0.0) * page.toPixels);
+    if (!place.yPt && (place.align & Qt::AlignBottom))  at.moveTop(from + room - height);
+    if (!place.yPt && (place.align & Qt::AlignVCenter)) at.moveTop(from + (room - height) / 2.0);
+    return at;
+}
+
+// Whether a frame with a fixed place on its page stands on text of the document there.
+bool framesStandOnText(QTextDocument *document, QPdfWriter &writer, const BandPage &page,
+                       const QHash<int, QList<const DocumentBuilder::Floating *>> &floatings)
+{
+    QList<QRectF> frames;
+    for (auto it = floatings.cbegin(); it != floatings.cend(); ++it)
+        for (const DocumentBuilder::Floating *piece : it.value())
+            if (piece->place.down != FramePlace::Anchor::Text)
+                frames.append(placeOfFloatingOfText(writer, *piece, document, it.key(), page)
+                                  .translated(0.0, it.key() * page.body.height())
+                                  .adjusted(page.toPixels, page.toPixels, -page.toPixels, -page.toPixels));
+    if (frames.isEmpty()) return false;
+
+    for (QTextBlock block = document->begin(); block.isValid(); block = block.next()) {
+        const QTextLayout *lines = block.layout();
+        if (!lines || block.length() <= 1) continue;
+        const QPointF origin = document->documentLayout()->blockBoundingRect(block).topLeft();
+        for (int i = 0; i < lines->lineCount(); ++i) {
+            const QRectF inked = lines->lineAt(i).naturalTextRect().translated(origin);
+            for (const QRectF &frame : std::as_const(frames))
+                if (inked.width() >= page.toPixels && frame.intersects(inked)) return true;
+        }
+    }
+    return false;
+}
+
+double bandHeightPt(const std::shared_ptr<DocumentBuilder> &band, QPdfWriter &writer, double width)
+{
+    if (!band) return 0.0;
+    band->document()->documentLayout()->setPaintDevice(&writer);
+    band->document()->setTextWidth(width);
+    return band->document()->size().height() * 72.0 / writer.resolution();
+}
+
+// A header or footer that needs more than its margin leaves takes it from the
+// text, on every page alike: the document is laid out for one page.
+QPageLayout layoutWithBands(const DocumentBuilder &builder, QPdfWriter &writer)
+{
+    QPageLayout layout = builder.pageLayout();
+    writer.setPageLayout(layout);
+    const double width = writer.pageLayout().paintRectPixels(writer.resolution()).width();
+    QMarginsF margins = layout.margins(QPageLayout::Point);
+    for (const DocumentBuilder::PageBands &bands : builder.pageBands()) {
+        for (const auto &header : { bands.header, bands.firstHeader, bands.evenHeader })
+            if (header)
+                margins.setTop(qMax(margins.top(), bands.headerTopPt + qMax(
+                    bands.headerRoomPt, bandHeightPt(header, writer, width) + bands.headerGapPt)));
+        for (const auto &footer : { bands.footer, bands.firstFooter, bands.evenFooter })
+            if (footer)
+                margins.setBottom(qMax(margins.bottom(), bands.footerBottomPt + qMax(
+                    bands.footerRoomPt, bandHeightPt(footer, writer, width) + bands.footerGapPt)));
+    }
+    layout.setMargins(margins);
+    return layout;
+}
+
+// A header hangs from its distance to the page's top edge. A footer stands on
+// its distance to the bottom edge, or hangs under the text. Both are as wide as the text.
 void drawBand(QPainter &painter, QPdfWriter &writer, const DocumentBuilder &band, const BandPage &page,
-              double edgePt, bool footer)
+              const DocumentBuilder::PageBands &bands, bool footer)
 {
     QTextDocument *document = band.document();
     fillPageFields(document, page);
@@ -238,21 +444,19 @@ void drawBand(QPainter &painter, QPdfWriter &writer, const DocumentBuilder &band
 
     const QMarginsF margins = page.layout.margins(QPageLayout::Point);
     const double pageHeightPt = page.layout.fullRect(QPageLayout::Point).height();
-    const double top = footer ? (pageHeightPt - edgePt - margins.top()) * page.toPixels - document->size().height()
-                              : (edgePt - margins.top()) * page.toPixels;
+    const double topPt = !footer ? bands.headerTopPt - margins.top()
+                       : bands.footerHangs ? pageHeightPt - margins.bottom() - margins.top() + bands.footerGapPt
+                       : pageHeightPt - bands.footerBottomPt - margins.top()
+                             - document->size().height() / page.toPixels;
 
     for (const DocumentBuilder::Decoration &decoration : band.decorations())
         drawDecoration(painter, &decoration, document, QPointF(margins.left(), margins.top()), page.toPixels);
-
-    QAbstractTextDocumentLayout::PaintContext context;
-    context.palette.setColor(QPalette::Text, Qt::black);
+    drawPiece(painter, document, QPointF(0.0, topPt * page.toPixels));
     painter.save();
-    painter.translate(0, top);
-    document->documentLayout()->draw(&painter, context);
-    for (const QTextBlock &block : blocksWithLeaders(document))
-        drawLeaders(painter, document, block, 0.0, document->size().height());
+    painter.translate(0.0, topPt * page.toPixels);
     for (const DocumentBuilder::Floating &piece : band.floatings())
-        drawFloating(painter, piece, document, page);
+        drawPiece(painter, piece.content->document(),
+                  placeOfFloating(writer, piece, anchorTop(document, piece), page).topLeft());
     painter.restore();
 }
 
@@ -298,16 +502,16 @@ void drawDecoration(QPainter &painter, const DocumentBuilder::Decoration *decora
 // whether the images registered as resources survive that clone depends on the
 // Qt version. The loop below is what print does anyway, minus the guessing.
 bool TextDocumentPdf::write(const DocumentBuilder &builder, const WriteGrant &outPdfGrant,
-                            QString *error, bool *tooLong)
+                            QString *error, bool *tooLong, bool *framesOnText)
 {
     const QString outPdf = outPdfGrant.path();
     QTextDocument *document = builder.document();
-    const QPageLayout layout = builder.pageLayout();
     const QList<DocumentBuilder::Decoration> &decorations = builder.decorations();
     if (!document) return false;
 
     QPdfWriter writer(outPdf);
     writer.setResolution(builder.resolution());
+    const QPageLayout layout = layoutWithBands(builder, writer);
     writer.setPageLayout(layout);
 
     QPainter painter;
@@ -336,8 +540,18 @@ bool TextDocumentPdf::write(const DocumentBuilder &builder, const WriteGrant &ou
     const QHash<int, QList<const DocumentBuilder::Decoration *>> perPage
         = decorationsByPage(document, decorations, body, pages);
     const QList<double> pageEnds = pageEndsOf(document, body, pages, toPixels);
-    const QList<QTextBlock> leaderBlocks = blocksWithLeaders(document);
+    const PageText text { body, pageEnds, blocksWithLeaders(document), carriedByPage(document, body, pageEnds) };
     const QList<int> sections = sectionOfPages(document, builder.pageBands(), body, pages);
+    const QList<int> numbers  = numbersOfPages(sections, builder.pageBands());
+    const QHash<int, QList<const DocumentBuilder::Floating *>> floatings
+        = floatingsByPage(document, builder.floatings(), body, pageEnds);
+    if (framesOnText && framesStandOnText(document, writer, { 0, pages, 0, NumberText::Format::Decimal,
+                                                              layout, body, toPixels }, floatings)) {
+        painter.end();
+        *framesOnText = true;
+        if (error) *error = tr("The PDF could not be written.");
+        return false;
+    }
 
     for (int page = 0; page < pages; ++page) {
         if (page > 0) writer.newPage();
@@ -346,32 +560,21 @@ bool TextDocumentPdf::write(const DocumentBuilder &builder, const WriteGrant &ou
             drawDecoration(painter, decoration, document, origin, toPixels);
         }
 
-        QAbstractTextDocumentLayout::PaintContext context;
-        context.palette.setColor(QPalette::Text, Qt::black);
-        // A paragraph is picked for a page when its rectangle touches it, and
-        // that rectangle starts at its top margin. One that begins in the last
-        // point of a page therefore gets painted here as well as on the page it
-        // really belongs to, with its text landing in the bottom margin. The
-        // last point is left out, where nothing can be visible anyway.
-        context.clip = QRectF(0, page * body.height(),
-                              body.width(), pageEnds[page] - page * body.height());
+        drawTextOfPage(painter, document, text, page);
 
-        painter.save();
-        painter.translate(0, -page * body.height());
-        document->documentLayout()->draw(&painter, context);
-        for (const QTextBlock &block : leaderBlocks)
-            drawLeaders(painter, document, block, page * body.height(), pageEnds[page]);
-        painter.restore();
+        const DocumentBuilder::PageBands bands = builder.pageBands().value(sections[page]);
+        const BandPage at { numbers[page], pages, int(sections.count(sections[page])),
+                            bands.numberFormat, layout, body, toPixels };
+        for (const DocumentBuilder::Floating *piece : floatings.value(page))
+            drawPiece(painter, piece->content->document(),
+                      placeOfFloatingOfText(writer, *piece, document, page, at).topLeft());
 
-        if (builder.pageBands().isEmpty()) continue;
-        const DocumentBuilder::PageBands &bands = builder.pageBands().at(sections[page]);
         const bool first = bands.firstPageDiffers && (page == 0 || sections[page - 1] != sections[page]);
-        const bool even  = bands.evenPagesDiffer && page % 2 == 1;
-        const BandPage at { page + 1, pages, layout, body, toPixels };
+        const bool even  = bands.evenPagesDiffer && numbers[page] % 2 == 0;
         if (DocumentBuilder *header = (first ? bands.firstHeader : even ? bands.evenHeader : bands.header).get())
-            drawBand(painter, writer, *header, at, bands.headerTopPt, false);
+            drawBand(painter, writer, *header, at, bands, false);
         if (DocumentBuilder *footer = (first ? bands.firstFooter : even ? bands.evenFooter : bands.footer).get())
-            drawBand(painter, writer, *footer, at, bands.footerBottomPt, true);
+            drawBand(painter, writer, *footer, at, bands, true);
     }
     painter.end();
 

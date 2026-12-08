@@ -5,8 +5,9 @@ existing text, fill in forms, organize pages, annotate, redact, sign and export
 documents in one desktop application. Word, OpenDocument and image files open
 as PDF working copies, converted locally.
 
-Current version: **0.3.9, alpha**. Saving replaces the original file, so keep a
-backup of important PDFs and check the result in a second viewer.
+Current version: **0.4.0, beta**. Each save is checked for structural faults
+before it replaces the file; if saving introduced one, the file stays unchanged.
+The [roadmap](docs/ROADMAP.md) lists the stages up to 1.0.
 
 ![OpenPDF Studio displaying the NLBK test PDF, with editing tools on the left and document actions on the right](docs/images/screenshots/overview.png)
 
@@ -23,9 +24,10 @@ Sample document: [NLBK Niedersachsen test PDF](https://www.nlbk.niedersachsen.de
   from page to page, draw and highlight.
 - Leave notes on the page or linked to text, in colours of your own, and manage
   them in the notes panel; linked notes move along with their text.
-- Edit scanned pages like text through OCR in up to 12 languages; words you
-  leave alone stay as scanned, what you type takes the scan's font, size,
-  style and ink, and a box you move, resize or recolour keeps the scan's ink.
+- Edit scanned pages like text through OCR in up to 12 languages
+  (experimental); words you leave alone stay as scanned, what you type takes
+  the scan's font, size, style and ink, and a box you move, resize or recolour
+  keeps the scan's ink.
 - Fill in forms with format checks and calculations; the Form fields tool adds
   fields by dragging them onto the page and edits existing ones.
 - Redact text, images and drawings for good, checked before the file is written.
@@ -61,15 +63,15 @@ or the [website](https://openpdf-studio.nullskill.de/).
 On Linux, install the RPM or DEB with your package manager, or run the AppImage:
 
 ```bash
-sudo dnf install ./openpdf-studio-0.3.9-1.x86_64.rpm
-sudo apt install ./openpdf-studio_0.3.9_amd64.deb
+sudo dnf install ./openpdf-studio-0.4.0-1.x86_64.rpm
+sudo apt install ./openpdf-studio_0.4.0_amd64.deb
 # Alternatively:
-chmod +x OpenPDF_Studio-0.3.9-x86_64.AppImage
-./OpenPDF_Studio-0.3.9-x86_64.AppImage
+chmod +x OpenPDF_Studio-0.4.0-x86_64.AppImage
+./OpenPDF_Studio-0.4.0-x86_64.AppImage
 ```
 
-On Windows, run `OpenPDF-Studio-0.3.9-Setup.exe`, or extract
-`OpenPDF-Studio-0.3.9-win64-portable.zip` and start `OpenPDFStudio.exe`.
+On Windows, run `OpenPDF-Studio-0.4.0-Setup.exe`, or extract
+`OpenPDF-Studio-0.4.0-win64-portable.zip` and start `OpenPDFStudio.exe`.
 The setup offers ffmpeg as an optional component. See
 [Installation](docs/user/installation.md) for details.
 

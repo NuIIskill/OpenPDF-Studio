@@ -1,5 +1,6 @@
 #include "engine/import/DocxStyles.hpp"
 
+#include "engine/import/NumberText.hpp"
 #include "engine/import/XmlRead.hpp"
 #include "engine/import/ZipArchive.hpp"
 
@@ -30,6 +31,41 @@ std::optional<int> headingLevelOf(const QString &styleId, const QString &name)
         if (ok && level >= 1 && level <= 6) return level;
     }
     return {};
+}
+
+FramePlace framePlaceOf(QXmlStreamReader &xml)
+{
+    const auto anchor = [&](QStringView name) {
+        const QStringView value = attribute(xml, name);
+        return value == u"page" ? FramePlace::Anchor::Page
+             : value == u"margin" ? FramePlace::Anchor::Margin : FramePlace::Anchor::Text;
+    };
+    const QStringView side  = attribute(xml, u"xAlign");
+    const QStringView level = attribute(xml, u"yAlign");
+    const QStringView wrap  = attribute(xml, u"wrap");
+
+    FramePlace place;
+    place.across = anchor(u"hAnchor");
+    place.down   = anchor(u"vAnchor");
+    place.wraps  = wrap.isEmpty() || wrap == u"around" || wrap == u"auto" || wrap == u"tight";
+    Qt::Alignment across = Qt::AlignLeft, down = Qt::AlignTop;
+    if      (side == u"center")                      across = Qt::AlignHCenter;
+    else if (side == u"right" || side == u"outside") across = Qt::AlignRight;
+    if      (level == u"center")                         down = Qt::AlignVCenter;
+    else if (level == u"bottom" || level == u"outside")  down = Qt::AlignBottom;
+    place.align = across | down;
+    // Beside its paragraph a frame cannot be aligned down the page: without an
+    // anchor of its own such a frame is aligned in the text area.
+    if (attribute(xml, u"vAnchor").isEmpty() && down != Qt::AlignTop) place.down = FramePlace::Anchor::Margin;
+    // An alignment goes before an offset, as Word reads them.
+    if (side.isEmpty() && XmlRead::hasAttribute(xml, u"x"))
+        place.xPt = XmlRead::twipsToPt(attribute(xml, u"x"));
+    if ((level.isEmpty() || level == u"inline") && XmlRead::hasAttribute(xml, u"y"))
+        place.yPt = XmlRead::twipsToPt(attribute(xml, u"y"));
+    if (XmlRead::hasAttribute(xml, u"w")) place.widthPt  = XmlRead::twipsToPt(attribute(xml, u"w"));
+    if (XmlRead::hasAttribute(xml, u"h")) place.heightPt = XmlRead::twipsToPt(attribute(xml, u"h"));
+    place.gapPt = XmlRead::twipsToPt(attribute(xml, u"hSpace"));
+    return place;
 }
 
 TabStop tabStopOf(QXmlStreamReader &xml)
@@ -69,26 +105,6 @@ DocxLevel readLevel(QXmlStreamReader &xml)
         xml.skipCurrentElement();
     }
     return level;
-}
-
-QString numberAs(int value, const QString &format)
-{
-    if (format == u"none") return {};
-    if (format.endsWith(u"Letter") && value > 0) {
-        const QString letters((value - 1) / 26 + 1, QChar(u'a' + (value - 1) % 26));
-        return format.startsWith(u"upper") ? letters.toUpper() : letters;
-    }
-    if (format.endsWith(u"Roman") && value > 0 && value < 4000) {
-        static const std::pair<int, const char *> parts[] = {
-            { 1000, "m" }, { 900, "cm" }, { 500, "d" }, { 400, "cd" }, { 100, "c" }, { 90, "xc" },
-            { 50, "l" }, { 40, "xl" }, { 10, "x" }, { 9, "ix" }, { 5, "v" }, { 4, "iv" }, { 1, "i" },
-        };
-        QString roman;
-        for (const auto &[worth, sign] : parts)
-            for (; value >= worth; value -= worth) roman += QLatin1String(sign);
-        return format.startsWith(u"upper") ? roman.toUpper() : roman;
-    }
-    return QString::number(value);
 }
 
 Qt::Alignment alignmentOf(QStringView value)
@@ -134,6 +150,9 @@ TextStyle DocxStyles::readRunProperties(QXmlStreamReader &xml)
                 style.verticalAlign = QTextCharFormat::AlignSuperScript;
             else if (value == QStringView(u"subscript"))
                 style.verticalAlign = QTextCharFormat::AlignSubScript;
+        }
+        else if (name == u"position") {
+            style.raisePt = value.toDouble() / 2.0;
         }
         xml.skipCurrentElement();
     }
@@ -223,16 +242,8 @@ BlockStyle DocxStyles::readParagraphProperties(QXmlStreamReader &xml,
             *mark = readRunProperties(xml);
             continue;
         }
-        else if (name == u"framePr" && !XmlRead::hasAttribute(xml, u"dropCap")) {
-            const QStringView side = attribute(xml, u"xAlign");
-            FramePlace place;
-            place.fromPage = attribute(xml, u"hAnchor") == u"page";
-            place.yPt      = XmlRead::twipsToPt(attribute(xml, u"y"));
-            if      (side == u"center")                      place.align = Qt::AlignHCenter;
-            else if (side == u"right" || side == u"outside") place.align = Qt::AlignRight;
-            if (side.isEmpty() && XmlRead::hasAttribute(xml, u"x"))
-                place.xPt = XmlRead::twipsToPt(attribute(xml, u"x"));
-            block.frame = place;
+        else if (name == u"framePr") {
+            block.frame = framePlaceOf(xml);
         }
         xml.skipCurrentElement();
     }
@@ -431,7 +442,8 @@ std::optional<QString> DocxStyles::numberText(const DocxListRef &list, const QLi
         return {};
     QString label = level.text;
     for (qsizetype i = levels.size() - 1; i >= 0; --i)
-        label.replace(QStringLiteral("%%1").arg(i + 1), numberAs(counts[i], levels[i].format));
+        label.replace(QStringLiteral("%%1").arg(i + 1),
+                      NumberText::of(counts[i], NumberText::fromDocx(levels[i].format)));
     return label.isEmpty() ? label : label + level.suffix;
 }
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "engine/import/NumberText.hpp"
 #include "engine/import/OfficeStyle.hpp"
 
 #include <QHash>
@@ -29,6 +30,22 @@ public:
 
     QSizeF    pageSizePt() const { return m_pageSizePt; }
     QMarginsF marginsPt()  const { return m_marginsPt; }
+
+    /// The page a master page lays out, with the room its header and footer
+    /// take whatever they hold and the gap they keep to the text.
+    struct PageSetup {
+        QSizeF    sizePt;
+        QMarginsF marginsPt;
+        double    headerRoomPt { 0.0 };
+        double    headerGapPt  { 0.0 };
+        double    footerRoomPt { 0.0 };
+        double    footerGapPt  { 0.0 };
+        NumberText::Format numberFormat { NumberText::Format::Decimal };
+    };
+    PageSetup pageSetup(const QString &masterPage) const;
+    // The master page a paragraph of this style begins, and the number its page gets.
+    QString            masterPageOf(const QString &styleName) const;
+    std::optional<int> pageNumberOf(const QString &styleName) const;
     QString   defaultFamily() const;
     double    defaultSizePt() const;
 
@@ -44,6 +61,8 @@ private:
         BlockStyle block;
         CellStyle  cell;
         double     columnWidthPt { 0.0 };
+        QString    masterPage;
+        std::optional<int> pageNumber;
     };
 
     QStringList chainFor(const QString &styleName) const;
@@ -58,6 +77,8 @@ private:
     QHash<QString, QString> m_fontFamilies;
     QHash<QString, bool>    m_listLevels;      // "Name/level" to numbered
     QString                 m_defaultStyle;
+    QHash<QString, PageSetup> m_pageLayouts;
+    QHash<QString, QString>   m_masterLayouts;
 
     QSizeF    m_pageSizePt { 595.0, 842.0 };
     QMarginsF m_marginsPt  { 56.7, 56.7, 56.7, 56.7 };

@@ -9,7 +9,11 @@ in [Building](building.md) and [Dependencies](dependencies.md).
 ## Version and documentation
 
 `version.txt` is the central version source. CMake reads it for `APP_VERSION`
-and package metadata, and the packaging scripts use it in filenames.
+and package metadata, and the packaging scripts use it in filenames. It holds
+plain numbers, the only form CMake's `project(VERSION)` accepts; the release
+stage is named in the README and the [roadmap](../ROADMAP.md). Release
+candidates are numbered 0.9.x, because the update check offers no update to a
+build that already reports the version of the newest tag.
 
 Before packaging, set the intended version and update the README's version and
 installation examples, [Installation](../user/installation.md), and any changed
@@ -132,4 +136,5 @@ the Core's commercial option with the Business-licensed module; see the
 
 Publish the verified artifacts and release notes for the intended tag on
 [GitHub Releases](https://github.com/NuIIskill/OpenPDF-Studio/releases), and
-keep the download page aligned. Note known limitations and the alpha status.
+keep the download page aligned. Note known limitations and the release stage
+from the [roadmap](../ROADMAP.md).

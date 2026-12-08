@@ -1,12 +1,12 @@
 #include "engine/import/DocxReader.hpp"
 
 #include "engine/import/DocumentBuilder.hpp"
+#include "engine/import/DocxReaderParts.hpp"
 #include "engine/import/DocxStyles.hpp"
 #include "engine/import/XmlRead.hpp"
 #include "engine/import/ZipArchive.hpp"
 
 #include <QCoreApplication>
-#include <QImage>
 #include <QHash>
 #include <QList>
 #include <QMarginsF>
@@ -15,47 +15,15 @@
 #include <QXmlStreamReader>
 
 using XmlRead::attribute;
+using DocxParts::Context;
+using DocxParts::readDrawing;
+using DocxParts::relationTarget;
 
 namespace {
 
 constexpr int MaxTableDepth = 5;
 
 QString tr(const char *text) { return QCoreApplication::translate("DocumentImport", text); }
-
-struct Context {
-    const ZipArchive &zip;
-    const DocxStyles &styles;
-    DocumentBuilder  &builder;
-    int tableDepth { 0 };
-    QList<bool> breaksAfterSections;
-    int sectionsRead { 0 };
-    QHash<int, QList<int>> listCounts;
-
-    // A field from its begin mark to its end mark; they can span runs.
-    struct Field {
-        QString instruction;
-        bool    inResult { false };
-        bool    wrote    { false };
-    };
-    QList<Field> fields;
-
-    // Set while a header or footer is read: its own relationships, and page
-    // numbers and framed paragraphs mean something there.
-    bool band { false };
-    const QHash<QString, QString> *relationships { nullptr };
-
-    // The headers and footers of the section being read, the place in the text
-    // where it began, and the parts read so far by their file.
-    DocumentBuilder::PageBands bands;
-    int sectionStart { 0 };
-    QHash<QString, std::shared_ptr<DocumentBuilder>> bandParts;
-};
-
-QString relationTarget(const Context &context, const QString &id)
-{
-    return context.relationships ? context.relationships->value(id)
-                                 : context.styles.relationshipTarget(id);
-}
 
 void readParagraph(QXmlStreamReader &xml, Context &context);
 bool readSectionProperties(QXmlStreamReader &xml, Context &context);
@@ -148,170 +116,26 @@ void readBorders(QXmlStreamReader &xml, std::optional<double> *width,
     if (found.isValid()) *color = found;
 }
 
-QHash<QStringView, QStringView> vmlStyle(QStringView style)
-{
-    QHash<QStringView, QStringView> values;
-    for (const QStringView part : style.tokenize(u';', Qt::SkipEmptyParts)) {
-        const qsizetype colon = part.indexOf(u':');
-        if (colon <= 0) continue;
-        values.insert(part.left(colon).trimmed(), part.mid(colon + 1).trimmed());
-    }
-    return values;
-}
-
-/// What a drawing says about itself: where it sits, what it shows and the text box it may carry.
-struct Drawing {
-    QSizeF        size;
-    QPointF       pagePosition;
-    QString       relationshipId;
-    QColor        fill;
-    QColor        stroke;
-    bool          anchored;
-    bool          behindText;
-    QString       boxText;
-    TextStyle     boxStyle;
-    Qt::Alignment boxAlign;
-};
-
-// A drawing carries its size and its relationship id somewhere below itself;
-// which way round depends on whether it is inline, anchored or a legacy VML
-// shape, so the whole subtree is scanned for the handful of elements that say
-// something.
-Drawing scanDrawing(QXmlStreamReader &xml)
-{
-    QSizeF  size;
-    QPointF pagePosition;
-    QString relationshipId;
-    QColor  fill;
-    QColor  stroke;
-    bool    anchored   = false;
-    bool    behindText = false;
-    bool    horizontal = true;
-
-    // A VML shape can carry a text box, and a document converted out of a PDF
-    // is made almost entirely of those. Only the text and the first run's
-    // formatting are taken; that is what such a box holds.
-    QString       boxText;
-    TextStyle     boxStyle;
-    Qt::Alignment boxAlign = Qt::AlignLeft | Qt::AlignTop;
-    bool          inTextBox = false;
-
-    for (int depth = 1; depth > 0 && !xml.atEnd();) {
-        const auto token = xml.readNext();
-        if (token == QXmlStreamReader::EndElement) { --depth; continue; }
-        if (token != QXmlStreamReader::StartElement) continue;
-
-        const QStringView name = xml.name();
-
-        if (name == u"t" && inTextBox) {
-            boxText += xml.readElementText();
-            continue;
-        }
-        if (name == u"posOffset") {
-            const double offset = XmlRead::emuToPt(xml.readElementText());
-            if (horizontal) pagePosition.setX(offset);
-            else            pagePosition.setY(offset);
-            continue;               // the reader already sits on the closing tag
-        }
-        ++depth;
-
-        if (name == u"textbox") {
-            inTextBox = true;
-        } else if (name == u"br" && inTextBox) {
-            boxText += QLatin1Char('\n');
-        } else if (name == u"jc" && inTextBox) {
-            const QStringView value = attribute(xml, u"val");
-            if (value == QStringView(u"center")) boxAlign = Qt::AlignHCenter | Qt::AlignTop;
-            else if (value == QStringView(u"right") || value == QStringView(u"end"))
-                boxAlign = Qt::AlignRight | Qt::AlignTop;
-        } else if (name == u"rPr" && inTextBox && !boxStyle.sizePt) {
-            boxStyle = DocxStyles::readRunProperties(xml);
-            --depth;                 // readRunProperties consumed the element
-        } else if (name == u"anchor") {
-            anchored   = true;
-            behindText = attribute(xml, u"behindDoc") == QStringView(u"1");
-        } else if (name == u"positionH") {
-            horizontal = true;
-        } else if (name == u"positionV") {
-            horizontal = false;
-        } else if (name == u"extent") {
-            size = QSizeF(XmlRead::emuToPt(attribute(xml, u"cx")),
-                          XmlRead::emuToPt(attribute(xml, u"cy")));
-        } else if (name == u"blip") {
-            relationshipId = attribute(xml, u"embed").toString();
-        } else if (name == u"imagedata") {
-            relationshipId = attribute(xml, u"id").toString();
-        } else if (name == u"rect" || name == u"roundrect" || name == u"oval"
-                   || name == u"shape" || name == u"background") {
-            const auto style = vmlStyle(attribute(xml, u"style"));
-            const QSizeF shapeSize(XmlRead::odfLengthToPt(style.value(u"width")),
-                                   XmlRead::odfLengthToPt(style.value(u"height")));
-            if (!shapeSize.isEmpty()) {
-                size = shapeSize;
-                pagePosition = QPointF(XmlRead::odfLengthToPt(style.value(u"margin-left")),
-                                       XmlRead::odfLengthToPt(style.value(u"margin-top")));
-            }
-            // A negative stacking order is Word's way of saying "behind the text".
-            if (style.value(u"z-index").toDouble() < 0.0) {
-                anchored   = true;
-                behindText = true;
-            }
-            if (attribute(xml, u"filled") != QStringView(u"f"))
-                fill = XmlRead::hexColor(attribute(xml, u"fillcolor"));
-            if (attribute(xml, u"stroked") != QStringView(u"f"))
-                stroke = XmlRead::hexColor(attribute(xml, u"strokecolor"));
-        }
-    }
-
-    return { size, pagePosition, relationshipId, fill, stroke, anchored, behindText, boxText, boxStyle, boxAlign };
-}
-
-void readDrawing(QXmlStreamReader &xml, Context &context)
-{
-    const auto [size, pagePosition, relationshipId, fill, stroke, anchored, behindText, boxText, boxStyle, boxAlign]
-        = scanDrawing(xml);
-
-    QImage image;
-    if (!relationshipId.isEmpty()) {
-        QString target = relationTarget(context, relationshipId);
-        while (target.startsWith(QLatin1String("../"))) target = target.mid(3);
-        if (target.startsWith(QLatin1Char('/'))) target = target.mid(1);
-        else if (!target.isEmpty())              target.prepend(QStringLiteral("word/"));
-        if (!target.isEmpty()) image.loadFromData(context.zip.read(target));
-    }
-
-    // Anything that sits behind the text is placed on the page, not in the flow:
-    // putting it in the flow would push the real content around, and leaving it
-    // out drops the panels and bands a designed document is made of.
-    if (anchored || !boxText.isEmpty()) {
-        DocumentBuilder::Decoration decoration;
-        decoration.pageRectPt = QRectF(pagePosition, size);
-        decoration.fill       = fill;
-        decoration.stroke     = stroke;
-        decoration.text       = boxText;
-        decoration.textStyle  = context.styles.themed(boxStyle);
-        decoration.textAlign  = boxAlign;
-        if (behindText) decoration.image = image;
-        context.builder.addDecoration(decoration);
-
-        // A wide band flush with the top edge is a page header: the paragraph
-        // it hangs on is the one that opens that page.
-        if (behindText && fill.isValid() && pagePosition.y() <= 1.0
-                && size.width() >= 200.0 && size.height() >= 4.0)
-            context.builder.markPageStart();
-        if (!behindText && !image.isNull()) context.builder.appendImage(image, size);
-        return;
-    }
-
-    if (!image.isNull()) context.builder.appendImage(image, size);
-}
-
 DocumentBuilder::PageField pageFieldOf(const QString &instruction)
 {
     const QString word = instruction.trimmed().section(u' ', 0, 0).toUpper();
-    if (word == u"PAGE")                                return DocumentBuilder::PageField::Page;
-    if (word == u"NUMPAGES" || word == u"SECTIONPAGES") return DocumentBuilder::PageField::Pages;
+    if (word == u"PAGE")         return DocumentBuilder::PageField::Page;
+    if (word == u"NUMPAGES")     return DocumentBuilder::PageField::Pages;
+    if (word == u"SECTIONPAGES") return DocumentBuilder::PageField::SectionPages;
     return DocumentBuilder::PageField::None;
+}
+
+// "PAGE \* roman": the field writes its number its own way.
+std::optional<NumberText::Format> numberFormatOf(const QString &instruction)
+{
+    const qsizetype at = instruction.indexOf(QLatin1String("\\*"));
+    const QString name = at < 0 ? QString() : instruction.mid(at + 2).trimmed().section(u' ', 0, 0);
+    if (name == u"roman")      return NumberText::Format::LowerRoman;
+    if (name == u"ROMAN")      return NumberText::Format::UpperRoman;
+    if (name == u"alphabetic") return NumberText::Format::LowerLetter;
+    if (name == u"ALPHABETIC") return NumberText::Format::UpperLetter;
+    if (name.compare(u"Arabic", Qt::CaseInsensitive) == 0) return NumberText::Format::Decimal;
+    return {};
 }
 
 // In a header or footer the result of a page field stands for the number of
@@ -328,11 +152,11 @@ void readFieldMark(Context &context, QStringView type, const TextStyle &style)
                                                          : DocumentBuilder::PageField::None;
     if (type == u"separate") {
         field.inResult = true;
-        context.builder.setPageField(kind);
+        context.builder.setPageField(kind, numberFormatOf(field.instruction));
     } else if (type == u"end") {
         // A field Word never worked out has no result to stand for the number.
         if (kind != DocumentBuilder::PageField::None && !field.wrote) {
-            context.builder.setPageField(kind);
+            context.builder.setPageField(kind, numberFormatOf(field.instruction));
             context.builder.appendText(QStringLiteral("0"), style);
         }
         context.builder.setPageField(DocumentBuilder::PageField::None);
@@ -413,11 +237,7 @@ void readParagraphLook(QXmlStreamReader &xml, Context &context, ParagraphLook &l
     if (look.number)
         look.block.merge(context.styles.levelsFor(look.list).at(look.list.level).block);
     look.block.merge(direct);
-    // In a header or footer a framed paragraph is set at its own place.
-    if (context.band && look.block.frame) {
-        look.framed = true;
-        context.builder.startFloating(*look.block.frame);
-    }
+    look.framed = look.block.frame.has_value();
     if (pageBreakBefore) context.builder.appendPageBreak();
 }
 
@@ -429,17 +249,19 @@ void readParagraph(QXmlStreamReader &xml, Context &context)
     look.text  = context.styles.textFor({});
     look.mark  = look.text;
     bool started = false;
+    // A framed paragraph goes into its frame, a document of its own.
+    std::optional<Context> frame;
+    Context *into = &context;
 
     auto start = [&] {
         if (started) return;
         started = true;
-        if (look.framed) return;
         std::optional<ListStyle> listStyle;
         if (look.list.numberId > 0 && !look.number)
             listStyle = ListStyle { context.styles.isNumbered(look.list), qBound(0, look.list.level, 8) };
-        context.builder.startParagraph(look.block, listStyle);
+        into->builder.startParagraph(look.block, listStyle);
         // The number is set like the paragraph mark, not like the text.
-        if (look.number) context.builder.appendText(*look.number, look.mark);
+        if (look.number) into->builder.appendText(*look.number, look.mark);
     };
 
     int     wrappers   = 0;
@@ -453,12 +275,21 @@ void readParagraph(QXmlStreamReader &xml, Context &context)
             linkDepth = 0;
         }
         if (wrappers < fieldDepth) {
-            context.builder.setPageField(DocumentBuilder::PageField::None);
+            into->builder.setPageField(DocumentBuilder::PageField::None);
             fieldDepth = 0;
         }
 
         if (name == u"pPr" && !started) {
             readParagraphLook(xml, context, look);
+            if (look.framed) {
+                // In a header or footer it always has a place of its own.
+                frame.emplace(Context { context.zip, context.styles,
+                                        context.band ? context.builder.floating(*look.block.frame)
+                                                     : context.builder.framed(*look.block.frame) });
+                frame->band          = context.band;
+                frame->relationships = context.relationships;
+                into = &*frame;
+            }
             continue;
         }
 
@@ -475,8 +306,9 @@ void readParagraph(QXmlStreamReader &xml, Context &context)
         }
         if (name == u"fldSimple") {
             // Stepped into as well: a field whose marks and result are one element.
+            const QString instruction = attribute(xml, u"instr").toString();
             if (context.band)
-                context.builder.setPageField(pageFieldOf(attribute(xml, u"instr").toString()));
+                into->builder.setPageField(pageFieldOf(instruction), numberFormatOf(instruction));
             fieldDepth = ++wrappers;
             continue;
         }
@@ -486,16 +318,15 @@ void readParagraph(QXmlStreamReader &xml, Context &context)
         if (name == u"r") {
             TextStyle runStyle = look.text;
             if (!link.isEmpty()) runStyle.link = link;
-            readRun(xml, context, runStyle);
+            readRun(xml, *into, runStyle);
         } else {
-            if (name == u"bookmarkStart") context.builder.addTarget(attribute(xml, u"name").toString());
+            if (name == u"bookmarkStart") into->builder.addTarget(attribute(xml, u"name").toString());
             xml.skipCurrentElement();
         }
     }
     start();
-    if (fieldDepth) context.builder.setPageField(DocumentBuilder::PageField::None);
-    if (look.framed) context.builder.endFloating();
-    else             context.builder.endParagraph(look.mark);
+    if (fieldDepth) into->builder.setPageField(DocumentBuilder::PageField::None);
+    into->builder.endParagraph(look.mark);
     if (look.closesSection) context.sectionStart = context.builder.position();
     if (look.sectionEnds) context.builder.appendPageBreak();
 }
@@ -618,10 +449,20 @@ void readTable(QXmlStreamReader &xml, Context &context)
     }
 }
 
-// Whether each section but the last ends in a page break. The section after
-// it decides: it starts on a new page unless it is continuous and keeps the
-// page size.
-QList<bool> breaksAfterSections(const QByteArray &data)
+QSizeF pageSizeOf(QXmlStreamReader &xml)
+{
+    QSizeF size(XmlRead::twipsToPt(attribute(xml, u"w")), XmlRead::twipsToPt(attribute(xml, u"h")));
+    if (attribute(xml, u"orient") == QStringView(u"landscape") && size.width() < size.height())
+        size.transpose();
+    return size;
+}
+
+// A first pass over the sections. The whole document is laid out on the page
+// of the first one, which has to be known before its frames can be placed.
+// The result says whether each section but the last ends in a page break: the
+// section after it decides, it starts on a new page unless it is continuous
+// and keeps the page size.
+QList<bool> scanSections(const QByteArray &data, DocumentBuilder &builder)
 {
     struct Section { bool continuous { false }; QString size; };
     QList<Section> sections;
@@ -638,6 +479,12 @@ QList<bool> breaksAfterSections(const QByteArray &data)
         } else if (depth == 1 && xml.name() == u"pgSz") {
             sections.last().size = attribute(xml, u"w").toString() + u'x'
                                   + attribute(xml, u"h");
+            if (sections.size() == 1) builder.setPageSizePt(pageSizeOf(xml));
+        } else if (depth == 1 && sections.size() == 1 && xml.name() == u"pgMar") {
+            builder.setMarginsPt(QMarginsF(XmlRead::twipsToPt(attribute(xml, u"left")),
+                                           XmlRead::twipsToPt(attribute(xml, u"top")),
+                                           XmlRead::twipsToPt(attribute(xml, u"right")),
+                                           XmlRead::twipsToPt(attribute(xml, u"bottom"))));
         }
     }
     QList<bool> breaks;
@@ -684,8 +531,7 @@ std::shared_ptr<DocumentBuilder> readBand(Context &context, const QString &id)
     return band;
 }
 
-// The whole document is laid out on the first section's page. The result says
-// whether a page break follows the section.
+// The result says whether a page break follows the section.
 bool readSectionProperties(QXmlStreamReader &xml, Context &context)
 {
     if (context.band) {
@@ -696,6 +542,8 @@ bool readSectionProperties(QXmlStreamReader &xml, Context &context)
     // A header or footer the section does not name again stays the one before.
     DocumentBuilder::PageBands bands = context.bands;
     bands.firstPageDiffers = false;
+    bands.firstNumber.reset();
+    bands.numberFormat     = NumberText::Format::Decimal;
     bands.evenPagesDiffer  = context.styles.evenPagesDiffer();
     bands.startPosition    = context.sectionStart;
     while (xml.readNextStartElement()) {
@@ -709,23 +557,12 @@ bool readSectionProperties(QXmlStreamReader &xml, Context &context)
             band = readBand(context, attribute(xml, u"id").toString());
         } else if (name == u"titlePg") {
             bands.firstPageDiffers = XmlRead::onOff(attribute(xml, u"val"));
+        } else if (name == u"pgNumType") {
+            if (XmlRead::hasAttribute(xml, u"start")) bands.firstNumber = attribute(xml, u"start").toInt();
+            bands.numberFormat = NumberText::fromDocx(attribute(xml, u"fmt"));
         } else if (name == u"pgMar") {
             bands.headerTopPt    = XmlRead::twipsToPt(attribute(xml, u"header"));
             bands.footerBottomPt = XmlRead::twipsToPt(attribute(xml, u"footer"));
-        }
-        if (index == 0 && name == u"pgSz") {
-            QSizeF size(XmlRead::twipsToPt(attribute(xml, u"w")),
-                        XmlRead::twipsToPt(attribute(xml, u"h")));
-            if (attribute(xml, u"orient") == QStringView(u"landscape")
-                    && size.width() < size.height())
-                size.transpose();
-            context.builder.setPageSizePt(size);
-        } else if (index == 0 && name == u"pgMar") {
-            context.builder.setMarginsPt(
-                QMarginsF(XmlRead::twipsToPt(attribute(xml, u"left")),
-                          XmlRead::twipsToPt(attribute(xml, u"top")),
-                          XmlRead::twipsToPt(attribute(xml, u"right")),
-                          XmlRead::twipsToPt(attribute(xml, u"bottom"))));
         }
         xml.skipCurrentElement();
     }
@@ -749,7 +586,7 @@ bool DocxReader::read(const ZipArchive &zip, DocumentBuilder &builder, QString *
     builder.setDefaultFont(styles.defaultText().family.value_or(QString()),
                            styles.defaultText().sizePt.value_or(0.0));
 
-    Context context { zip, styles, builder, 0, breaksAfterSections(data) };
+    Context context { zip, styles, builder, 0, scanSections(data, builder) };
     QXmlStreamReader xml(data);
 
     while (xml.readNextStartElement()) {

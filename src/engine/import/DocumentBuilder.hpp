@@ -1,5 +1,6 @@
 #pragma once
 
+#include "engine/import/NumberText.hpp"
 #include "engine/import/OfficeStyle.hpp"
 
 #include <QColor>
@@ -43,22 +44,33 @@ public:
     // The text that comes next is a place links can lead to, under this name.
     void addTarget(const QString &name);
 
-    enum class PageField { None, Page, Pages };
+    enum class PageField { None, Page, Pages, SectionPages };
     // Text added while a field is set stands for a page number, which is
-    // filled in for every page a header or footer is drawn on.
-    void setPageField(PageField field);
+    // filled in for every page a header or footer is drawn on: written the
+    // way its section counts unless the field names its own.
+    void setPageField(PageField field, std::optional<NumberText::Format> format = {});
 
-    /// A short text at a place of its own beside the flow, as Word frames the
-    /// page number of a footer. It hangs on the paragraph that comes after it.
+    /// Paragraphs at a place of their own beside the flow, as Word frames the
+    /// page number of a footer: a document of its own, hung on the paragraph
+    /// that comes after it.
     struct Floating {
-        QString    text;
-        TextStyle  style;
+        std::shared_ptr<DocumentBuilder> content;
         FramePlace place;
         int        anchorPosition { -1 };
     };
-    void startFloating(const FramePlace &place);
-    void endFloating();
+    // The frame a paragraph with this place goes into: the one before it if
+    // that has the same place, as Word joins them, or a new one.
+    DocumentBuilder &floating(const FramePlace &place);
     const QList<Floating> &floatings() const;
+    // The same for a paragraph of the text itself, which is written to the
+    // builder returned. A frame with a fixed place on the page, or one the
+    // page margin holds, stands there like the one of a footer. In the text it
+    // hangs at the left or the right with the lines after it flowing around
+    // it, or stands between the paragraphs.
+    DocumentBuilder &framed(const FramePlace &place);
+    // Frames with a fixed place on the page go beside their paragraphs as
+    // well: for a document in which they would stand on its text.
+    void setFramesBesideText(bool beside);
 
     /// The headers and footers of the pages from a place in the text on, each
     /// a document of its own.
@@ -70,8 +82,19 @@ public:
         // From the page's top and bottom edge.
         double headerTopPt      { 0.0 };
         double footerBottomPt   { 0.0 };
+        // What an odt keeps for them whatever they hold: the least height of
+        // the band with the gap to the text in it, and that gap.
+        double headerRoomPt     { 0.0 };
+        double headerGapPt      { 0.0 };
+        double footerRoomPt     { 0.0 };
+        double footerGapPt      { 0.0 };
+        // An odt hangs the footer under the text; Word stands it on its distance to the edge.
+        bool   footerHangs      { false };
         // The text up to here belongs to the bands before these.
         int    startPosition    { 0 };
+        // Where the page numbers start anew, and how they are written.
+        std::optional<int> firstNumber;
+        NumberText::Format numberFormat { NumberText::Format::Decimal };
     };
     void addPageBands(const PageBands &bands);
     const QList<PageBands> &pageBands() const;
@@ -118,10 +141,9 @@ public:
     // On a paragraph: one character per tab stop, the one that fills the gap
     // up to that stop, or a space.
     static constexpr int LeaderProperty = QTextFormat::UserProperty + 1;
-    // On text: the PageField it stands for.
+    // On text: the PageField it stands for, and above FieldFormats the format it names, plus one.
     static constexpr int FieldProperty = QTextFormat::UserProperty + 2;
-    // In a floating text: the characters that stand for the page number and the page count.
-    static constexpr char16_t PageMark = 0xE000, PagesMark = 0xE001;
+    static constexpr int FieldFormats  = 16;
 
     // The document is laid out for a device of this resolution, so its lengths
     // are in pixels of that device while fonts stay in points. Qt lays out no

@@ -3,12 +3,15 @@ target_sources(OpenPDFStudio PRIVATE
     DocumentBuilder.hpp
     DocumentImport.cpp
     DocumentImport.hpp
+    DocxDrawing.cpp
     DocxReader.cpp
     DocxReader.hpp
+    DocxReaderParts.hpp
     DocxStyles.cpp
     DocxStyles.hpp
     ImageImport.cpp
     ImageImport.hpp
+    NumberText.hpp
     OdfStyles.cpp
     OdfStyles.hpp
     OdtReader.cpp
