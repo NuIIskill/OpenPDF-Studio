@@ -5,8 +5,10 @@
 #include "engine/render/PdfRenderer.hpp"
 
 #include <QLabel>
+#include <QTimer>
 #include <QWidget>
 
+#include <algorithm>
 #include <cmath>
 
 namespace {
@@ -146,4 +148,49 @@ void PageLayoutEngine::showBase(int page, QImage image)
     }
     PageView::setPicture(lbl, pm);
     m_rendered.insert(page, { pm, m_zoom, version });
+}
+
+bool PageLayoutEngine::holdTile(int page, int zoom, int version, const QRect &area, const QImage &image)
+{
+    // The tiles that replace a page's older state wait for each other, so a change
+    // shows at once instead of tile by tile; each one coming in gives the others
+    // another moment, never more than a few together.
+    if (m_releasing || !m_tiles.showsOlder(page, area, zoom, version)) return false;
+    m_heldTiles.removeIf([&](const HeldTile &t) {
+        return t.page == page && (t.zoom != zoom || t.version != version || t.area == area);
+    });
+    m_heldTiles.append({ page, zoom, version, area, image });
+    const auto held = [&](const QRect &cell) {
+        return std::any_of(m_heldTiles.cbegin(), m_heldTiles.cend(),
+                           [&](const HeldTile &t) { return t.page == page && t.area == cell; });
+    };
+    for (const QRect &cell : PageTiles::cells(wantedTile(page, false), fullPixels(page))) {
+        if (!m_tiles.showsOlder(page, cell, zoom, version) || held(cell)) continue;
+        if (!m_holdTimer) {
+            m_holdTimer = new QTimer(this);
+            m_holdTimer->setSingleShot(true);
+            m_holdTimer->setInterval(250);
+            connect(m_holdTimer, &QTimer::timeout, this, [this]() { releaseTiles(-1); });
+        }
+        constexpr int kHoldMostMs = 1500;
+        if (!m_holdTimer->isActive()) m_holdSince.start();
+        if (m_holdSince.elapsed() < kHoldMostMs) m_holdTimer->start();
+        return true;
+    }
+    releaseTiles(page);
+    return true;
+}
+
+void PageLayoutEngine::releaseTiles(int page)
+{
+    QList<HeldTile> release;
+    m_heldTiles.removeIf([&](const HeldTile &t) {
+        if (page >= 0 && t.page != page) return false;
+        release.append(t);
+        return true;
+    });
+    m_releasing = true;
+    for (const HeldTile &t : std::as_const(release))
+        showRendered(t.page, t.zoom, t.version, t.area, t.image, 0);
+    m_releasing = false;
 }

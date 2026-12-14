@@ -29,7 +29,16 @@ public:
     {
         exact = geometry;
         setGeometry(geometry.toAlignedRect());
+        // At a fractional scale the widget reaches past its tile into the
+        // neighbour's pixels, which have to show through there; at the edge
+        // of the page its frame does.
+        if (!fills() || !inFrame()) setAttribute(Qt::WA_OpaquePaintEvent, false);
     }
+
+    bool fills() const { return QRectF(geometry()) == exact; }
+
+    QRect frameInside() const { return parentWidget() ? parentWidget()->contentsRect().translated(-pos()) : rect(); }
+    bool inFrame() const { return frameInside().contains(rect()); }
 
     // The tile's own pixels, so they can be changed in place.
     void own()
@@ -48,9 +57,11 @@ protected:
     void paintEvent(QPaintEvent *e) override
     {
         QPainter painter(this);
+        // The page's frame stays visible over a tile, as it does over the page.
+        painter.setClipRect(e->rect() & frameInside());
         // The device pixels of the tile shown in its own coordinates.
         const QRectF tile = standIn ? exact.translated(-QPointF(pos()))
-                                    : QRectF(QPointF(), QSizeF(source.size()) / dpr);
+                                    : QRectF(exact.topLeft() - QPointF(pos()), QSizeF(source.size()) / dpr);
         const qreal sx = tile.width() / qMax(1, source.width());
         const qreal sy = tile.height() / qMax(1, source.height());
         QRect from = source.intersected(image.rect());
@@ -66,7 +77,6 @@ protected:
             painter.drawImage(to, image, from);
             return;
         }
-        painter.setClipRect(e->rect());
         painter.drawImage(to, image, from);
     }
 };
@@ -285,6 +295,15 @@ bool PageTiles::has(int page, const QRect &cell, int zoom, int version) const
         && it->pixels == cell && it->partial.isNull();
 }
 
+bool PageTiles::showsOlder(int page, const QRect &cell, int zoom, int version) const
+{
+    const auto tiles = m_tiles.constFind(page);
+    if (tiles == m_tiles.cend()) return false;
+    const auto it = tiles->constFind(key(cell));
+    return it != tiles->cend() && it->widget && it->zoom == zoom && it->version != version
+        && it->pixels == cell;
+}
+
 bool PageTiles::covers(int page, const QRect &pixels, const QSize &pageSize, int zoom,
                        int version) const
 {
@@ -371,7 +390,7 @@ void PageTiles::adopt(QLabel *pageLabel, int page, const QRect &area, const QIma
             v->source = merged.rect();
             v->valid  = covered.translated(-cell.topLeft());
             tile.partial = covered == cell ? QRect() : covered;
-            v->setAttribute(Qt::WA_OpaquePaintEvent, tile.partial.isNull());
+            v->setAttribute(Qt::WA_OpaquePaintEvent, tile.partial.isNull() && v->fills() && v->inFrame());
             v->update();
             continue;
         }

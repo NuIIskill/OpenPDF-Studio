@@ -76,7 +76,7 @@ QImage PdfiumBackend::renderFormPage(int page, const QSize &px, const QRect &tar
     if (!syncForms(session.formValues(), session.formDesign())) return {};
     FPDF_PAGE pg = FPDF_LoadPage(m_formDoc, page);
     if (!pg) return {};
-    PdfiumEdits::applyToPage(m_formDoc, pg, page, session);
+    PdfiumEdits::applyToPage(m_formDoc, pg, page, m_path, session);
     PdfiumEdits::showNoteHighlights(pg, page, &session);
 
     QImage rendered;

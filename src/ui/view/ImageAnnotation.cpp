@@ -1,16 +1,15 @@
 #include "ui/view/ImageAnnotation.hpp"
 
 #include <QAbstractScrollArea>
-#include <QLabel>
 #include <QPushButton>
 #include <QScrollBar>
 #include <QTimerEvent>
-#include <QVBoxLayout>
 #include <QMouseEvent>
 #include <QEnterEvent>
 #include <QKeyEvent>
 #include <QPainter>
 #include <QPixmap>
+#include <QMoveEvent>
 #include <QResizeEvent>
 #include <QContextMenuEvent>
 
@@ -30,17 +29,6 @@ ImageAnnotation::ImageAnnotation(const QString &imagePath, QWidget *parent)
     setMinimumSize(MIN_W, MIN_H);
     setMouseTracking(true);
     setFocusPolicy(Qt::ClickFocus);
-
-    auto *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(2, 2, 2, 2);
-    layout->setSpacing(0);
-
-    m_imgLabel = new QLabel(this);
-    m_imgLabel->setAlignment(Qt::AlignCenter);
-    m_imgLabel->setAttribute(Qt::WA_TransparentForMouseEvents, true);
-    // The page render already shows the image; the label only follows a drag or resize.
-    m_imgLabel->hide();
-    layout->addWidget(m_imgLabel);
 
     m_deleteBtn = new QPushButton(QStringLiteral("✕"), this);
     m_deleteBtn->setFixedSize(20, 20);
@@ -67,17 +55,64 @@ void ImageAnnotation::setOriginalPixmap(const QPixmap &px)
 
 void ImageAnnotation::updateScaledPixmap()
 {
-    if (m_origPixmap.isNull()) return;
-    const QSize inner(width() - 4, height() - 4);
-    if (inner.isEmpty()) return;
-    m_imgLabel->setPixmap(m_origPixmap.scaled(inner, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    if (m_origPixmap.isNull() || size().isEmpty()) return;
+    // As the page will show it: filling the whole box, stretched with it.
+    const qreal dpr = devicePixelRatioF();
+    QPixmap shown = m_origPixmap.scaled(size() * dpr, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+    shown.setDevicePixelRatio(dpr);
+    m_shown = shown;
+    m_look = false;
+    if (m_showing) update();
+}
+
+void ImageAnnotation::showLook(const QPixmap &look)
+{
+    // The page's own render of the picture, as it will show once dropped; until the next one
+    // comes it moves and stretches with the box.
+    m_shown = look;
+    m_look = true;
+    if (m_showing) update();
+}
+
+void ImageAnnotation::settle()
+{
+    // The page shows the image where it was dropped; until then this does.
+    if (m_dragging || m_resizing || !m_showing) return;
+    m_showing = false;
+    update();
+}
+
+void ImageAnnotation::unmark()
+{
+    hover(false);
+    clearFocus();
+}
+
+void ImageAnnotation::hover(bool on)
+{
+    const bool came = on && !m_hovered;
+    m_hovered = on;
+    if (on) {
+        m_deleteBtn->move(width() - 22, 2);
+        m_deleteBtn->raise();
+    }
+    m_deleteBtn->setVisible(on);
+    update();
+    if (came) Q_EMIT pointedAt();
 }
 
 void ImageAnnotation::resizeEvent(QResizeEvent *e)
 {
     QFrame::resizeEvent(e);
-    updateScaledPixmap();
+    if (!m_look) updateScaledPixmap();
     if (m_hovered) m_deleteBtn->move(width() - 22, 2);
+    if (m_taken) m_rest.start(0, this);
+}
+
+void ImageAnnotation::moveEvent(QMoveEvent *e)
+{
+    QFrame::moveEvent(e);
+    if (m_taken) m_rest.start(0, this);
 }
 
 void ImageAnnotation::setEditActive(bool on)
@@ -90,9 +125,15 @@ void ImageAnnotation::setEditActive(bool on)
 void ImageAnnotation::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
+    // The page render already shows the image; this only follows a drag or resize.
+    if (m_showing && !m_shown.isNull()) {
+        p.setRenderHint(QPainter::SmoothPixmapTransform);
+        p.drawPixmap(QRectF(rect()), m_shown, QRectF(m_shown.rect()));
+    }
     p.setRenderHint(QPainter::Antialiasing);
 
-    if (m_editActive) {
+    // Framed only while it is selected, under the pointer or moved.
+    if (m_editActive && (m_hovered || hasFocus() || m_dragging || m_resizing)) {
         p.setPen(QPen(m_hovered ? QColor("#3B82F6") : QColor("#94A3B8"), 1.5));
         p.setBrush(Qt::NoBrush);
         p.drawRect(rect().adjusted(1, 1, -2, -2));
@@ -111,23 +152,30 @@ bool ImageAnnotation::isInResizeHandle(const QPoint &pt) const
                  RESIZE_SZ + 6, RESIZE_SZ + 6).contains(pt);
 }
 
+void ImageAnnotation::focusInEvent(QFocusEvent *e)
+{
+    QFrame::focusInEvent(e);
+    // Taken by a click, it is under the pointer before its enter event arrives.
+    if (e->reason() == Qt::MouseFocusReason && m_editActive) hover(true);
+    update();
+}
+
+void ImageAnnotation::focusOutEvent(QFocusEvent *e)
+{
+    QFrame::focusOutEvent(e);
+    update();
+}
+
 void ImageAnnotation::enterEvent(QEnterEvent *e)
 {
     QFrame::enterEvent(e);
-    if (!m_editActive) return;
-    m_hovered = true;
-    m_deleteBtn->move(width() - 22, 2);
-    m_deleteBtn->raise();
-    m_deleteBtn->show();
-    update();
+    if (m_editActive) hover(true);
 }
 
 void ImageAnnotation::leaveEvent(QEvent *e)
 {
     QFrame::leaveEvent(e);
-    m_hovered = false;
-    m_deleteBtn->hide();
-    update();
+    hover(false);
 }
 
 void ImageAnnotation::mousePressEvent(QMouseEvent *e)
@@ -138,7 +186,6 @@ void ImageAnnotation::mousePressEvent(QMouseEvent *e)
             m_resizing     = true;
             m_resizeOrigin = e->globalPosition().toPoint();
             m_sizeAtResize = size();
-            m_imgLabel->show();
             setCursor(Qt::SizeFDiagCursor);
             grabMouse(Qt::SizeFDiagCursor);
             e->accept();
@@ -147,7 +194,6 @@ void ImageAnnotation::mousePressEvent(QMouseEvent *e)
         m_dragging      = true;
         m_posBeforeDrag = pos();
         m_dragOff       = e->pos();
-        m_imgLabel->show();
         setCursor(Qt::SizeAllCursor);
         grabMouse(Qt::SizeAllCursor);
         e->accept();
@@ -170,6 +216,7 @@ void ImageAnnotation::mouseMoveEvent(QMouseEvent *e)
             newW = qRound(w0 * f);
             newH = qRound(h0 * f);
         }
+        if (QSize(newW, newH) != size()) take();
         resize(newW, newH);
         if (m_hovered) m_deleteBtn->move(width() - 22, 2);
         e->accept();
@@ -202,11 +249,27 @@ void ImageAnnotation::followPointer()
         newPos.setX(qBound(m_dragArea.left(), newPos.x() + half.x(), m_dragArea.right())  - half.x());
         newPos.setY(qBound(m_dragArea.top(),  newPos.y() + half.y(), m_dragArea.bottom()) - half.y());
     }
+    if (newPos != pos()) take();
     move(newPos);
+}
+
+void ImageAnnotation::take()
+{
+    if (m_taken) return;
+    m_taken = true;
+    if (m_look) updateScaledPixmap();
+    m_showing = true;
+    update();
+    Q_EMIT taken();
 }
 
 void ImageAnnotation::timerEvent(QTimerEvent *e)
 {
+    if (e->timerId() == m_rest.timerId()) {
+        m_rest.stop();
+        if (m_taken) Q_EMIT lookWanted();
+        return;
+    }
     if (e->timerId() != m_edgeScroll.timerId()) { QFrame::timerEvent(e); return; }
 
     QAbstractScrollArea *area = nullptr;
@@ -250,9 +313,9 @@ void ImageAnnotation::keyPressEvent(QKeyEvent *e)
 void ImageAnnotation::mouseReleaseEvent(QMouseEvent *e)
 {
     if (e->button() == Qt::LeftButton && (m_resizing || m_dragging)) {
-        m_resizing = m_dragging = false;
+        m_resizing = m_dragging = m_taken = false;
+        m_rest.stop();
         m_edgeScroll.stop();
-        m_imgLabel->hide();
         releaseMouse();
         setCursor(Qt::SizeAllCursor);
         Q_EMIT geometryChanged(geometry());

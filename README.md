@@ -14,6 +14,8 @@ The [roadmap](docs/ROADMAP.md) lists the stages up to 1.0.
 *The document view. See [Getting started](docs/user/getting-started.md).
 Sample document: [NLBK Niedersachsen test PDF](https://www.nlbk.niedersachsen.de/download/164891/Test-pdf_3.pdf).*
 
+A [70-second trailer](https://youtu.be/pCZNVfIaFIk) on YouTube shows the main features.
+
 ## Key features
 
 - Read several documents in tabs, which can be pulled out into windows of their
@@ -58,7 +60,7 @@ Feature availability depends on the components included in a build. The
 ## Installation
 
 Download a package from [GitHub Releases](https://github.com/NuIIskill/OpenPDF-Studio/releases)
-or the [website](https://openpdf-studio.nullskill.de/).
+or the [website](https://openpdf-studio.com/).
 
 On Linux, install the RPM or DEB with your package manager, or run the AppImage:
 

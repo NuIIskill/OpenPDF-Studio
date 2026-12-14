@@ -11,14 +11,25 @@ target_sources(OpenPDFStudio PRIVATE
     DocxStyles.hpp
     ImageImport.cpp
     ImageImport.hpp
+    NumberFormat.cpp
+    NumberFormat.hpp
     NumberText.hpp
     OdfStyles.cpp
     OdfStyles.hpp
     OdtReader.cpp
     OdtReader.hpp
     OfficeStyle.hpp
+    SheetPages.cpp
+    SheetPages.hpp
+    SheetPagesParts.hpp
+    SheetText.cpp
+    Spreadsheet.hpp
     TextDocumentPdf.cpp
     TextDocumentPdf.hpp
+    XlsxReader.cpp
+    XlsxReader.hpp
+    XlsxStyles.cpp
+    XlsxStyles.hpp
     XmlRead.hpp
     ZipArchive.cpp
     ZipArchive.hpp

@@ -5,7 +5,6 @@
 #include <QPixmap>
 
 QT_BEGIN_NAMESPACE
-class QLabel;
 class QPushButton;
 QT_END_NAMESPACE
 
@@ -20,6 +19,10 @@ public:
     void setOriginalPixmap(const QPixmap &px);
 
     void setDragArea(const QRect &allPages) { m_dragArea = allPages; }
+    void settle();
+    void unmark();
+    bool isPointedAt() const { return m_hovered; }
+    void showLook(const QPixmap &look);
 
 Q_SIGNALS:
     void deleteRequested();
@@ -27,6 +30,9 @@ Q_SIGNALS:
     void cutRequested();
     void pasteRequested();
     void geometryChanged(const QRect &newGeometry);
+    void taken();
+    void pointedAt();
+    void lookWanted();
     void contextMenuRequested(const QPoint &globalPos);
 
 protected:
@@ -35,22 +41,28 @@ protected:
     void mouseReleaseEvent(QMouseEvent *e) override;
     void enterEvent(QEnterEvent *e) override;
     void leaveEvent(QEvent *e) override;
+    void focusInEvent(QFocusEvent *e) override;
+    void focusOutEvent(QFocusEvent *e) override;
     void paintEvent(QPaintEvent *e) override;
     void resizeEvent(QResizeEvent *e) override;
+    void moveEvent(QMoveEvent *e) override;
     void contextMenuEvent(QContextMenuEvent *e) override;
     void keyPressEvent(QKeyEvent *e) override;
     void timerEvent(QTimerEvent *e) override;
 
 private:
+    void hover(bool on);
     void updateScaledPixmap();
     void followPointer();
+    void take();
     static constexpr int RESIZE_SZ = 12;
     static constexpr int MIN_W = 40;
     static constexpr int MIN_H = 30;
 
     bool isInResizeHandle(const QPoint &p) const;
 
-    QLabel      *m_imgLabel  { nullptr };
+    QPixmap      m_shown;
+    bool         m_showing   { false };
     QPushButton *m_deleteBtn { nullptr };
     QPixmap      m_origPixmap;
 
@@ -58,6 +70,8 @@ private:
     bool   m_hovered     { false };
     bool   m_dragging    { false };
     bool   m_resizing    { false };
+    bool   m_taken       { false };
+    bool   m_look        { false };
     bool   m_dragShift   { false };
     QPoint m_dragOff;
     QPoint m_dragPointer;
@@ -66,4 +80,5 @@ private:
     QSize  m_sizeAtResize;
     QRect  m_dragArea;
     QBasicTimer m_edgeScroll;
+    QBasicTimer m_rest;
 };

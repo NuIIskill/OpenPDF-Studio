@@ -234,6 +234,77 @@ FPDF_TEXTPAGE PdfiumBackend::readText(int page) const
     return front.text;
 }
 
+namespace {
+
+// Text over other text that something opaque is drawn over, as an older heading under a panel, looks the same without it.
+QSet<const void *> coveredBy(FPDF_PAGE pg, const std::vector<PdfiumChar> &chars)
+{
+    std::vector<int> order;
+    for (int i = 0; i < int(chars.size()); ++i) {
+        const PdfiumChar &c = chars[size_t(i)];
+        if (c.object && !c.hiddenWord && !c.generated && c.turn == 0 && !c.ch.at(0).isSpace() && !c.box.isEmpty())
+            order.push_back(i);
+    }
+    std::sort(order.begin(), order.end(), [&](int a, int b) { return chars[size_t(a)].box.left() < chars[size_t(b)].box.left(); });
+    QHash<const void *, QRectF> overlapping;
+    for (size_t k = 0; k < order.size(); ++k) {
+        const PdfiumChar &a = chars[size_t(order[k])];
+        for (size_t n = k + 1; n < order.size() && chars[size_t(order[n])].box.left() < a.box.right(); ++n) {
+            const PdfiumChar &b = chars[size_t(order[n])];
+            const QRectF hit = a.box.intersected(b.box);
+            if (a.object == b.object || hit.isEmpty()) continue;
+            if (hit.width() * hit.height() < 0.2 * qMin(a.box.width() * a.box.height(), b.box.width() * b.box.height())) continue;
+            // A copy set exactly over its original is read as one already.
+            if (a.ch == b.ch && std::abs(a.originX - b.originX) < 0.1 && std::abs(a.baseline - b.baseline) < 0.1) continue;
+            overlapping[a.object] |= a.box;
+            overlapping[b.object] |= b.box;
+        }
+    }
+    constexpr double kScale = 2.0;
+    const auto draw = [pg](const QRect &px) {
+        FPDF_BITMAP bitmap = FPDFBitmap_Create(px.width(), px.height(), 0);
+        if (!bitmap) return QByteArray();
+        FPDFBitmap_FillRect(bitmap, 0, 0, px.width(), px.height(), 0xffffffff);
+        const FS_MATRIX matrix { float(kScale), 0.f, 0.f, float(kScale), float(-px.left()), float(-px.top()) };
+        const FS_RECTF clip { 0.f, 0.f, float(px.width()), float(px.height()) };
+        FPDF_RenderPageBitmapWithMatrix(bitmap, pg, &matrix, &clip, 0);
+        const QByteArray out(static_cast<const char *>(FPDFBitmap_GetBuffer(bitmap)),
+                             qsizetype(FPDFBitmap_GetStride(bitmap)) * px.height());
+        FPDFBitmap_Destroy(bitmap);
+        return out;
+    };
+    QSet<const void *> covered;
+    for (auto it = overlapping.cbegin(); it != overlapping.cend(); ++it) {
+        const QRect px = QRectF(it.value().topLeft() * kScale, it.value().size() * kScale).toAlignedRect().adjusted(-1, -1, 1, 1);
+        if (qint64(px.width()) * px.height() > 4'000'000) continue;
+        auto object = static_cast<FPDF_PAGEOBJECT>(const_cast<void *>(it.key()));
+        const QByteArray shown = draw(px);
+        FPDFPageObj_SetIsActive(object, false);
+        const QByteArray without = draw(px);
+        FPDFPageObj_SetIsActive(object, true);
+        if (!shown.isEmpty() && shown == without) covered.insert(it.key());
+    }
+    return covered;
+}
+
+}
+
+QSet<const void *> PdfiumBackend::coveredText(int page, FPDF_PAGE pg, const std::vector<PdfiumChar> &chars, bool whole) const
+{
+    for (ReadPage &kept : m_readPages) {
+        if (kept.index != page || kept.page != pg) continue;
+        if (kept.coverRead) return kept.covered;
+        const QSet<const void *> covered = coveredBy(pg, chars);
+        // A read that left parts of the page out says nothing about them.
+        if (whole) {
+            kept.covered = covered;
+            kept.coverRead = true;
+        }
+        return covered;
+    }
+    return {};
+}
+
 void PdfiumBackend::dropReadPages() const
 {
     for (const ReadPage &kept : m_readPages) {
@@ -412,6 +483,19 @@ std::vector<PdfiumLine> PdfiumBackend::linesOfPage(int page,
 
     const PdfiumPageSpace space(pg);
     std::vector<PdfiumChar> chars = readChars(tp, space, scanBoxes, exclude, split == LineSplit::Blocks);
+    if (const QSet<const void *> covered = scanBoxes.isEmpty() ? coveredText(page, pg, chars, exclude.isEmpty())
+                                                                : QSet<const void *>();
+            !covered.isEmpty()) {
+        // A space PDFium adds after covered text goes with it.
+        int gone = -2;
+        std::vector<PdfiumChar> seen;
+        seen.reserve(chars.size());
+        for (PdfiumChar &c : chars) {
+            if (covered.contains(c.object) || (c.generated && c.index == gone + 1)) gone = c.index;
+            else seen.push_back(std::move(c));
+        }
+        chars = std::move(seen);
+    }
     levelSteppedWords(chars);
     dropLetterSpacing(chars);
     joinRaisedCharacters(chars);
@@ -607,6 +691,7 @@ std::vector<PdfiumLine> PdfiumBackend::buildLines(const std::vector<PdfiumChar> 
     std::vector<PdfiumLine> lines;
     int row = -1;
     int prev = -1;
+    int added = -1;
 
     for (int i = first; i <= last && i < static_cast<int>(chars.size()); ++i) {
         const PdfiumChar &c = chars[i];
@@ -623,6 +708,7 @@ std::vector<PdfiumLine> PdfiumBackend::buildLines(const std::vector<PdfiumChar> 
             lines.push_back(line);
             row = c.row;
             prev = i;
+            added = i;
         };
         if (newBaseline) {
             if (!ink) continue;
@@ -656,6 +742,10 @@ std::vector<PdfiumLine> PdfiumBackend::buildLines(const std::vector<PdfiumChar> 
         if (ink && prev >= 0 && chars[prev].ch == c.ch && !c.ligated
                 && PdfiumTextRules::sameGlyph(chars[prev].box, c.box))
             continue;
+        // So is a space a copy sets over the original's.
+        if (!ink && added >= 0 && chars[added].ch == c.ch && std::abs(chars[added].originX - c.originX) < 0.1
+                && std::abs(chars[added].baseline - c.baseline) < 0.1)
+            continue;
         const bool tracked = prev >= 0 && chars[prev].object && chars[prev].object == c.object
                           && !wordGap(chars[prev], c);
         if (ink && prev >= 0 && !line.text.endsWith(QLatin1Char(' ')) && !tracked
@@ -667,6 +757,7 @@ std::vector<PdfiumLine> PdfiumBackend::buildLines(const std::vector<PdfiumChar> 
             line.objectStart.append(false);
         }
         line.append(c);
+        added = i;
         if (ink) {
             line.rect = line.rect.united(c.box);
             line.endX = c.endX;

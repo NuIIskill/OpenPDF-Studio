@@ -24,6 +24,7 @@ target_sources(OpenPDFStudio PRIVATE
     PageLayoutEngine_Drag.cpp
     PageLayoutEngine_Edit.cpp
     PageLayoutEngine_Grid.cpp
+    PageLayoutEngine_Lift.cpp
     PageLayoutEngine_Tiles.cpp
     PageLayoutEngine_Zoom.cpp
     PageLayoutEngine.hpp

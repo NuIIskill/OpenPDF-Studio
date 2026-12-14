@@ -7,13 +7,15 @@
 #include <fpdfview.h>
 
 #include <QHash>
+#include <QString>
 
 /// Applies session edits to a PDFium page object list.
 namespace PdfiumEdits {
 
-void applyToPage(FPDF_DOCUMENT doc, FPDF_PAGE page, int pageIndex,
+void applyToPage(FPDF_DOCUMENT doc, FPDF_PAGE page, int pageIndex, const QString &path,
                  const EditSession &session, const QHash<int, FPDF_PAGE> *sourcePages = nullptr,
-                 PdfiumScanInk::Cache *ink = nullptr);
+                 PdfiumScanInk::Cache *ink = nullptr,
+                 QHash<QList<int>, FPDF_PAGEOBJECT> *moved = nullptr);
 
 void applyNoteEdits(FPDF_PAGE page, int pageIndex, const EditSession &session);
 

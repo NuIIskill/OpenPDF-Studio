@@ -1,4 +1,6 @@
 target_sources(OpenPDFStudio PRIVATE
+    CellValue.cpp
+    CellValue.hpp
     DocumentExporter.cpp
     DocumentExporter.hpp
     DocxExporter.cpp
@@ -36,6 +38,10 @@ target_sources(OpenPDFStudio PRIVATE
     PdfExporter.hpp
     PrintSheets.cpp
     PrintSheets.hpp
+    XlsxBook.cpp
+    XlsxBook.hpp
+    XlsxExporter.cpp
+    XlsxExporter.hpp
     ZipWriter.cpp
     ZipWriter.hpp
 )

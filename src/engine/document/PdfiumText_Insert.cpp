@@ -285,6 +285,7 @@ void Typeset::insertRun(FPDF_PAGE page, int style, FPDF_FONT font, const QList<u
         FPDFPageObj_SetStrokeWidth(obj, float(s.strokeWidth));
     }
     if (hidden) FPDFTextObj_SetTextRenderMode(obj, FPDF_TEXTRENDERMODE_INVISIBLE);
+    if (!s.blend.isEmpty()) FPDFPageObj_SetBlendMode(obj, s.blend.constData());
     rotateObject(obj, m_edit, space);
     FPDFPage_InsertObject(page, obj);
 }

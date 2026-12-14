@@ -148,7 +148,11 @@ differs from run to run, and text is never set again in a document font whose
 name another font on the page shares.
 The page's own images are changed in place by `PdfiumImages`, found by their
 position among the untouched page's objects; one inside a form takes the
-form apart on that page only, as PDFium cannot rewrite a form's content.
+form apart on that page only (`PdfiumFormParts`), as PDFium cannot rewrite a
+form's content. Text an edit takes out of a form is set on the page the same
+way first. The parts keep the form's blend mode and a group's opacity, and
+edited text the blend mode of the text it came from, which PDFium does not
+tell and `OriginalContent::blends()` reads from the file with qpdf.
 Dragged onto another page, such an image is removed from its page and placed
 on the other one as a new image.
 
@@ -200,7 +204,8 @@ document.
 
 Background renders keep their last pages loaded, so the tiles of a page share
 its decoded images; an edited page is kept with its edits for as long as its
-version stays the same. PDFium reads an image the coarser the smaller the
+version stays the same. A page is kept per scale: one loaded page keeps an image
+as finely as a larger render read it, and would look different from a fresh one. PDFium reads an image the coarser the smaller the
 bitmap it renders into, a JPEG down to an eighth, whatever part of the page
 that bitmap shows. Every part of a page is therefore rendered into a bitmap
 sized by `PdfiumPart`, in which each image comes out as for the whole page.
@@ -258,7 +263,12 @@ render each new state, a newer one waiting for the render on its way instead
 of cancelling it. A box being moved carries its text as a picture: the worker
 renders the text alone and the strip under it without it once, the strip
 replaces the text on screen and the picture follows the frame
-(`PageLayoutEngine_Drag.cpp`). While text is edited no
+(`PageLayoutEngine_Drag.cpp`). An image taken out of its page is moved off it
+while it is moved or resized; its place without it is rendered while the pointer
+rests on it and goes in the moment it moves. Wherever it is held, the worker
+renders the page with it there on the page it keeps loaded, moving it instead of
+loading the page again; the image shows that render and goes in with it when
+dropped (`PageLayoutEngine_Lift.cpp`). While text is edited no
 zoom levels are prepared, so the worker stays free for the edit. After a zoom
 the page being edited is rendered on the worker like any other; the area its
 edits change is kept in points, so typing goes on patching at the new zoom.

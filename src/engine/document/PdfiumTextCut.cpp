@@ -108,7 +108,8 @@ PdfiumTextCut::Result PdfiumTextCut::cut(FPDF_TEXTPAGE textPage, const QList<QRe
 std::shared_ptr<PdfiumText::Typeset> PdfiumTextCut::setAgain(FPDF_DOCUMENT doc, FPDF_PAGE page,
                                                              FPDF_TEXTPAGE textPage, int pageIndex,
                                                              const TextLayout::OriginalLine &line,
-                                                             const QHash<int, FPDF_PAGE> *sourcePages)
+                                                             const QHash<int, FPDF_PAGE> *sourcePages,
+                                                             PdfiumFormParts *parts)
 {
     EditSession::Edit rest;
     rest.page          = pageIndex;
@@ -122,5 +123,5 @@ std::shared_ptr<PdfiumText::Typeset> PdfiumTextCut::setAgain(FPDF_DOCUMENT doc, 
     rest.textOriginOffset = QPointF(line.charX.first(), line.baseline)
                           - rest.pdfBounds.topLeft();
     return std::make_shared<PdfiumText::Typeset>(doc, page, textPage, rest, nullptr, true,
-                                                 sourcePages, false);
+                                                 sourcePages, false, parts);
 }

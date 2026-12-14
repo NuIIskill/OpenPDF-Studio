@@ -125,9 +125,10 @@ public:
 
     virtual QImage renderPageInBackground(int page, qreal scale, const EditSession *session,
                                           const std::function<bool()> &cancelled,
-                                          const QRect &area = {}, quint64 state = 0) const
+                                          const QRect &area = {}, quint64 state = 0,
+                                          quint64 kin = 0) const
     {
-        Q_UNUSED(cancelled) Q_UNUSED(state)
+        Q_UNUSED(cancelled) Q_UNUSED(state) Q_UNUSED(kin)
         const QImage image = renderPage(page, scale, session);
         return area.isEmpty() ? image : image.copy(area);
     }

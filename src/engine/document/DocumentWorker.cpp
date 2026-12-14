@@ -117,6 +117,7 @@ void DocumentWorker::setRenders(const QList<Render> &renders)
     {
         std::lock_guard lock(m_mutex);
         m_renders = renders;
+        const bool held = std::any_of(m_renders.cbegin(), m_renders.cend(), [](const Render &r) { return r.kin != 0; });
         // What is already being rendered stays running if it is still wanted.
         const auto keep = [this](const Render &running) {
             const auto it = std::find_if(m_renders.begin(), m_renders.end(), [&](const Render &r) {
@@ -127,8 +128,9 @@ void DocumentWorker::setRenders(const QList<Render> &renders)
             m_renders.erase(it);
             return true;
         };
-        // A render marked to finish is still useful once started.
-        if (m_runningRender && !keep(*m_runningRender) && !m_runningRender->finish)
+        // A render marked to finish is still useful once started, unless a picture in the hand waits.
+        if (m_runningRender && !keep(*m_runningRender)
+                && (!m_runningRender->finish || (held && !m_runningRender->kin)))
             m_cancelRender = true;
         for (auto it = m_helperJobs.begin(); it != m_helperJobs.end(); ++it) {
             if (it->cancelled || keep(it->render) || it->render.finish) continue;
@@ -368,7 +370,7 @@ void DocumentWorker::runRender(const Render &render, quint64 generation)
         : m_backend->renderPageInBackground(
               render.page, render.scale, render.session.get(),
               [this] { return m_cancelRender.load(); }, render.area,
-              render.session ? quint64(render.version) : 0);
+              render.session ? quint64(render.version) : 0, quint64(render.kin));
     if (image.isNull() || m_cancelRender) return;
     const int ms = int(clock.elapsed());
     // Pages this slow make the document worth rendering in parallel.

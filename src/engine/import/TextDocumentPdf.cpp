@@ -486,6 +486,7 @@ void drawDecoration(QPainter &painter, const DocumentBuilder::Decoration *decora
         font.setBold(style.bold.value_or(false));
         font.setItalic(style.italic.value_or(false));
         font.setUnderline(style.underline.value_or(false));
+        font.setStrikeOut(style.strikeOut.value_or(false));
         painter.setFont(font);
         painter.setPen(style.color && style.color->isValid() ? *style.color
                                                              : QColor(Qt::black));

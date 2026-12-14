@@ -6,6 +6,7 @@
 #include "engine/export/MarkupExporter.hpp"
 #include "engine/export/OdtExporter.hpp"
 #include "engine/export/PdfExporter.hpp"
+#include "engine/export/XlsxExporter.hpp"
 #include "engine/import/DocumentImport.hpp"
 #include "ui/DocumentView.hpp"
 #include "engine/document/DocumentSource.hpp"
@@ -80,6 +81,7 @@ int exportDocxCommand(const QStringList &args)
     const bool ok = mode == QLatin1String("--export-odt")  ? OdtExporter::exportToOdt(args.at(3), content)
                   : mode == QLatin1String("--export-md")   ? MarkupExporter::exportToMarkdown(args.at(3), content)
                   : mode == QLatin1String("--export-html") ? MarkupExporter::exportToHtml(args.at(3), content, title)
+                  : mode == QLatin1String("--export-xlsx") ? XlsxExporter::exportToXlsx(args.at(3), content, pages)
                   : DocxExporter::exportToDocx(args.at(3), content, title);
     return ok ? 0 : 3;
 }

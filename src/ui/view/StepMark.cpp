@@ -6,6 +6,7 @@
 #include <QCoreApplication>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QPixmap>
 #include <QScrollArea>
@@ -26,30 +27,48 @@ constexpr int kStrip     = 512;
 constexpr qint64 kWholePixels   = 4'000'000;
 constexpr qreal  kReducedPixels = 220'000.0;
 constexpr int    kReducedStep   = 64;
+// A page rendered anew differs from its patched picture by a few levels here and there; that is no change.
+constexpr int    kFaintStep     = 8;
+// Changes this many cells apart are marked apart.
+constexpr int    kCell  = 24;
+constexpr int    kReach = 2;
 
 int apart(QRgb a, QRgb b)
 {
     return qMax(qAbs(qRed(a) - qRed(b)), qMax(qAbs(qGreen(a) - qGreen(b)), qAbs(qBlue(a) - qBlue(b))));
 }
 
-// The part of two pictures of one size that differs by more than the given step, in their pixels.
-QRect changed(const QImage &a, const QImage &b, int step)
+// The parts of two pictures of one size that differ by more than the given step, in their pixels.
+QList<QRect> changed(const QImage &a, const QImage &b, int step)
 {
-    int left = a.width(), right = -1, top = -1, bottom = -1;
+    const int cols = (a.width() + kCell - 1) / kCell;
+    const int rows = (a.height() + kCell - 1) / kCell;
+    QList<QRect> cells(cols * rows);
     for (int y = 0; y < a.height(); ++y) {
         const QRgb *p = reinterpret_cast<const QRgb *>(a.constScanLine(y));
         const QRgb *q = reinterpret_cast<const QRgb *>(b.constScanLine(y));
-        int first = 0;
-        while (first < a.width() && apart(p[first], q[first]) <= step) ++first;
-        if (first == a.width()) continue;
-        int last = a.width() - 1;
-        while (apart(p[last], q[last]) <= step) --last;
-        left   = qMin(left, first);
-        right  = qMax(right, last);
-        bottom = y;
-        if (top < 0) top = y;
+        for (int x = 0; x < a.width(); ++x)
+            if (apart(p[x], q[x]) > step) cells[(y / kCell) * cols + x / kCell] |= QRect(x, y, 1, 1);
     }
-    return right < 0 ? QRect() : QRect(QPoint(left, top), QPoint(right, bottom));
+    QList<QRect> parts;
+    QList<int> todo;
+    for (int start = 0; start < cells.size(); ++start) {
+        if (cells[start].isNull()) continue;
+        QRect part;
+        todo = { start };
+        while (!todo.isEmpty()) {
+            const int at = todo.takeLast();
+            if (cells[at].isNull()) continue;
+            part |= cells[at];
+            cells[at] = QRect();
+            const int cx = at % cols, cy = at / cols;
+            for (int y = qMax(0, cy - kReach); y <= qMin(rows - 1, cy + kReach); ++y)
+                for (int x = qMax(0, cx - kReach); x <= qMin(cols - 1, cx + kReach); ++x)
+                    if (!cells[y * cols + x].isNull()) todo.append(y * cols + x);
+        }
+        parts.append(part);
+    }
+    return parts;
 }
 
 }
@@ -142,7 +161,7 @@ private:
     bool m_whole { false };
 };
 
-StepMark::StepMark(PageCanvas *canvas, QScrollArea *area, std::function<bool()> rendering)
+StepMark::StepMark(PageCanvas *canvas, QScrollArea *area, std::function<bool(int page)> rendering)
     : QObject(area)
     , m_canvas(canvas)
     , m_area(area)
@@ -161,15 +180,16 @@ StepMark::StepMark(PageCanvas *canvas, QScrollArea *area, std::function<bool()> 
     });
 }
 
-void StepMark::watch(int page)
+void StepMark::watch(int page, int other)
 {
     stop();
-    if (m_frame) m_frame->drop();
-    QLabel *label = m_canvas->pageLabel(page);
-    if (!label) return;
+    for (StepMarkFrame *frame : std::as_const(m_frames)) frame->drop();
+    if (!m_canvas->pageLabel(page)) return;
 
     m_page     = page;
-    m_pageRect = label->geometry();
+    m_other    = other != page ? other : -1;
+    m_pageRect = {};
+    for (const QRect &rect : pageRects()) m_pageRect |= rect;
     const qreal ratio  = m_canvas->canvasWidget()->devicePixelRatioF();
     const qreal pixels = qreal(m_pageRect.width()) * m_pageRect.height() * ratio * ratio;
     m_reduced  = pixels > kWholePixels ? std::sqrt(kReducedPixels / pixels) : 1.0;
@@ -177,6 +197,15 @@ void StepMark::watch(int page)
     m_watching = true;
     qApp->installEventFilter(this);
     m_timer->start();
+}
+
+QList<QRect> StepMark::pageRects() const
+{
+    // A picture moved to another page changes both.
+    QList<QRect> rects;
+    for (int page : { m_page, m_other })
+        if (const QLabel *label = page >= 0 ? m_canvas->pageLabel(page) : nullptr) rects << label->geometry();
+    return rects;
 }
 
 QImage StepMark::picture() const
@@ -201,55 +230,63 @@ QImage StepMark::picture() const
     return small;
 }
 
-QRect StepMark::changedPart(const QImage &now) const
+QList<QRect> StepMark::changedParts(const QImage &now) const
 {
     const bool reduced = m_reduced < 1.0;
-    QRect part = changed(m_before, now, reduced ? kReducedStep : 0);
-    if (part.isEmpty()) return {};
-    if (reduced) part.adjust(-1, -1, 1, 1);
     const qreal scale = (reduced ? m_reduced : 1.0) * m_canvas->canvasWidget()->devicePixelRatioF();
-    return QRectF(part.x() / scale, part.y() / scale, part.width() / scale, part.height() / scale)
-        .toAlignedRect().translated(m_pageRect.topLeft());
+    QList<QRect> parts;
+    for (QRect part : changed(m_before, now, reduced ? kReducedStep : kFaintStep)) {
+        if (reduced) part.adjust(-1, -1, 1, 1);
+        parts.append(QRectF(part.x() / scale, part.y() / scale, part.width() / scale, part.height() / scale)
+                         .toAlignedRect().translated(m_pageRect.topLeft()));
+    }
+    return parts;
 }
 
 void StepMark::look()
 {
-    QLabel *label = m_canvas->pageLabel(m_page);
-    if (!label) {
+    if (!m_canvas->pageLabel(m_page)) {
         stop();
         return;
     }
     // A page that moved or changed its size was changed as a whole.
-    if (label->geometry() != m_pageRect) {
-        show(label->geometry(), true);
+    QRect pages;
+    for (const QRect &rect : pageRects()) pages |= rect;
+    if (pages != m_pageRect) {
+        show(pageRects(), true);
         return;
     }
 
     const QImage now = picture();
     m_same = now == m_last ? m_same + 1 : 0;
     m_last = now;
-    if (m_same >= 2 && !m_rendering()) {
-        const QRect part = changedPart(now);
-        if (!part.isEmpty()) {
-            show(part, false);
+    if (m_same >= 2 && !m_rendering(m_page) && (m_other < 0 || !m_rendering(m_other))) {
+        const QList<QRect> parts = changedParts(now);
+        if (!parts.isEmpty()) {
+            show(parts, false);
             return;
         }
     }
     // Nothing to tell apart, as on a page not rendered yet: the page is what changed.
-    if (++m_looks >= kMostLooks) show(m_pageRect, true);
+    if (++m_looks >= kMostLooks) show(pageRects(), true);
 }
 
-void StepMark::show(const QRect &canvasRect, bool wholePage)
+void StepMark::show(const QList<QRect> &canvasRects, bool wholePage)
 {
     m_timer->stop();
     m_before = m_last = {};
 
+    // Each spot that changed is framed on its own.
     QWidget *canvas = m_canvas->canvasWidget();
-    if (!m_frame) m_frame = new StepMarkFrame(canvas);
-    const QRect mark = wholePage ? canvasRect.adjusted(1, 1, -1, -1)
-                                 : canvasRect.adjusted(-kMargin, -kMargin, kMargin, kMargin) & canvas->rect();
-    m_frame->showAround(mark, wholePage);
-    bringIntoView(mark);
+    QRect all;
+    for (int i = 0; i < canvasRects.size(); ++i) {
+        if (i == m_frames.size()) m_frames.append(new StepMarkFrame(canvas));
+        const QRect mark = wholePage ? canvasRects[i].adjusted(1, 1, -1, -1)
+                                     : canvasRects[i].adjusted(-kMargin, -kMargin, kMargin, kMargin) & canvas->rect();
+        m_frames[i]->showAround(mark, wholePage);
+        all |= mark;
+    }
+    bringIntoView(all);
 }
 
 void StepMark::bringIntoView(const QRect &canvasRect)
@@ -279,7 +316,7 @@ void StepMark::stop()
     m_timer->stop();
     m_before = m_last = {};
     m_same = m_looks = 0;
-    if (m_frame) m_frame->leave();
+    for (StepMarkFrame *frame : std::as_const(m_frames)) frame->leave();
     if (!m_watching) return;
     m_watching = false;
     qApp->removeEventFilter(this);
@@ -287,9 +324,13 @@ void StepMark::stop()
 
 bool StepMark::eventFilter(QObject *watched, QEvent *event)
 {
-    Q_UNUSED(watched)
     const bool released = event->type() == QEvent::KeyRelease
             && static_cast<QKeyEvent *>(event)->key() == Qt::Key_Shift;
     if (released || event->type() == QEvent::WindowDeactivate) stop();
-    return false;
+    // Nothing on the page follows the pointer while the step shows.
+    const QEvent::Type type = event->type();
+    const bool hover = type == QEvent::Enter || type == QEvent::HoverEnter || type == QEvent::HoverMove
+            || (type == QEvent::MouseMove && static_cast<QMouseEvent *>(event)->buttons() == Qt::NoButton);
+    return m_watching && hover && watched->isWidgetType()
+            && m_area->isAncestorOf(static_cast<QWidget *>(watched));
 }

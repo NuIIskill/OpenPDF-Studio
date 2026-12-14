@@ -9,8 +9,8 @@ the version number, never in it.
 | Stage | Versions | Meaning |
 | --- | --- | --- |
 | Alpha | up to 0.3.9 | Features were added and reworked from release to release. |
-| Beta | from 0.4.0 | The core workflows are complete and checked. New features keep arriving and start out as experimental. |
-| Release candidate | 0.9.x | Candidates for 1.0. New features keep arriving here too. |
+| Beta | from 0.4.0 | The core workflows are complete and checked. |
+| Release candidate | 0.9.x | Candidates for 1.0. |
 | 1.0 | 1.0.0 | Stable for personal and business use. |
 
 ## Beta

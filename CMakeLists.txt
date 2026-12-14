@@ -367,7 +367,7 @@ if(UNIX AND NOT APPLE)
     set(CPACK_PACKAGE_DESCRIPTION
 "OpenPDF Studio is a native Qt6 PDF viewer and editor: inline text editing,
 page organizer, annotations, OCR and export to PDF, DOCX and image formats.")
-    set(CPACK_PACKAGE_HOMEPAGE_URL "https://openpdf-studio.nullskill.de")
+    set(CPACK_PACKAGE_HOMEPAGE_URL "https://openpdf-studio.com")
     set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE")
     set(CPACK_PACKAGING_INSTALL_PREFIX "/usr")
     set(CPACK_PACKAGE_FILE_NAME

@@ -7,6 +7,7 @@
 #include "engine/export/DocxExporter.hpp"
 #include "engine/export/MarkupExporter.hpp"
 #include "engine/export/OdtExporter.hpp"
+#include "engine/export/XlsxExporter.hpp"
 #include "engine/document/WriteGrant.hpp"
 #include "engine/export/PdfExporter.hpp"
 
@@ -121,7 +122,7 @@ namespace {
 
 /// What an export format is: flowing text, plain text or one image per page.
 struct Format {
-    bool    odt, markdown, html, flowing, text, jpeg, image;
+    bool    odt, markdown, html, excel, flowing, text, jpeg, image;
     QString imageName;
 };
 
@@ -130,7 +131,8 @@ Format formatOf(const QString &format)
     const bool odt      = format == QLatin1String("odt");
     const bool markdown = format == QLatin1String("markdown");
     const bool html     = format == QLatin1String("html");
-    const bool flowing  = odt || markdown || html || format == QLatin1String("word");
+    const bool excel    = format == QLatin1String("excel");
+    const bool flowing  = odt || markdown || html || excel || format == QLatin1String("word");
     const bool text     = format == QLatin1String("txt");
     const bool jpeg     = format == QLatin1String("jpeg");
     const bool image    = jpeg || format == QLatin1String("image")
@@ -140,16 +142,19 @@ Format formatOf(const QString &format)
                             : format == QLatin1String("tiff") ? QStringLiteral("TIFF")
                             : format == QLatin1String("webp") ? QStringLiteral("WebP")
                                                                       : QStringLiteral("PNG");
-    return { odt, markdown, html, flowing, text, jpeg, image, imageName };
+    return { odt, markdown, html, excel, flowing, text, jpeg, image, imageName };
 }
 
-bool writeFlowing(const Format &kind, const QString &path, const QList<DocxPage> &content, const QString &title)
+bool writeFlowing(const Format &kind, const ExportRequest &request, const QList<DocxPage> &content,
+                  const QString &title)
 {
     bool ok = false;
+    const QString &path = request.path;
     runInBackground([&] {
         ok = kind.odt      ? OdtExporter::exportToOdt(path, content)
            : kind.markdown ? MarkupExporter::exportToMarkdown(path, content)
            : kind.html     ? MarkupExporter::exportToHtml(path, content, title)
+           : kind.excel    ? XlsxExporter::exportToXlsx(path, content, request.pages)
                            : DocxExporter::exportToDocx(path, content, title);
     });
     return ok;
@@ -218,7 +223,7 @@ void Exporting::run(QWidget *parent, DocumentView *view, const ExportRequest &re
     };
 
     const Format kind = formatOf(request.format);
-    const auto [odt, markdown, html, flowing, text, jpeg, image, imageName] = kind;
+    const auto [odt, markdown, html, excel, flowing, text, jpeg, image, imageName] = kind;
 
     ExportCopy copy(view);
     // Writing the copy hands the spinner back to the view's own state.
@@ -246,7 +251,7 @@ void Exporting::run(QWidget *parent, DocumentView *view, const ExportRequest &re
 
         indicator->showProgress(tr("Writing \"%1\"…").arg(shownName));
         const QString title = QFileInfo(view->currentFile()).completeBaseName();
-        ok = writeFlowing(kind, request.path, content, title);
+        ok = writeFlowing(kind, request, content, title);
         failure = tr("Could not write to \"%1\".").arg(request.path);
 
     } else if (image) {

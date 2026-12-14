@@ -6,7 +6,6 @@
 #include "engine/edit/EditSession.hpp"
 #include "engine/render/PdfRenderer.hpp"
 
-#include <QElapsedTimer>
 #include <QLabel>
 #include <QPainter>
 #include <QTimer>
@@ -372,6 +371,7 @@ void PageLayoutEngine::patchPixmap(QPixmap &pixmap, const QRect &pixels, const Q
 
 void PageLayoutEngine::refreshPage(int page)
 {
+    if (showLifted(page)) return;
     // A page that is slow to render is not patched on the GUI thread: every
     // step of a drag or every key would stall the window. The worker renders
     // the new state and the picture on screen stays until it is there. A
@@ -400,7 +400,7 @@ void PageLayoutEngine::refreshPage(int page)
     const bool patched = patchPage(page);
     // A patch longer than a frame stutters a drag: the worker takes the page from then on.
     if (patched && clock.elapsed() >= kSyncRenderMs) m_slowToPatch.insert(page);
-    if (patched) return;
+    if (patched) { Q_EMIT pageShown(page); return; }
     // Without a render of the page at this zoom yet, as while zooming, it is
     // rendered on the worker like after any zoom step; the stand-in from the
     // zoom before shows until then.
@@ -413,6 +413,7 @@ void PageLayoutEngine::refreshPage(int page)
     }
     m_rendered.remove(page);
     renderNow(page);
+    if (showsVersion(page, m_pageVersions.value(page))) Q_EMIT pageShown(page);
 }
 
 void PageLayoutEngine::rerenderPageWithBlank(int page, const QRectF &pdfBoundsPts,

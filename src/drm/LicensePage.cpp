@@ -16,7 +16,7 @@
 #include <QVBoxLayout>
 
 namespace {
-constexpr auto kBuyUrl = "https://openpdf-studio.nullskill.de/pricing.html";
+constexpr auto kBuyUrl = "https://openpdf-studio.com/pricing.html";
 }
 
 LicensePage::LicensePage(QWidget *parent)

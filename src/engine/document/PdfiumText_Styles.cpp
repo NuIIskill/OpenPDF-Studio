@@ -1,6 +1,7 @@
 #include "engine/document/PdfiumText.hpp"
 
 #include "engine/document/PdfiumFonts.hpp"
+#include "engine/document/PdfiumFormParts.hpp"
 #include "engine/document/PdfiumPageSpace.hpp"
 #include "engine/edit/Statistics.hpp"
 
@@ -56,7 +57,8 @@ bool Typeset::sameStyle(const Style &x, const Style &y)
         && std::abs(x.a - y.a) < 1e-3 && std::abs(x.c - y.c) < 1e-3 && x.fill == y.fill
         && x.mode == y.mode && (x.mode == 0 || (x.stroke == y.stroke
                                                 && std::abs(x.strokeWidth - y.strokeWidth) < 0.01))
-        && std::abs(x.track - y.track) < 0.01 && std::abs(x.rise - y.rise) < 0.05;
+        && std::abs(x.track - y.track) < 0.01 && std::abs(x.rise - y.rise) < 0.05
+        && x.blend == y.blend;
 }
 
 int Typeset::addStyle(const Style &s)
@@ -111,6 +113,7 @@ void Typeset::addSourceStyles()
         FPDF_PAGEOBJECT obj = index >= 0 ? FPDFText_GetTextObject(text, index) : nullptr;
         if (!obj) continue;
         Style s = styleOf(obj, space);
+        if (m_parts && page == m_page) s.blend = m_parts->blendOf(obj);
         if (s.mode == FPDF_TEXTRENDERMODE_INVISIBLE) {
             // Text copied from a scan's OCR layer is pasted to be seen, unstretched.
             s.mode = 0;
@@ -180,7 +183,11 @@ void Typeset::readStyles(const QList<FPDF_PAGEOBJECT> &sources, const QList<doub
     const PdfiumPageSpace space(m_page);
     QHash<FPDF_PAGEOBJECT, Style> perObject;
     for (FPDF_PAGEOBJECT obj : sources)
-        if (!perObject.contains(obj)) perObject.insert(obj, styleOf(obj, space));
+        if (!perObject.contains(obj)) {
+            Style s = styleOf(obj, space);
+            if (m_parts) s.blend = m_parts->blendOf(obj);
+            perObject.insert(obj, s);
+        }
 
     // Letter spacing is what the writer put between every two glyphs of an
     // object beyond their widths; it is kept for text that flows anew.

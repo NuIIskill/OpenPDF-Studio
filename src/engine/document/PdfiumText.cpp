@@ -230,8 +230,8 @@ Origin originOf(const QList<FPDF_PAGEOBJECT> &objects, FPDF_TEXTPAGE textPage)
 
 Typeset::Typeset(FPDF_DOCUMENT doc, FPDF_PAGE page, FPDF_TEXTPAGE textPage,
                  const EditSession::Edit &edit, const Origin *origin, bool laidOut,
-                 const QHash<int, FPDF_PAGE> *sourcePages, bool keepObjects)
-    : m_doc(doc), m_page(page), m_textPage(textPage), m_edit(edit), m_givenPages(sourcePages)
+                 const QHash<int, FPDF_PAGE> *sourcePages, bool keepObjects, PdfiumFormParts *parts)
+    : m_doc(doc), m_page(page), m_textPage(textPage), m_edit(edit), m_givenPages(sourcePages), m_parts(parts)
 {
     m_fontNames = fontsByName(page);
     m_text     = writableText(edit.newText);

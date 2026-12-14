@@ -1,6 +1,7 @@
 #include "engine/document/PdfiumBackend.hpp"
 
 #include "engine/document/PdfiumEdits.hpp"
+#include "engine/document/PdfiumImages.hpp"
 #include "engine/document/PdfiumLock.hpp"
 #include "engine/document/PdfiumPageSpace.hpp"
 #include "engine/document/PdfiumPart.hpp"
@@ -86,15 +87,15 @@ QImage PdfiumBackend::renderPage(int page, qreal scale,
 QImage PdfiumBackend::renderPageInBackground(int page, qreal scale,
                                              const EditSession *session,
                                              const std::function<bool()> &cancelled,
-                                             const QRect &area, quint64 state) const
+                                             const QRect &area, quint64 state, quint64 kin) const
 {
-    return renderPageInternal(page, scale, session, &cancelled, area, state);
+    return renderPageInternal(page, scale, session, &cancelled, area, state, kin);
 }
 
 QImage PdfiumBackend::renderPageInternal(int page, qreal scale,
                                          const EditSession *session,
                                          const std::function<bool()> *cancelled,
-                                         const QRect &area, quint64 state) const
+                                         const QRect &area, quint64 state, quint64 kin) const
 {
     PdfiumLock lock;
     if (!m_doc) return {};
@@ -131,12 +132,12 @@ QImage PdfiumBackend::renderPageInternal(int page, qreal scale,
     // its parsed content and decoded images; an edited page is kept with the
     // edits applied for as long as its state stays the same.
     const bool keep = cancelled && (!session || state != 0);
-    FPDF_PAGE pg = keep ? backgroundPage(page, session ? state : 0, session)
+    FPDF_PAGE pg = keep ? backgroundPage(page, scale, session ? state : 0, session, kin)
                         : FPDF_LoadPage(m_doc, page);
     if (!pg) return {};
     const auto closePage = [this, keep, pg] { if (!keep) closeShownPage(pg); };
 
-    if (session && !keep) PdfiumEdits::applyToPage(m_doc, pg, page, *session, nullptr, &m_scanInk);
+    if (session && !keep) PdfiumEdits::applyToPage(m_doc, pg, page, m_path, *session, nullptr, &m_scanInk);
     PdfiumEdits::showNoteHighlights(pg, page, notes);
 
     const PdfiumPart::Frame frame = PdfiumPart::frameFor(pg, target, px);
@@ -199,24 +200,102 @@ QRectF differingBounds(const QHash<FPDF_PAGEOBJECT, QRectF> &before,
 
 }
 
-FPDF_PAGE PdfiumBackend::backgroundPage(int page, quint64 state,
-                                        const EditSession *session) const
+namespace {
+
+QList<EditSession::ImageChange> changesOn(const EditSession &session, int page)
+{
+    QList<EditSession::ImageChange> on;
+    for (const EditSession::ImageChange &c : session.imageChanges())
+        if (c.page == page) on.append(c);
+    return on;
+}
+
+QList<EditSession::ImageEdit> addedOn(const EditSession &session, int page)
+{
+    QList<EditSession::ImageEdit> on;
+    for (const EditSession::ImageEdit &e : session.imageEdits())
+        if (e.page == page) on.append(e);
+    return on;
+}
+
+bool sameAdded(const QList<EditSession::ImageEdit> &a, const QList<EditSession::ImageEdit> &b)
+{
+    return std::equal(a.cbegin(), a.cend(), b.cbegin(), b.cend(),
+                      [](const EditSession::ImageEdit &x, const EditSession::ImageEdit &y) {
+        return x.pdfBounds == y.pdfBounds && x.image.cacheKey() == y.image.cacheKey();
+    });
+}
+
+}
+
+bool PdfiumBackend::moveOn(BackgroundPage &kept, const EditSession &session) const
+{
+    // Only pictures moved on from where the kept page has them; anything else is loaded fresh.
+    if (session.hasEditsOnPage(kept.index) || !sameAdded(kept.added, addedOn(session, kept.index))) return false;
+    const QList<EditSession::ImageChange> now = changesOn(session, kept.index);
+    if (now.size() != kept.changes.size()) return false;
+    QList<std::pair<FPDF_PAGEOBJECT, int>> moves;
+    for (int i = 0; i < now.size(); ++i) {
+        const EditSession::ImageChange &was = kept.changes.at(i), &is = now.at(i);
+        if (is == was) continue;
+        EditSession::ImageChange onlyMoved = was;
+        onlyMoved.to = is.to;
+        FPDF_PAGEOBJECT object = kept.moved.value(was.key, nullptr);
+        if (!(onlyMoved == is) || !object || is.removed || is.from == is.to) return false;
+        moves.append({ object, i });
+    }
+    for (const auto &[object, i] : std::as_const(moves))
+        PdfiumImages::shift(kept.page, object, kept.changes.at(i).to, now.at(i).to);
+    kept.changes = now;
+    return true;
+}
+
+FPDF_PAGE PdfiumBackend::backgroundPage(int page, qreal scale, quint64 state,
+                                        const EditSession *session, quint64 kin) const
 {
     constexpr size_t kKept = 3;
+    // A page keeps its images as finely as a render read them; at another scale it
+    // would not look as it does loaded fresh, so it is kept per scale.
     for (size_t i = 0; i < m_backgroundPages.size(); ++i) {
-        if (m_backgroundPages[i].index != page || m_backgroundPages[i].state != state) continue;
+        if (m_backgroundPages[i].index != page || m_backgroundPages[i].state != state
+                || !qFuzzyCompare(m_backgroundPages[i].scale, scale))
+            continue;
         const BackgroundPage hit = m_backgroundPages[i];
+        m_backgroundPages.erase(m_backgroundPages.begin() + qsizetype(i));
+        m_backgroundPages.insert(m_backgroundPages.begin(), hit);
+        return hit.page;
+    }
+    // Renders of one kin differ only in where pictures were moved: those are moved on a page
+    // kept loaded, whose decoded images then need not be read again.
+    for (size_t i = 0; kin && session && state && i < m_backgroundPages.size(); ++i) {
+        BackgroundPage &kept = m_backgroundPages[i];
+        if (kept.index != page || kept.kin != kin || !qFuzzyCompare(kept.scale, scale)) continue;
+        if (!moveOn(kept, *session)) break;
+        kept.state = state;
+        const BackgroundPage hit = kept;
         m_backgroundPages.erase(m_backgroundPages.begin() + qsizetype(i));
         m_backgroundPages.insert(m_backgroundPages.begin(), hit);
         return hit.page;
     }
     FPDF_PAGE loaded = FPDF_LoadPage(m_doc, page);
     if (!loaded) return nullptr;
-    if (state && session) PdfiumEdits::applyToPage(m_doc, loaded, page, *session, nullptr, &m_scanInk);
-    m_backgroundPages.insert(m_backgroundPages.begin(), { page, state, loaded });
+    BackgroundPage fresh { page, state, scale, loaded, state && session ? kin : 0, {}, {}, {} };
+    if (state && session) {
+        PdfiumEdits::applyToPage(m_doc, loaded, page, m_path, *session, nullptr, &m_scanInk,
+                                 fresh.kin ? &fresh.moved : nullptr);
+        if (fresh.kin) {
+            fresh.changes = changesOn(*session, page);
+            fresh.added   = addedOn(*session, page);
+        }
+    }
+    m_backgroundPages.insert(m_backgroundPages.begin(), fresh);
     while (m_backgroundPages.size() > kKept) {
-        closeShownPage(m_backgroundPages.back().page);
-        m_backgroundPages.pop_back();
+        // A kin's page goes last: its pictures are still being moved. The page just loaded stays.
+        size_t gone = m_backgroundPages.size() - 1;
+        while (gone > 1 && m_backgroundPages[gone].kin) --gone;
+        if (m_backgroundPages[gone].kin) gone = m_backgroundPages.size() - 1;
+        closeShownPage(m_backgroundPages[gone].page);
+        m_backgroundPages.erase(m_backgroundPages.begin() + qsizetype(gone));
     }
     return loaded;
 }
@@ -260,14 +339,14 @@ PdfBackend::AreaRender PdfiumBackend::renderChanges(int page, qreal scale,
     }
 
     // The unedited page is only read, so a kept one serves.
-    FPDF_PAGE pg = session ? FPDF_LoadPage(m_doc, page) : backgroundPage(page);
+    FPDF_PAGE pg = session ? FPDF_LoadPage(m_doc, page) : backgroundPage(page, scale);
     const auto closePage = [this, session, pg] { if (session) closeShownPage(pg); };
     if (!pg) return result;
 
     if (session) {
         const QSizeF pts = pageSizePts(page);
         const QHash<FPDF_PAGEOBJECT, QRectF> before = objectBounds(pg);
-        PdfiumEdits::applyToPage(m_doc, pg, page, *session, nullptr, &m_scanInk);
+        PdfiumEdits::applyToPage(m_doc, pg, page, m_path, *session, nullptr, &m_scanInk);
         QRectF changedPts = differingBounds(before, objectBounds(pg));
         for (const EditSession::Edit &edit : session->snapshotEdits()) {
             if (edit.page != page) continue;

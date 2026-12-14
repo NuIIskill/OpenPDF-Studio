@@ -2,8 +2,11 @@
 
 #include "app/PdfPwStore.hpp"
 
+#include <QDateTime>
 #include <QDebug>
 #include <QFile>
+#include <QFileInfo>
+#include <QMutex>
 
 #ifdef HAVE_QPDF
 #  include <qpdf/Pl_Buffer.hh>
@@ -16,9 +19,11 @@
 #  include <qpdf/Buffer.hh>
 #  include <cstring>
 
+#  include <functional>
 #  include <regex>
 #  include <set>
 #  include <string>
+#  include <utility>
 #  include <vector>
 #endif
 
@@ -32,10 +37,14 @@ using Token = QPDFTokenizer::Token;
 class ObjectFilter : public QPDFObjectHandle::TokenFilter
 {
 public:
-    ObjectFilter(QPDFObjectHandle resources, const OriginalContent::Page *page)
-        : m_resources(resources), m_page(page) {}
+    ObjectFilter(QPDFObjectHandle resources, const OriginalContent::Page *page,
+                 const std::string &blend = "Normal")
+        : m_resources(resources), m_page(page) { m_state.blend = blend; }
 
     const OriginalContent::Scan &scanned() const { return m_scan; }
+    const QHash<int, QByteArray> &blends() const { return m_blends; }
+    const std::vector<std::pair<int, QPDFObjectHandle>> &forms() const { return m_forms; }
+    QPDFObjectHandle resources() const { return m_resources; }
     int openSaves() const { return int(m_saved.size()); }
 
     void handleToken(const Token &token) override
@@ -55,7 +64,12 @@ public:
     }
 
 private:
-    struct State { double charSpacing { 0.0 }; double wordSpacing { 0.0 }; double scale { 1.0 }; };
+    struct State {
+        double      charSpacing { 0.0 };
+        double      wordSpacing { 0.0 };
+        double      scale { 1.0 };
+        std::string blend { "Normal" };
+    };
 
     std::vector<Token> values() const
     {
@@ -94,12 +108,17 @@ private:
             && !v.back().getValue().empty();
     }
 
+    QPDFObjectHandle resource(const char *category, const std::vector<Token> &v) const
+    {
+        if (v.empty() || !m_resources.isDictionary()) return QPDFObjectHandle::newNull();
+        QPDFObjectHandle dict = m_resources.getKey(category);
+        if (!dict.isDictionary() || !dict.hasKey(v.back().getValue())) return QPDFObjectHandle::newNull();
+        return dict.getKey(v.back().getValue());
+    }
+
     int xobjectType(const std::vector<Token> &v) const
     {
-        if (v.empty() || !m_resources.isDictionary()) return 0;
-        QPDFObjectHandle dict = m_resources.getKey("/XObject");
-        if (!dict.isDictionary() || !dict.hasKey(v.back().getValue())) return 0;
-        QPDFObjectHandle x = dict.getKey(v.back().getValue());
+        QPDFObjectHandle x = resource("/XObject", v);
         if (!x.isStream()) return 0;
         QPDFObjectHandle subtype = x.getDict().getKey("/Subtype");
         if (subtype.isNameAndEquals("/Image")) return OriginalContent::Image;
@@ -114,8 +133,21 @@ private:
         return dict.isDictionary() && dict.hasKey(v.back().getValue());
     }
 
+    std::string blendSet(const std::vector<Token> &v) const
+    {
+        QPDFObjectHandle state = resource("/ExtGState", v);
+        if (!state.isDictionary() || !state.hasKey("/BM")) return m_state.blend;
+        QPDFObjectHandle mode = state.getKey("/BM");
+        if (mode.isArray() && mode.getArrayNItems() > 0) mode = mode.getArrayItem(0);
+        if (!mode.isName()) return m_state.blend;
+        const std::string name = mode.getName().substr(1);
+        return name == "Compatible" ? "Normal" : name;
+    }
+
     int object(int type)
     {
+        if (m_state.blend != "Normal")
+            m_blends.insert(int(m_scan.objects.size()), QByteArray::fromStdString(m_state.blend));
         m_scan.objects.append(type);
         if (type == OriginalContent::Text)
             m_scan.spacedText.append(!qFuzzyIsNull(m_state.charSpacing)
@@ -162,7 +194,10 @@ private:
         } else if (op == "n") {
             m_points = 0;
         } else if (op == "Do") {
-            if (const int type = xobjectType(values())) object(type);
+            if (const int type = xobjectType(values())) {
+                const int index = object(type);
+                if (type == OriginalContent::Form) m_forms.emplace_back(index, resource("/XObject", values()));
+            }
         } else if (op == "sh") {
             if (hasShading(values())) object(OriginalContent::Shading);
         } else if (op == "q") {
@@ -183,6 +218,8 @@ private:
         } else if (op == "Tf") {
             const std::vector<Token> v = values();
             if (v.size() >= 2) m_fontSize = number(v.back());
+        } else if (op == "gs") {
+            m_state.blend = blendSet(values());
         } else if (op == "Tj" || op == "TJ" || op == "'" || op == "\"") {
             showText(opToken);
             return;
@@ -228,6 +265,8 @@ private:
     std::vector<Token>             m_operands;
     std::vector<State>             m_saved;
     State                          m_state;
+    QHash<int, QByteArray>         m_blends;
+    std::vector<std::pair<int, QPDFObjectHandle>> m_forms;
     double                         m_fontSize { 0.0 };
     double                         m_runScale { 1.0 };
     int                            m_runStart { -1 };
@@ -400,6 +439,67 @@ QHash<int, OriginalContent::Scan> OriginalContent::scan(const QString &source,
     }
 #else
     Q_UNUSED(source)
+#endif
+    return out;
+}
+
+OriginalContent::Blends OriginalContent::blends(const QString &source, int page)
+{
+    Blends out;
+#ifdef HAVE_QPDF
+    const QFileInfo file(source);
+    const QString key = source + QLatin1Char('|') + QString::number(page) + QLatin1Char('|')
+                      + QString::number(file.size()) + QLatin1Char('|')
+                      + QString::number(file.lastModified().toMSecsSinceEpoch());
+    static QMutex mutex;
+    static QHash<QString, Blends> read;
+    {
+        QMutexLocker lock(&mutex);
+        if (const auto it = read.constFind(key); it != read.cend()) return *it;
+    }
+    try {
+        QPDF src;
+        const std::string password = PdfPwStore::forQpdf(source);
+        src.processFile(source.toLocal8Bit().constData(),
+                        password.empty() ? nullptr : password.c_str());
+        std::vector<QPDFPageObjectHelper> srcPages = QPDFPageDocumentHelper(src).getAllPages();
+        if (page < 0 || page >= int(srcPages.size())) return out;
+        constexpr int kMaxDepth = 8;
+        Pl_Discard discard;
+        const std::function<void(const ObjectFilter &, const QList<int> &)> take =
+            [&](const ObjectFilter &filter, const QList<int> &at) {
+            out.counts.insert(at, int(filter.scanned().objects.size()));
+            for (auto it = filter.blends().cbegin(); it != filter.blends().cend(); ++it)
+                out.modes.insert(at + QList<int> { it.key() }, it.value());
+            if (at.size() + 1 >= kMaxDepth) return;
+            for (const auto &[index, form] : filter.forms()) {
+                QPDFObjectHandle dict = form.getDict();
+                QPDFObjectHandle resources = dict.getKey("/Resources");
+                if (!resources.isDictionary()) resources = filter.resources();
+                // A transparency group starts Normal; other forms go on with the mode they are drawn in.
+                const bool group = dict.getKey("/Group").isDictionary()
+                    && dict.getKey("/Group").getKey("/S").isNameAndEquals("/Transparency");
+                if (group) out.groups.insert(at + QList<int> { index });
+                const std::string start = group ? "Normal"
+                    : filter.blends().value(index, QByteArrayLiteral("Normal")).toStdString();
+                ObjectFilter inner(resources, nullptr, start);
+                QPDFObjectHandle(form).filterAsContents(&inner, &discard);
+                take(inner, at + QList<int> { index });
+            }
+        };
+        ObjectFilter filter(srcPages[size_t(page)].getAttribute("/Resources", false), nullptr);
+        srcPages[size_t(page)].filterContents(&filter, &discard);
+        take(filter, {});
+    } catch (const std::exception &ex) {
+        qWarning() << "[OriginalContent] could not read the blend modes:" << ex.what();
+        out = {};
+    }
+    QMutexLocker lock(&mutex);
+    if (read.size() > 32) read.clear();
+    read.insert(key, out);
+#else
+    Q_UNUSED(source)
+    Q_UNUSED(page)
 #endif
     return out;
 }

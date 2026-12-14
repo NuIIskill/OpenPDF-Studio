@@ -6,6 +6,8 @@
 #include <fpdf_text.h>
 #include <fpdfview.h>
 
+#include <QSet>
+
 #include <memory>
 #include <mutex>
 #include <vector>
@@ -46,7 +48,8 @@ public:
                       const EditSession *session) const override;
     QImage renderPageInBackground(int page, qreal scale, const EditSession *session,
                                   const std::function<bool()> &cancelled,
-                                  const QRect &area = {}, quint64 state = 0) const override;
+                                  const QRect &area = {}, quint64 state = 0,
+                                  quint64 kin = 0) const override;
 
     AreaRender renderChanges(int page, qreal scale, const EditSession *session,
                              const QRect &include, bool wholePage) const override;
@@ -102,7 +105,7 @@ private:
 
     QImage renderPageInternal(int page, qreal scale, const EditSession *session,
                               const std::function<bool()> *cancelled,
-                              const QRect &area = {}, quint64 state = 0) const;
+                              const QRect &area = {}, quint64 state = 0, quint64 kin = 0) const;
 
     std::vector<PdfiumLine> linesOfPage(int page, const QList<QRectF> &exclude,
                                         const std::optional<QPointF> &from,
@@ -113,8 +116,8 @@ private:
                                               int first, int last, LineSplit split,
                                               const QList<QRectF> &textObjects);
 
-    FPDF_PAGE backgroundPage(int page, quint64 state = 0,
-                             const EditSession *session = nullptr) const;
+    FPDF_PAGE backgroundPage(int page, qreal scale, quint64 state = 0,
+                             const EditSession *session = nullptr, quint64 kin = 0) const;
     void      dropBackgroundPages() const;
     bool      syncForms(const QList<EditSession::FormValue> &values,
                         const QList<FormSpec> &design) const;
@@ -131,9 +134,26 @@ private:
 
     FPDF_DOCUMENT       m_doc { nullptr };
     std::vector<QSizeF> m_pageSizes;
-    struct BackgroundPage { int index; quint64 state; FPDF_PAGE page; };
+    struct BackgroundPage {
+        int     index;
+        quint64 state;
+        qreal   scale;
+        FPDF_PAGE page;
+        quint64 kin = 0;
+        QList<EditSession::ImageChange> changes;
+        QList<EditSession::ImageEdit>   added;
+        QHash<QList<int>, FPDF_PAGEOBJECT> moved;
+    };
+    bool      moveOn(BackgroundPage &kept, const EditSession &session) const;
     mutable std::vector<BackgroundPage> m_backgroundPages;
-    struct ReadPage { int index; FPDF_PAGE page; FPDF_TEXTPAGE text; };
+    struct ReadPage {
+        int index;
+        FPDF_PAGE page;
+        FPDF_TEXTPAGE text;
+        bool coverRead = false;
+        QSet<const void *> covered;
+    };
+    QSet<const void *> coveredText(int page, FPDF_PAGE pg, const std::vector<PdfiumChar> &chars, bool whole) const;
     mutable std::vector<ReadPage> m_readPages;
     mutable std::mutex m_metricsMutex;
     mutable QList<std::pair<EditSession::Edit, TextLayout::Metrics>> m_metricsCache;

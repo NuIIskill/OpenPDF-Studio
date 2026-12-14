@@ -29,6 +29,7 @@ constexpr Command kCommands[] = {
     { "--export-odt",          4, exportDocxCommand },
     { "--export-md",           4, exportDocxCommand },
     { "--export-html",         4, exportDocxCommand },
+    { "--export-xlsx",         4, exportDocxCommand },
     { "--export-images",       4, exportImagesCommand },
     { "--export-txt",          4, exportTextCommand },
     { "--import-pdf",          4, importPdfCommand },

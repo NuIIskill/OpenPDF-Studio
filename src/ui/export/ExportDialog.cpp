@@ -104,6 +104,7 @@ QString extensionFor(const QString &id)
 {
     if (id == QLatin1String("word"))  return QStringLiteral(".docx");
     if (id == QLatin1String("odt"))   return QStringLiteral(".odt");
+    if (id == QLatin1String("excel")) return QStringLiteral(".xlsx");
     if (id == QLatin1String("image")) return QStringLiteral(".png");
     if (id == QLatin1String("jpeg"))  return QStringLiteral(".jpg");
     if (id == QLatin1String("tiff"))  return QStringLiteral(".tiff");
@@ -185,7 +186,8 @@ void ExportDialog::updateOptionAvailability()
     const bool image = isImageFormat(m_selectedFormat);
 
     m_settingsCard->setVisible(m_selectedFormat != QLatin1String("txt")
-                               && m_selectedFormat != QLatin1String("markdown"));
+                               && m_selectedFormat != QLatin1String("markdown")
+                               && m_selectedFormat != QLatin1String("excel"));
     m_contentColumn->setVisible(pdf);
     m_compressRow->setVisible(!image);
     m_qualityCombo->setEnabled(image || m_compressChk->isChecked());
@@ -248,6 +250,8 @@ void ExportDialog::updateEstimate()
     } else if (m_selectedFormat == QLatin1String("txt")
                || m_selectedFormat == QLatin1String("markdown")) {
         bytes = pages * 2000.0;
+    } else if (m_selectedFormat == QLatin1String("excel")) {
+        bytes = 3000.0 + pages * 6000.0;
     } else if (m_selectedFormat == QLatin1String("word")
                || m_selectedFormat == QLatin1String("odt")
                || m_selectedFormat == QLatin1String("html")) {
@@ -326,7 +330,7 @@ void ExportDialog::onFormatSelected(const QString &id)
 
     QString name = m_filenameEdit->text();
 
-    for (const QString ext : {".pdf", ".docx", ".odt", ".png", ".jpg", ".jpeg", ".tiff", ".tif",
+    for (const QString ext : {".pdf", ".docx", ".odt", ".xlsx", ".png", ".jpg", ".jpeg", ".tiff", ".tif",
                                ".webp", ".txt", ".md", ".html", ".htm"}) {
         if (name.endsWith(ext, Qt::CaseInsensitive)) { name.chop(ext.length()); break; }
     }
@@ -527,6 +531,10 @@ QWidget *ExportDialog::buildFormatList()
                          letterIcon(QColor(0x1F, 0x7A, 0x5C), QStringLiteral("O"), dpr),
                          QStringLiteral("OpenDocument"),
                          tr("Edit in LibreOffice"), true);
+    m_formats->addFormat(QStringLiteral("excel"),
+                         letterIcon(QColor(0x21, 0x73, 0x46), QStringLiteral("X"), dpr),
+                         QStringLiteral("Excel"),
+                         tr("Tables to work with in Microsoft Excel"), true);
     m_formats->addGroup(QStringLiteral("images"), tr("Images"),
                         open.contains(QLatin1String("images")));
     m_formats->addFormat(QStringLiteral("image"), imageIcon, QStringLiteral("PNG"),

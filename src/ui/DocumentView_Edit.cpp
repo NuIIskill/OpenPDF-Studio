@@ -158,6 +158,14 @@ void DocumentView::createLayers()
     m_imageLayer->setRubberBand(m_rubberBand);
     connect(m_imageLayer, &ImageAnnotationLayer::pageNeedsRerender,
             this, &DocumentView::rerenderPage);
+    connect(m_imageLayer, &ImageAnnotationLayer::takeAhead, this,
+            [this](int page, const QRectF &box, std::shared_ptr<const EditSession> without) {
+        m_layoutEngine->prepareLift(page, box, std::move(without));
+    });
+    connect(m_imageLayer, &ImageAnnotationLayer::placeAhead, this,
+            [this](int page, const QRectF &box, std::shared_ptr<const EditSession> placed) {
+        m_layoutEngine->preparePlace(page, box, std::move(placed));
+    });
     connect(m_imageLayer, &ImageAnnotationLayer::imageAdded, this, [this](int page) {
         m_journal.recordChange({ DocumentHistory::Kind::ImageInserted, page });
     });
@@ -224,11 +232,15 @@ void DocumentView::createEngine()
             [this] { m_journal.undoStackChanged(); });
 
     m_layoutEngine = new PageLayoutEngine(m_canvas, m_layout, m_gridCanvas, this);
-    m_stepMark = new StepMark(this, this, [this]() { return m_layoutEngine->busy(); });
+    m_stepMark = new StepMark(this, this, [this](int page) {
+        return m_layoutEngine->busy() || !m_layoutEngine->showsLatest(page);
+    });
     m_annotations  = new AnnotationLoader(m_linkLayer, m_noteLayer, this);
     m_spinner      = new LoadingSpinner(viewport());
     connect(m_layoutEngine, &PageLayoutEngine::busyChanged,
             m_spinner, &LoadingSpinner::setBusy);
+    connect(m_layoutEngine, &PageLayoutEngine::pageShown, m_imageLayer, &ImageAnnotationLayer::pageShown);
+    connect(m_layoutEngine, &PageLayoutEngine::placeRendered, m_imageLayer, &ImageAnnotationLayer::placeRendered);
 
     m_zoomCtl = new ZoomController(this, this, m_layout, m_layoutEngine, this);
     connect(m_zoomCtl, &ZoomController::zoomChanged,
@@ -477,6 +489,9 @@ void DocumentView::showStep(bool forward)
     int open = -1;
     if (m_editorFrame->isVisible()) open = m_edit.activeEditPage;
     const int steps = history->count();
+    // What only follows the pointer is no change of the step.
+    m_hover->hide();
+    m_imageLayer->clearPointerMarks();
     if (open >= 0) m_stepMark->watch(open);
     closeEditorBeforeUndo();
 
@@ -489,7 +504,9 @@ void DocumentView::showStep(bool forward)
     // An image taken back from another page shows again on the page it came from.
     const bool back = !forward && step.kind == DocumentHistory::Kind::ImageChanged && step.value > 0;
     const int  page = back ? step.value - 1 : step.page;
-    if (page != open || history->count() == steps) m_stepMark->watch(page);
+    const bool across = step.kind == DocumentHistory::Kind::ImageChanged && step.value > 0;
+    if (page != open || history->count() == steps)
+        m_stepMark->watch(page, across ? (back ? step.page : step.value - 1) : -1);
     restoreHistoryState(to);
 }
 

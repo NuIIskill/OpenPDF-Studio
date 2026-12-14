@@ -39,9 +39,9 @@ PdfiumPart::Frame PdfiumPart::frameFor(FPDF_PAGE page, const QRect &part, const 
     // that bitmap shows: halved for as long as the image stays twice as large as the bitmap both across and
     // down, a JPEG down to an eighth, so a part rendered into a bitmap of its own size shows a scan as a
     // mosaic. The bitmap is made wider or higher than the part until each image is halved as often as for
-    // the whole page. An image drawn enlarged also differs in the pixels at the bitmap's edge, so the
-    // bitmap starts and ends a little outside the part.
-    constexpr int kEdge = 2;
+    // the whole page. Letters and paths within some 30 pixels of the bitmap's edge, and an image drawn
+    // enlarged at it, come out differently too, so the bitmap starts and ends that far outside the part.
+    constexpr int kEdge = 32;
     const QRect sheet(QPoint(), pagePx);
     Frame frame { part, QPoint() };
     if (!page || part.isEmpty() || pagePx.isEmpty() || part.contains(sheet)) return frame;
@@ -63,6 +63,10 @@ PdfiumPart::Frame PdfiumPart::frameFor(FPDF_PAGE page, const QRect &part, const 
         else bitmap = bitmap.expandedTo(pagePx);
     }
     frame.area.setSize(bitmap);
+    // Reaching past the page, the bitmap shows less of an image, which PDFium then reads coarser.
+    frame.area.moveLeft(qMax(0, qMin(frame.area.left(), sheet.width() - frame.area.width())));
+    frame.area.moveTop(qMax(0, qMin(frame.area.top(), sheet.height() - frame.area.height())));
+    frame.part = part.topLeft() - frame.area.topLeft();
     return frame;
 }
 

@@ -4,6 +4,7 @@
 #include <QImage>
 #include <QList>
 #include <QObject>
+#include <QPointer>
 #include <QRect>
 #include <QRectF>
 #include <QSet>
@@ -13,6 +14,8 @@
 #include "ui/view/PageCanvas.hpp"
 
 #include <functional>
+#include <memory>
+#include <optional>
 
 QT_BEGIN_NAMESPACE
 class QFrame;
@@ -51,11 +54,14 @@ public:
     void showContextMenu(ImageAnnotation *ann, const QPoint &globalPos);
 
     void relayout();
+    void pageShown(int page);
+    void placeRendered(int page, const QRectF &pdfBox, const QRect &pixels, const QImage &image);
 
     void clear();
 
     void scanVisiblePage(int firstVisiblePage);
     void clearDetectedHighlights();
+    void clearPointerMarks();
 
     /// Stores an image placement for document saving.
     struct Placed { int page; QRectF pdfBounds; QImage image; };
@@ -71,6 +77,8 @@ public:
 Q_SIGNALS:
 
     void pageNeedsRerender(int page);
+    void takeAhead(int page, const QRectF &pdfBounds, std::shared_ptr<const EditSession> without);
+    void placeAhead(int page, const QRectF &pdfBounds, std::shared_ptr<const EditSession> placed);
 
     void imageAdded(int page);
     void imageRemoved(int page);
@@ -89,17 +97,43 @@ private:
         QWidget   *widget { nullptr };
         QList<int> key;
         QRectF     from;
+        QList<QList<int>> copies;
+        bool       taken { false };
+        QList<EditSession::ImageChange> changesBefore;
     };
 
     struct Detected {
         int        page;
         QRectF     pdfRect;
         QList<int> key;
+        QList<QList<int>> copies;
     };
 
     QRect  canvasRect(int page, const QRectF &pdfRect) const;
     QRect  pagesRect() const;
     int    pageNearest(const QPoint &canvasPos) const;
+    void   take(ImageAnnotation *ann);
+    void   prepareTake(const Entry &e);
+    void   leaveOut(EditSession &session, const Entry &e) const;
+    void   setAside(EditSession &session, const Entry &e) const;
+
+    struct Place {
+        int    page = -1;
+        QRect  geo;
+        QRectF to;
+        bool   resized = false;
+    };
+    std::optional<Place> placeFor(const Entry &e, const QRect &at) const;
+    void   putBack(EditSession &session, const Entry &e) const;
+    void   moveIn(EditSession &session, const Entry &e, const Place &place) const;
+    void   preparePlace(ImageAnnotation *ann);
+
+    struct Resting {
+        QPointer<ImageAnnotation> ann;
+        int   page = -1;
+        QRect geo;
+    };
+    Resting m_resting;
     void   dropped(ImageAnnotation *ann, const QRect &at);
     void   scanPage(int page);
     int    detectedAt(const QPoint &canvasPos);
@@ -116,6 +150,8 @@ private:
                        const std::function<void(EditSession::ImageChange &)> &original);
     void   changeOriginal(const Entry &e,
                           const std::function<void(EditSession::ImageChange &)> &edit);
+    static void changeOriginal(EditSession &session, const Entry &e,
+                               const std::function<void(EditSession::ImageChange &)> &edit);
 
     PageCanvas *m_canvas { nullptr };
 

@@ -39,6 +39,8 @@ target_sources(OpenPDFStudio PRIVATE
     PdfiumFonts.hpp
     PdfiumForms.cpp
     PdfiumForms.hpp
+    PdfiumFormParts.cpp
+    PdfiumFormParts.hpp
     PdfiumImages.cpp
     PdfiumImages.hpp
     PdfiumLines.hpp

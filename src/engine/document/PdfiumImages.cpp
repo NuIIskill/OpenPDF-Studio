@@ -1,5 +1,6 @@
 #include "engine/document/PdfiumImages.hpp"
 
+#include "engine/document/PdfiumFormParts.hpp"
 #include "engine/document/PdfiumPageSpace.hpp"
 
 #include <fpdf_edit.h>
@@ -23,13 +24,6 @@ namespace {
 constexpr int    kMaxDepth = 8;
 constexpr double kMinSide  = 4.0;
 constexpr double kMaxPixels = 4096.0;
-
-QTransform matrixOf(FPDF_PAGEOBJECT obj)
-{
-    FS_MATRIX m {};
-    if (!FPDFPageObj_GetMatrix(obj, &m)) return {};
-    return QTransform(m.a, m.b, m.c, m.d, m.e, m.f);
-}
 
 int childCount(FPDF_PAGE page, FPDF_PAGEOBJECT form)
 {
@@ -94,7 +88,7 @@ std::optional<QRectF> partOf(FPDF_PAGEOBJECT obj)
             return std::nullopt;
         // A picture's rows count from its top, its unit square from its foot.
         const QRectF unit(double(x) / w, 1.0 - double(y + ph) / h, double(pw) / w, double(ph) / h);
-        return matrixOf(obj).mapRect(unit);
+        return PdfiumFormParts::matrixOf(obj).mapRect(unit);
     }
     return std::nullopt;
 }
@@ -128,7 +122,7 @@ void walk(FPDF_PAGE page, FPDF_PAGEOBJECT form, const QTransform &toPage,
         key.append(i);
         if (type == FPDF_PAGEOBJ_FORM) {
             if (key.size() < kMaxDepth)
-                walk(page, obj, matrixOf(obj) * toPage, clip, key, space, out);
+                walk(page, obj, PdfiumFormParts::matrixOf(obj) * toPage, clip, key, space, out);
         } else {
             const QRectF full    = toPage.mapRect(boundsOf(obj));
             const std::optional<QRectF> part = partOf(obj);
@@ -173,48 +167,6 @@ Chain resolve(FPDF_PAGE page, const QList<int> &key)
     }
     chain.object = container;
     return chain;
-}
-
-int indexOnPage(FPDF_PAGE page, FPDF_PAGEOBJECT obj)
-{
-    for (int i = 0, n = FPDFPage_CountObjects(page); i < n; ++i)
-        if (FPDFPage_GetObject(page, i) == obj) return i;
-    return -1;
-}
-
-void transform(FPDF_PAGEOBJECT obj, const QTransform &t)
-{
-    FPDFPageObj_Transform(obj, t.m11(), t.m12(), t.m21(), t.m22(), t.dx(), t.dy());
-    FPDFPageObj_TransformClipPath(obj, t.m11(), t.m12(), t.m21(), t.m22(), t.dx(), t.dy());
-}
-
-// Sets the objects of a form placed on the page in its place, on this page
-// only, so that one of them can change without the others.
-void dissolve(FPDF_PAGE page, FPDF_PAGEOBJECT form, std::vector<FPDF_PAGEOBJECT> &removed)
-{
-    const int at = indexOnPage(page, form);
-    if (at < 0) return;
-    const QTransform placed = matrixOf(form);
-    std::vector<FPDF_PAGEOBJECT> kids;
-    for (int i = 0, n = FPDFFormObj_CountObjects(form); i < n; ++i)
-        kids.push_back(FPDFFormObj_GetObject(form, static_cast<unsigned long>(i)));
-    for (FPDF_PAGEOBJECT kid : kids) FPDFFormObj_RemoveObject(form, kid);
-    if (FPDFPage_RemoveObject(page, form)) removed.push_back(form);
-    int index = at;
-    for (FPDF_PAGEOBJECT kid : kids) {
-        transform(kid, placed);
-        FPDFPage_InsertObjectAtIndex(page, kid, index++);
-    }
-}
-
-bool hoist(FPDF_PAGE page, const Chain &chain, std::vector<FPDF_PAGEOBJECT> &removed)
-{
-    for (int round = 0; round <= chain.forms.size(); ++round) {
-        if (indexOnPage(page, chain.object) >= 0) return true;
-        for (FPDF_PAGEOBJECT form : chain.forms)
-            if (indexOnPage(page, form) >= 0) { dissolve(page, form, removed); break; }
-    }
-    return indexOnPage(page, chain.object) >= 0;
 }
 
 QTransform moveOf(const EditSession::ImageChange &c, const PdfiumPageSpace &space)
@@ -318,7 +270,8 @@ QImage extract(FPDF_DOCUMENT doc, FPDF_PAGE page, const Found &found)
 }
 
 void apply(FPDF_DOCUMENT doc, FPDF_PAGE page, const QList<EditSession::ImageChange> &changes,
-           std::vector<FPDF_PAGEOBJECT> &removed)
+           PdfiumFormParts &parts, std::vector<FPDF_PAGEOBJECT> &removed,
+           QHash<QList<int>, FPDF_PAGEOBJECT> *moved)
 {
     if (!doc || !page) return;
     const PdfiumPageSpace space(page);
@@ -333,21 +286,30 @@ void apply(FPDF_DOCUMENT doc, FPDF_PAGE page, const QList<EditSession::ImageChan
             todo.append({ &c, chain });
     }
     for (const auto &[c, chain] : std::as_const(todo)) {
-        if (!hoist(page, chain, removed)) continue;
+        if (!parts.hoist(chain.object, chain.forms, removed)) continue;
         if (c->removed) {
             if (FPDFPage_RemoveObject(page, chain.object)) removed.push_back(chain.object);
         } else if (!c->replacement.isNull()) {
             FPDF_PAGEOBJECT fresh = newImage(doc, page, c->replacement, c->to, space);
-            const int at = indexOnPage(page, chain.object);
+            const int at = PdfiumFormParts::indexOnPage(page, chain.object);
             if (!fresh || !FPDFPage_InsertObjectAtIndex(page, fresh, at)) {
                 if (fresh) FPDFPageObj_Destroy(fresh);
                 continue;
             }
             if (FPDFPage_RemoveObject(page, chain.object)) removed.push_back(chain.object);
         } else {
-            transform(chain.object, moveOf(*c, space));
+            PdfiumFormParts::transform(chain.object, moveOf(*c, space));
+            if (moved) moved->insert(c->key, chain.object);
         }
     }
+}
+
+void shift(FPDF_PAGE page, FPDF_PAGEOBJECT object, const QRectF &from, const QRectF &to)
+{
+    EditSession::ImageChange on;
+    on.from = from;
+    on.to   = to;
+    PdfiumFormParts::transform(object, moveOf(on, PdfiumPageSpace(page)));
 }
 
 }

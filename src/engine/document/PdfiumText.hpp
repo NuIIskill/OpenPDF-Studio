@@ -18,6 +18,7 @@
 #include <memory>
 #include <vector>
 
+class PdfiumFormParts;
 class PdfiumPageSpace;
 
 /// Sets edited text on a PDFium page in the styles of the characters it came from.
@@ -39,7 +40,8 @@ class Typeset
 public:
     Typeset(FPDF_DOCUMENT doc, FPDF_PAGE page, FPDF_TEXTPAGE textPage,
             const EditSession::Edit &edit, const Origin *origin, bool laidOut = true,
-            const QHash<int, FPDF_PAGE> *sourcePages = nullptr, bool keepObjects = true);
+            const QHash<int, FPDF_PAGE> *sourcePages = nullptr, bool keepObjects = true,
+            PdfiumFormParts *parts = nullptr);
     ~Typeset();
     Typeset(const Typeset &) = delete;
     Typeset &operator=(const Typeset &) = delete;
@@ -91,6 +93,7 @@ private:
         double    rise { 0.0 };
         QString   known;
         QString   family;
+        QByteArray blend;
     };
     struct Placed {
         char32_t codePoint;
@@ -178,6 +181,7 @@ private:
     QList<int>        m_sourceStyles;
     QList<TextLayout::Source> m_styleSources;
     const QHash<int, FPDF_PAGE> *m_givenPages { nullptr };
+    PdfiumFormParts  *m_parts { nullptr };
     std::vector<std::pair<FPDF_PAGE, FPDF_TEXTPAGE>> m_sourcePages;
     QString           m_text;
     QString           m_original;

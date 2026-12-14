@@ -36,6 +36,7 @@ public:
         bool  finish  { false };
         bool  textOnly { false };
         bool  lifted  { false };
+        int   kin     { 0 };
     };
 
     explicit DocumentWorker(PdfBackend *backend);

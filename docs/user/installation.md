@@ -4,7 +4,7 @@
 
 Packages are provided for Linux x86_64 and Windows x86_64. Download them from
 [GitHub Releases](https://github.com/NuIIskill/OpenPDF-Studio/releases) or the
-[download page](https://openpdf-studio.nullskill.de/download.html).
+[download page](https://openpdf-studio.com/download.html).
 The examples below use version 0.4.0; use the filename of the package you downloaded.
 
 ## Linux packages
@@ -48,7 +48,9 @@ ffmpeg is an optional component, ticked by default; `Setup.exe /S /NOFFMPEG`
 leaves it out of a silent install. Settings → **Add-on Packages** downloads
 further OCR languages and ffmpeg into the user profile, and removes them again.
 The uninstaller deletes these downloads unless **Downloaded add-on packages** is
-unticked; `Uninstall.exe /S /KEEPADDONS` keeps them. Windows media playback uses the system's DirectShow and Media Foundation
+unticked; `Uninstall.exe /S /KEEPADDONS` keeps them. While OpenPDF Studio is
+running, setup and uninstaller change nothing; a silent setup then ends with
+exit code 3. Windows media playback uses the system's DirectShow and Media Foundation
 components; Windows N installations may need the Media Feature Pack for playback.
 
 ## Windows portable ZIP

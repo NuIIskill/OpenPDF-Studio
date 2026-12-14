@@ -20,7 +20,7 @@ namespace {
 constexpr auto kApiUrl =
     "https://api.github.com/repos/NuIIskill/OpenPDF-Studio/tags?per_page=100";
 
-constexpr auto kDownloadPage = "https://openpdf-studio.nullskill.de/download.html";
+constexpr auto kDownloadPage = "https://openpdf-studio.com/download.html";
 
 /// Stores the comparable parts of a release tag.
 struct Version {

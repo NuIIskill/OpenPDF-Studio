@@ -87,6 +87,8 @@ void PageLayoutEngine::clearPages()
     m_wholeRenderMs.clear();
     m_slowToPatch.clear();
     m_editRender = {};
+    m_lift = m_place = {};
+    m_placesAsked.clear();
     m_textBase = m_textAsked = {};
     m_zoomWanted = 0;
     m_tiles.clear();
@@ -241,6 +243,8 @@ int PageLayoutEngine::bumpVersion(int page)
     if (page < 0 || page >= m_pageVersions.size()) return 0;
     m_pageVersions[page] = ++m_versionCounter;
     m_tiles.dropCover(page);
+    // A changed page no longer shows exactly; its render goes before the levels ahead.
+    m_levelShown = false;
     return m_pageVersions[page];
 }
 
@@ -333,6 +337,8 @@ QList<DocumentWorker::Render> PageLayoutEngine::settleRenders(const QList<int> &
     if (m_worker && !m_settleTimer->isActive()) {
         for (int page : std::as_const(order)) {
             if (!m_inexact.contains(page) || !m_rendered.contains(page)) continue;
+            // Not while a picture is held on it, whose places come first.
+            if (m_place.page == page || (m_lift.page == page && m_lift.base.isNull())) continue;
             DocumentWorker::Render render;
             render.page    = page;
             render.zoom    = m_zoom;
@@ -412,7 +418,7 @@ void PageLayoutEngine::renderPending()
         return render;
     };
 
-    textBases += askDragRenders();
+    textBases += askDragRenders() + askLiftRenders();
     for (int page : std::as_const(order)) wantPage(page, request, pass);
 
     const QList<DocumentWorker::Render> neighbours = neighbourRenders(first, last, request);
@@ -460,6 +466,10 @@ void PageLayoutEngine::showRendered(int page, int zoom, int version, const QRect
         showThumbnail(page, version, image);
         return;
     }
+    if (zoom >= kLiftBaseTag) {
+        if (page == m_lift.page || page == m_place.page) takeLiftRender(zoom, version, image, milliseconds);
+        return;
+    }
     if (zoom >= kDragTextTag) {
         if (page == m_drag.page) takeDragRender(zoom, version, image);
         return;
@@ -492,6 +502,7 @@ void PageLayoutEngine::showRendered(int page, int zoom, int version, const QRect
             settled(page, area);
             return;
         }
+        if (holdTile(page, zoom, version, area, image)) return;
         catchUpBase(page);
         m_tiles.show(lbl, page, area, image, m_canvas->devicePixelRatioF(), zoom, version);
         if (m_drag.picture && page == m_drag.page) m_drag.picture->raise();
@@ -522,8 +533,10 @@ void PageLayoutEngine::showRendered(int page, int zoom, int version, const QRect
     }
 
     if (sharp(page)) m_tiles.dropStandIns(page);
-    if (m_editRender.newer && m_editRender.page == page && m_editRender.version == version
-            && showsVersion(page, version)) {
+    // A change made while this render was on its way is not on it yet.
+    const bool newer = m_editRender.newer && m_editRender.page == page && m_editRender.version == version;
+    if (showsVersion(page, version) && !newer) Q_EMIT pageShown(page);
+    if (newer && showsVersion(page, version)) {
         m_editRender.newer = false;
         refreshSoon(page);
     }

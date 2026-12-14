@@ -11,6 +11,7 @@
 
 #include <memory>
 
+class PdfiumFormParts;
 class PdfiumPageSpace;
 
 namespace PdfiumText { class Typeset; }
@@ -34,6 +35,7 @@ Result cut(FPDF_TEXTPAGE textPage, const QList<QRectF> &areas, const PdfiumPageS
 std::shared_ptr<PdfiumText::Typeset> setAgain(FPDF_DOCUMENT doc, FPDF_PAGE page,
                                               FPDF_TEXTPAGE textPage, int pageIndex,
                                               const TextLayout::OriginalLine &line,
-                                              const QHash<int, FPDF_PAGE> *sourcePages);
+                                              const QHash<int, FPDF_PAGE> *sourcePages,
+                                              PdfiumFormParts *parts = nullptr);
 
 }

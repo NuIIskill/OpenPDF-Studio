@@ -22,6 +22,9 @@
 ; does not validate the key and nothing depends on it. Without /KEY a key that
 ; is already stored stays untouched. Personal use never needs one
 ; (LICENSES/OPENPDF-BUSINESS.txt, section 2).
+;
+; While OpenPDF Studio is running, setup and uninstaller stop before changing
+; anything; a silent setup then ends with exit code 3.
 
 Unicode true
 SetCompressor /SOLID lzma
@@ -39,7 +42,7 @@ SetCompressor /SOLID lzma
 !define APP_NAME      "OpenPDF Studio"
 !define APP_EXE       "OpenPDFStudio.exe"
 !define APP_PUBLISHER "nullskill"
-!define APP_URL       "https://openpdf-studio.nullskill.de"
+!define APP_URL       "https://openpdf-studio.com"
 !define APP_SOURCE    "https://github.com/NuIIskill/OpenPDF-Studio"
 !define APP_COPYRIGHT "Copyright (C) 2026 nullskill"
 !define UNINST_KEY    "Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenPDFStudio"
@@ -183,9 +186,50 @@ Function UsagePageLeave
   ${EndIf}
 FunctionEnd
 
+; A running OpenPDF Studio keeps its exe locked, and File or RMDir would skip it
+; without an error, leaving a mixed or orphaned installation behind.
+!macro DEFINE_REQUIRE_APP_CLOSED UN
+Function ${UN}RequireAppClosed
+  ${IfNot} ${FileExists} "$INSTDIR\${APP_EXE}"
+    Return
+  ${EndIf}
+  ${Do}
+    ClearErrors
+    FileOpen $0 "$INSTDIR\${APP_EXE}" a
+    ${IfNot} ${Errors}
+      FileClose $0
+      Return
+    ${EndIf}
+    ${If} ${Silent}
+      SetErrorLevel 3
+      Quit
+    ${EndIf}
+    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(MSG_APP_RUNNING)" IDRETRY retry
+    SetErrorLevel 3
+    Abort
+    retry:
+  ${Loop}
+FunctionEnd
+!macroend
+!insertmacro DEFINE_REQUIRE_APP_CLOSED ""
+!insertmacro DEFINE_REQUIRE_APP_CLOSED "un."
+
+!macro REMOVE_SHORTCUTS
+  Delete "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk"
+  Delete "$SMPROGRAMS\${APP_NAME}\$(LNK_UNINSTALL).lnk"
+  RMDir  "$SMPROGRAMS\${APP_NAME}"
+  Delete "$DESKTOP\${APP_NAME}.lnk"
+!macroend
+
 ; ── Install sections ──────────────────────────────────────────────────────────
 Section "-Programm" SecApp
   SectionIn RO
+  Call RequireAppClosed
+  ; Shortcuts go to all users; those an earlier setup put into the installing
+  ; user's profile would otherwise show up twice.
+  SetShellVarContext current
+  !insertmacro REMOVE_SHORTCUTS
+  SetShellVarContext all
   SetOutPath "$INSTDIR"
   ; ffmpeg is its own component; one left from an earlier install goes unless
   ; that component is chosen again.
@@ -251,10 +295,12 @@ SectionEnd
 
 ; ── Uninstaller ───────────────────────────────────────────────────────────────
 Section "-un.Programm"
-  Delete "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk"
-  Delete "$SMPROGRAMS\${APP_NAME}\$(LNK_UNINSTALL).lnk"
-  RMDir  "$SMPROGRAMS\${APP_NAME}"
-  Delete "$DESKTOP\${APP_NAME}.lnk"
+  Call un.RequireAppClosed
+  SetShellVarContext all
+  !insertmacro REMOVE_SHORTCUTS
+  ; Those of an earlier setup, in the installing user's profile.
+  SetShellVarContext current
+  !insertmacro REMOVE_SHORTCUTS
 
   Delete "$INSTDIR\Uninstall.exe"
   RMDir /r "$INSTDIR"
@@ -321,6 +367,9 @@ LangString USAGE_KEY_LABEL ${LANG_GERMAN}  "Business-Schlüssel, falls vorhanden
 LangString USAGE_KEY_LABEL ${LANG_ENGLISH} "Business key, if you have one, otherwise leave empty:"
 LangString USAGE_FOOT     ${LANG_GERMAN}  "Die Angabe entscheidet nur, ob das Programm den Lizenzhinweis zeigt. Es funktioniert in beiden Fällen vollständig gleich, mit und ohne Schlüssel."
 LangString USAGE_FOOT     ${LANG_ENGLISH} "The answer only decides whether the program shows the licensing notice. It works exactly the same either way, with or without a key."
+
+LangString MSG_APP_RUNNING ${LANG_GERMAN}  "OpenPDF Studio läuft noch. Bitte das Programm schließen und dann auf Wiederholen klicken."
+LangString MSG_APP_RUNNING ${LANG_ENGLISH} "OpenPDF Studio is still running. Please close it, then click Retry."
 
 LangString MSG_KEY_STORED ${LANG_GERMAN}  "Business-Schlüssel hinterlegt (HKLM\Software\OpenPDFStudio\BusinessLicense)"
 LangString MSG_KEY_STORED ${LANG_ENGLISH} "Business key stored (HKLM\Software\OpenPDFStudio\BusinessLicense)"

@@ -29,6 +29,7 @@ public:
     void capture(int page, const QRect &pixels, QImage &into) const;
 
     bool has(int page, const QRect &cell, int zoom, int version) const;
+    bool showsOlder(int page, const QRect &cell, int zoom, int version) const;
     bool covers(int page, const QRect &pixels, const QSize &pageSize, int zoom,
                 int version) const;
     bool current(int page, int zoom, int version) const;

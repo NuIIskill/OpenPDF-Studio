@@ -1,5 +1,6 @@
 #include "engine/document/PdfiumEdits.hpp"
 
+#include "engine/document/PdfiumFormParts.hpp"
 #include "engine/document/PdfiumImages.hpp"
 #include "engine/document/PdfiumPageSpace.hpp"
 #include "engine/document/PdfiumScanInk.hpp"
@@ -409,7 +410,8 @@ struct Reading {
 };
 
 Reading readPage(FPDF_DOCUMENT doc, FPDF_PAGE page, int pageIndex, const QList<EditSession::Edit> &edits,
-                 const PdfiumPageSpace &space, const QHash<int, FPDF_PAGE> *sourcePages)
+                 const PdfiumPageSpace &space, const QHash<int, FPDF_PAGE> *sourcePages,
+                 PdfiumFormParts &parts)
 {
     Reading read;
     const auto onPage = [pageIndex](const EditSession::Edit &e) {
@@ -435,7 +437,7 @@ Reading readPage(FPDF_DOCUMENT doc, FPDF_PAGE page, int pageIndex, const QList<E
         const Blank *blank = blankOf(read.blanks, e);
         read.plans.insert(i, std::make_shared<PdfiumText::Typeset>(
                             doc, page, textPage, e, blank ? &blank->origin : nullptr, true,
-                            sourcePages));
+                            sourcePages, true, &parts));
     }
     // What of a cut object lies outside every erased area is set again in
     // place, in the object's own style, by a plan that keeps no object.
@@ -447,7 +449,7 @@ Reading readPage(FPDF_DOCUMENT doc, FPDF_PAGE page, int pageIndex, const QList<E
         read.cut = taken.cut;
         for (const TextLayout::OriginalLine &line : taken.rest)
             read.remainders.push_back(PdfiumTextCut::setAgain(doc, page, textPage, pageIndex, line,
-                                                         sourcePages));
+                                                         sourcePages, &parts));
     }
     if (textPage) FPDFText_ClosePage(textPage);
     return read;
@@ -462,9 +464,9 @@ struct Cleared {
 
 }
 
-void PdfiumEdits::applyToPage(FPDF_DOCUMENT doc, FPDF_PAGE page, int pageIndex,
+void PdfiumEdits::applyToPage(FPDF_DOCUMENT doc, FPDF_PAGE page, int pageIndex, const QString &path,
                               const EditSession &session, const QHash<int, FPDF_PAGE> *sourcePages,
-                              PdfiumScanInk::Cache *ink)
+                              PdfiumScanInk::Cache *ink, QHash<QList<int>, FPDF_PAGEOBJECT> *moved)
 {
     if (!doc || !page) return;
     const PdfiumPageSpace space(page);
@@ -472,12 +474,20 @@ void PdfiumEdits::applyToPage(FPDF_DOCUMENT doc, FPDF_PAGE page, int pageIndex,
 
     // Images are found by their place among the original objects, so they go first.
     std::vector<FPDF_PAGEOBJECT> removed;
+    PdfiumFormParts parts(page, path, pageIndex);
     QList<EditSession::ImageChange> imageChanges;
     for (const EditSession::ImageChange &c : session.imageChanges())
         if (c.page == pageIndex) imageChanges.append(c);
-    if (!imageChanges.isEmpty()) PdfiumImages::apply(doc, page, imageChanges, removed);
+    if (!imageChanges.isEmpty()) PdfiumImages::apply(doc, page, imageChanges, parts, removed, moved);
 
-    Reading read = readPage(doc, page, pageIndex, edits, space, sourcePages);
+    // Text an edit takes out of a form is set on the page, where it can be taken out alone.
+    QList<QRectF> erased;
+    for (const EditSession::Edit &e : edits)
+        if (e.page == pageIndex && e.formField.isEmpty() && e.newText.isNull() && !e.scanned)
+            erased += eraseAreas(e);
+    parts.hoistText(erased, space, removed);
+
+    Reading read = readPage(doc, page, pageIndex, edits, space, sourcePages, parts);
     const QList<Blank> &blanks = read.blanks;
     const auto &plans = read.plans;
 

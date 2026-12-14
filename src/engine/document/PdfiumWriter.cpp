@@ -441,7 +441,7 @@ bool PdfiumWriter::save(const QString &sourcePath, const WriteGrant &output,
                     if (FPDF_PAGE p = FPDF_LoadPage(doc, s.page)) sourcePages.insert(s.page, p);
     };
     pass.change = [&](FPDF_DOCUMENT doc, FPDF_PAGE page, int pageIndex, bool &inPlace) {
-        PdfiumEdits::applyToPage(doc, page, pageIndex, session, &sourcePages, &ink);
+        PdfiumEdits::applyToPage(doc, page, pageIndex, sourcePath, session, &sourcePages, &ink);
         PdfiumEdits::applyNoteEdits(page, pageIndex, session);
         for (const EditSession::Edit &edit : fieldsByPage.value(pageIndex))
             setFieldValue(page, edit.formField, edit.newText);

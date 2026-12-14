@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QImage>
+#include <QList>
 #include <QObject>
 #include <QRect>
 
@@ -21,9 +22,9 @@ class StepMark : public QObject
     Q_OBJECT
 
 public:
-    StepMark(PageCanvas *canvas, QScrollArea *area, std::function<bool()> rendering);
+    StepMark(PageCanvas *canvas, QScrollArea *area, std::function<bool(int page)> rendering);
 
-    void watch(int page);
+    void watch(int page, int other = -1);
     void stop();
 
 protected:
@@ -31,19 +32,21 @@ protected:
 
 private:
     void look();
-    void show(const QRect &canvasRect, bool wholePage);
+    void show(const QList<QRect> &canvasRects, bool wholePage);
     void bringIntoView(const QRect &canvasRect);
     QImage picture() const;
-    QRect  changedPart(const QImage &now) const;
+    QList<QRect> pageRects() const;
+    QList<QRect> changedParts(const QImage &now) const;
 
     PageCanvas  *m_canvas { nullptr };
     QScrollArea *m_area   { nullptr };
-    std::function<bool()> m_rendering;
+    std::function<bool(int page)> m_rendering;
 
     QTimer            *m_timer  { nullptr };
     QVariantAnimation *m_scroll { nullptr };
-    StepMarkFrame     *m_frame  { nullptr };
+    QList<StepMarkFrame *> m_frames;
     int     m_page  { -1 };
+    int     m_other { -1 };
     QRect   m_pageRect;
     qreal   m_reduced { 1.0 };
     QImage  m_before;
