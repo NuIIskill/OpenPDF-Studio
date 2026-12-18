@@ -38,6 +38,11 @@ text run. To add text, drag a new box with the Text tool and type into it.
 The **Select** tool selects text for copying; hover highlighting indicates
 editable content.
 
+Text drawn several times on one spot, as for a glow or a darker look, is edited
+as one: every copy follows. A sign over it shows how many copies there are.
+Holding Shift over it lists them, and a copy dragged out of the list moves
+alone; drop it back on its spot to put it back.
+
 PDFs contain positioned page content, so editing does not provide Word-style
 reflow of an entire document. A notice appears when an edit cannot match the
 page exactly. qpdf is needed to preserve original page content during text saves.
@@ -76,7 +81,11 @@ Existing images are changed in place, preserving their ordering relative to
 text. An image can be dragged onto another page and keeps its size there; held
 near the edge of the view, the view scrolls on under it. A handle pulled past
 the page's edge lets the image reach over it, cut at that edge in the saved
-file. Bookmark changes require qpdf.
+file. Copies of a picture drawn on the same spot, as for a glow, are one image;
+a sign over it shows how many. Holding Shift over it lists the copies by blend
+mode. Drag a copy out of the list to move it alone, and drop it back on its
+spot to put it back.
+Bookmark changes require qpdf.
 
 ## Forms
 
@@ -131,7 +140,7 @@ Passwords are held in memory and are not stored in recovery history. After a
 crash, a pending protection change returns as unprotected; set it again before
 saving. Opening an already encrypted PDF may require entering its password again.
 
-## Opening Word, OpenDocument and images
+## Opening Word, OpenDocument, Excel and images
 
 `.docx` and `.odt` are read directly and converted into PDF without an external
 office application or uploading the file. Paragraph and character formatting,
@@ -145,7 +154,15 @@ Footnotes, multi-column layout, tracked changes, borders around paragraphs and
 fields other than page numbers are omitted. Every page takes the page size of
 the first section and leaves the room the tallest header and footer need.
 Reflow and fixed box positions can differ from Word. Legacy `.doc`, `.rtf`,
-`.xlsx` and `.pptx` are not supported.
+`.xls` and `.pptx` are not supported.
+
+`.xlsx` and `.xlsm` workbooks open as Excel would print them: every visible
+sheet on its own paper size with its print area, page setup, number formats,
+fonts, fills, borders, merged cells, turned text, repeated title rows and
+columns, and header and footer. Formulas show the result Excel last saved.
+Pages without any content are left out. Charts, pictures, text boxes, the
+colors of table styles, conditional formatting and comments are omitted, and
+dashed borders are drawn solid.
 
 JPEG, PNG, GIF, BMP, TIFF and WebP open as image pages. JPEG bytes are embedded
 without another lossy encode; other formats retain their pixels. TIFF and

@@ -9,6 +9,7 @@
 
 QT_BEGIN_NAMESPACE
 class QLabel;
+class QLineEdit;
 class QPushButton;
 QT_END_NAMESPACE
 
@@ -37,7 +38,9 @@ private:
     QWidget *buildAdvancedHeader();
     QWidget *buildAdvancedCard();
     QWidget *buildProfileSection();
+    QWidget *buildServerRow();
 
+    QString timestampServer() const;
     void    loadProfiles(const QString &selectId);
     void    selectProfile(const QString &id);
     void    onProfileCommand(ProfileCombo::Command command);
@@ -64,4 +67,7 @@ private:
     QWidget          *m_advancedCard  { nullptr };
     QLabel           *m_chevron       { nullptr };
     SignOption       *m_invisible     { nullptr };
+    SignOption       *m_timestamp     { nullptr };
+    SignOption       *m_lock          { nullptr };
+    QLineEdit        *m_server        { nullptr };
 };

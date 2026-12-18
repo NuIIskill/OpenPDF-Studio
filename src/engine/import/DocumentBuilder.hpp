@@ -126,11 +126,20 @@ public:
         QString       text;
         TextStyle     textStyle;
         Qt::Alignment textAlign { Qt::AlignLeft | Qt::AlignTop };
+        std::optional<QRectF> clipPt;
+        double        turn { 0.0 };          // degrees counterclockwise about the pivot
+        QPointF       pivotPt;
         int           anchorPosition { 0 };
         bool          afterPageBreak { false };
+        int           fixedPage { -1 };
     };
 
     void addDecoration(Decoration decoration);
+
+    // Begins a page with a paper of its own that holds nothing but the
+    // decorations added from here on. A document has such pages or a text.
+    void startFixedPage(const QSizeF &paperPt);
+    const QList<QSizeF> &fixedPages() const;
 
     // The current paragraph begins a page. A band that starts at the very top
     // of the page says so about the paragraph it hangs on, and without it the

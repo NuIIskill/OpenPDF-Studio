@@ -41,6 +41,12 @@ QDateTime fromFileTime(const FILETIME &ft)
                                           QTimeZone::UTC);
 }
 
+FILETIME toFileTime(const QDateTime &time)
+{
+    const quint64 ticks = quint64(time.toMSecsSinceEpoch() + 11644473600000LL) * 10000;
+    return { DWORD(ticks & 0xFFFFFFFF), DWORD(ticks >> 32) };
+}
+
 QByteArray thumbprint(PCCERT_CONTEXT cert)
 {
     BYTE hash[20];
@@ -161,7 +167,9 @@ public:
     QList<Certificate> certificates() override;
     QByteArray sign(const QString &certificateId, const QList<QByteArrayView> &data,
                     SignError *error) override;
-    CmsCheck check(const QByteArray &cms, const QList<QByteArrayView> &data) override;
+    CmsCheck check(const QByteArray &cms, const QList<QByteArrayView> &data,
+                   const QDateTime &signedAt) override;
+    CmsCheck checkTimestamp(const QByteArray &token, const QByteArray &content) override;
     CertificateFacts read(const QByteArray &file) override;
     QString create(const NewCertificate &request, SignError *error) override;
     bool remove(const QString &certificateId) override;
@@ -312,20 +320,21 @@ QByteArray WindowsCertificateProvider::sign(const QString &certificateId,
     return cms;
 }
 
-CmsCheck WindowsCertificateProvider::check(const QByteArray &cms, const QList<QByteArrayView> &data)
+// A signature keeps its content outside the message, a timestamp inside. A trusted timestamp moves
+// the question whether the signer's certificate was valid to its time.
+CmsCheck checked(const QByteArray &der, const QByteArray &content, bool detached, const char *usage,
+                 const QDateTime &signedAt)
 {
     CmsCheck result;
-    const QByteArray der = Cms::trimmed(cms);
-
-    HCRYPTMSG msg = CryptMsgOpenToDecode(kEncoding, CMSG_DETACHED_FLAG, 0, 0, nullptr, nullptr);
+    HCRYPTMSG msg = CryptMsgOpenToDecode(kEncoding, detached ? CMSG_DETACHED_FLAG : 0, 0, 0, nullptr,
+                                         nullptr);
     if (!msg) return result;
     bool ok = CryptMsgUpdate(msg, reinterpret_cast<const BYTE *>(der.constData()),
                              DWORD(der.size()), TRUE);
     // One final update: Wine rejects detached content split over several.
-    QByteArray content;
-    for (QByteArrayView part : data) content.append(part);
-    ok = ok && CryptMsgUpdate(msg, reinterpret_cast<const BYTE *>(content.constData()),
-                              DWORD(content.size()), TRUE);
+    if (detached)
+        ok = ok && CryptMsgUpdate(msg, reinterpret_cast<const BYTE *>(content.constData()),
+                                  DWORD(content.size()), TRUE);
 
     DWORD size = 0;
     std::vector<BYTE> signerInfo;
@@ -353,8 +362,12 @@ CmsCheck WindowsCertificateProvider::check(const QByteArray &cms, const QList<QB
 
         CERT_CHAIN_PARA chainPara {};
         chainPara.cbSize = sizeof chainPara;
+        LPSTR usageOid = const_cast<LPSTR>(usage);
+        if (usage) chainPara.RequestedUsage = { USAGE_MATCH_TYPE_AND, { 1, &usageOid } };
+        FILETIME then = signedAt.isValid() ? toFileTime(signedAt) : FILETIME {};
         PCCERT_CHAIN_CONTEXT chain = nullptr;
-        if (CertGetCertificateChain(nullptr, signer, nullptr, msgStore, &chainPara, 0, nullptr, &chain)) {
+        if (CertGetCertificateChain(nullptr, signer, signedAt.isValid() ? &then : nullptr, msgStore,
+                                    &chainPara, 0, nullptr, &chain)) {
             CERT_CHAIN_POLICY_PARA policyPara {};
             policyPara.cbSize = sizeof policyPara;
             CERT_CHAIN_POLICY_STATUS status {};
@@ -371,6 +384,18 @@ CmsCheck WindowsCertificateProvider::check(const QByteArray &cms, const QList<QB
     return result;
 }
 
+CmsCheck WindowsCertificateProvider::check(const QByteArray &cms, const QList<QByteArrayView> &data,
+                                           const QDateTime &signedAt)
+{
+    QByteArray content;
+    for (QByteArrayView part : data) content.append(part);
+    return checked(Cms::trimmed(cms), content, true, nullptr, signedAt);
+}
+
+CmsCheck WindowsCertificateProvider::checkTimestamp(const QByteArray &token, const QByteArray &content)
+{
+    return checked(token, content, false, szOID_PKIX_KP_TIMESTAMP_SIGNING, {});
+}
 
 CertificateFacts WindowsCertificateProvider::read(const QByteArray &file)
 {

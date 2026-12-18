@@ -53,7 +53,9 @@ lives in its task folder: `Exporting` and `Printing` in `ui/export/`,
 commenting, organizing, exporting, signing or changing the protection, the
 window asks `PermissionGate` in `ui/protect/`, which checks the reader
 permissions PDFium reports and lifts them for the view with the permissions
-password, unless Settings > Security switches that off.
+password, unless Settings > Security switches that off. A document locked by a
+signature refuses every change there, whatever that setting says, until the
+signature is removed.
 
 ![Main window showing the top toolbar, left tool rail, central document view, right action rail and bottom status bar](../images/screenshots/overview.png)
 
@@ -522,7 +524,8 @@ after the step.
    nothing at all) copies its bytes unchanged, and so does a history snapshot,
    so signatures already in the file stay valid. In an encrypted file the
    update is encrypted with the file's own key, under the password it has
-   after step 3.
+   after step 3. A signature with a timestamp asks its server here; without a
+   valid answer the save stops and the signature stays pending.
 5. `SafeWrite::commit()` replaces the target. If that fails, the target is
    untouched.
 6. The view reopens the saved file.
@@ -622,9 +625,15 @@ on startup.
 
 ## Import, export, OCR and signing
 
-- **Import** (`engine/import/`): docx, odt and images become a PDF working
+- **Import** (`engine/import/`): docx, odt, xlsx and images become a PDF working
   copy before opening, on a worker thread (`Importing`). The copy has no save
-  target, so saving asks for a name.
+  target, so saving asks for a name. A workbook is laid out as Excel prints it
+  (`XlsxReader`, `SheetPages`): each visible sheet's print area in pages, with
+  its number formats (`NumberFormat`), fills, borders, merged cells, repeated
+  titles, header and footer. Cell texts are set in `SheetText` on lines broken
+  and measured by `FontedText` (`SheetLines`), headers and footers in
+  `SheetBands`. Each page is a fixed page of `DocumentBuilder` on the paper of
+  its own sheet, made of decorations that `TextDocumentPdf` writes.
 - **Export** (`engine/export/`): PDF with page selection through qpdf, DOCX
   and ODT with layout detection, PNG, JPEG, TIFF or WebP per page, plain
   text from each page's text layer, Markdown and HTML (`MarkupExporter`, from
@@ -636,6 +645,11 @@ on startup.
   `Printing` read an `ExportCopy`, written by `writeRecoveryCopy()`, so unsaved
   changes are exported and printed like a save would write them; the formats
   run on a worker thread.
+  XLSX (`XlsxExporter`) makes a sheet of each page from the same `DocxPage`
+  content: a detected table keeps its grid, widths, shading and rules, every
+  other line becomes a row, and numbers, percentages, amounts and dates become
+  values with a format that shows them as the page did (`CellValue`).
+  `XlsxBook` writes the workbook.
   PDF/A-2b (`PdfA`) converts the qpdf document `exportPdf` built before it is
   written: XMP metadata, sRGB output intent, forbidden actions and annotations
   out, missing appearances drawn (`PdfAAppearances`), and fonts the content
@@ -691,9 +705,13 @@ absent.
 - **Signing** (`engine/sign/`, `ui/sign/`): a handwritten signature is placed
   as an image. A digital signature waits in `DigitalSignatureLayer` and is
   written on save by `PdfSignatureWriter` as an incremental update.
+  `Timestamp` fetches an RFC 3161 token for the signature value and embeds it in
+  the CMS; the server is kept in `AppSettings`. A lock is written as a
+  `/FieldMDP` reference and the field's `/Lock`, both with `/P 1`.
   Certificates come from PKCS#11 through p11-kit or PEM files on Linux, and
   from the certificate store through CNG on Windows. `SignatureManager::verify()`
-  checks existing signatures. A signer the system does not trust counts as
+  checks existing signatures; the certificate is judged at the time of a trusted
+  timestamp, otherwise now. A signer the system does not trust counts as
   trusted when the certificate is one of the user's own or its SHA-256
   fingerprint is pinned in `app/TrustedSigners`; `ui/sign/SignerTrust` asks
   before pinning and lists the pinned signers (sign page, Advanced), where a
@@ -732,7 +750,7 @@ journal (`reportChange()`).
 
 `cli/` runs modes without a window on the same engine and views as the
 application: `--export-pdf`, `--export-docx`, `--export-odt`, `--export-images`,
-`--export-txt`, `--export-md`, `--export-html`, `--import-pdf`, `--organize-save`, `--select-text`, `--apply-edit` and the
+`--export-txt`, `--export-md`, `--export-html`, `--export-xlsx`, `--import-pdf`, `--organize-save`, `--select-text`, `--apply-edit` and the
 `--shot-*` screenshots. They are the way to check a change without a display.
 
 ## Theme and language

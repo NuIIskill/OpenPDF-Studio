@@ -607,7 +607,7 @@ bool Typeset::insertOnScan(FPDF_PAGE page, int style, FPDF_FONT font, const QLis
         qsizetype to = from;
         while (to < codes.size() && !QChar::isSpace(codes.at(to))) ++to;
         while (to < codes.size() && QChar::isSpace(codes.at(to))) ++to;
-        insertRun(page, style, font, codes.mid(from, to - from), x.mid(from, to - from), baseline, space, true);
+        insertRun(page, m_styles.at(style), font, codes.mid(from, to - from), x.mid(from, to - from), baseline, space, true);
         from = to;
     }
     return true;

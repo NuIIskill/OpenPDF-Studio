@@ -3,6 +3,7 @@
 #include "ui/theme/Theme.hpp"
 
 #include <QCoreApplication>
+#include <QLocale>
 
 namespace {
 
@@ -58,6 +59,19 @@ QColor signatureColor(const DocumentInfo &info)
     case State::Invalid:   return errorColor();
     default:               return Theme::IconMuted;
     }
+}
+
+QString timestampSummary(const SignatureTimestamp &timestamp)
+{
+    using State = SignatureTimestamp::State;
+    const QString time = QLocale().toString(timestamp.time.toLocalTime(), QLocale::ShortFormat);
+    switch (timestamp.state) {
+    case State::None:      return {};
+    case State::Trusted:   return Words::tr("%1, confirmed by %2").arg(time, timestamp.authority);
+    case State::Untrusted: return Words::tr("%1 by %2, not trusted").arg(time, timestamp.authority);
+    case State::Invalid:   return Words::tr("Invalid");
+    }
+    return {};
 }
 
 QString encryptionSummary(const DocumentInfo &info)

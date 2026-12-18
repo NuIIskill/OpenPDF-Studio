@@ -232,7 +232,7 @@ void Typeset::insertRuns(FPDF_PAGE page, const QList<Placed> &glyphs, double bas
             runs.last().x.append(g.x);
             continue;
         }
-        FPDF_FONT font = m_fonts.at(size_t(g.style))->fontFor(g.codePoint);
+        FPDF_FONT font = m_fonts.at(size_t(g.style)).front()->fontFor(g.codePoint);
         if (!font) continue;
         if (runs.isEmpty() || runs.last().style != g.style || runs.last().font != font
                 || runs.last().hidden != g.hidden)
@@ -241,19 +241,39 @@ void Typeset::insertRuns(FPDF_PAGE page, const QList<Placed> &glyphs, double bas
         runs.last().x.append(g.x);
     }
 
+    runs.removeIf([](const Run &run) { return run.text.trimmed().isEmpty(); });
+    // Text drawn over itself is set as often, all of the bottom copy first.
+    qsizetype deepest = 0;
+    for (const Run &run : std::as_const(runs)) deepest = qMax(deepest, m_styles.at(run.style).under.size());
+    for (qsizetype depth = deepest; depth > 0; --depth)
+        for (const Run &run : std::as_const(runs))
+            if (const qsizetype copy = m_styles.at(run.style).under.size() - depth; copy >= 0)
+                insertCopy(page, run.style, int(copy), run.text.toUcs4(), run.x, baseline, space);
     for (const Run &run : std::as_const(runs)) {
-        if (run.text.trimmed().isEmpty()) continue;
         const QList<uint> codes = run.text.toUcs4();
         if (!insertOnScan(page, run.style, run.font, codes, run.x, baseline, space, run.hidden))
-            insertRun(page, run.style, run.font, codes, run.x, baseline, space, false);
+            insertRun(page, m_styles.at(run.style), run.font, codes, run.x, baseline, space, false);
     }
 }
 
-void Typeset::insertRun(FPDF_PAGE page, int style, FPDF_FONT font, const QList<uint> &codePoints,
+void Typeset::insertCopy(FPDF_PAGE page, int style, int copy, const QList<uint> &codePoints,
+                         const QList<double> &x, double baseline, const PdfiumPageSpace &space) const
+{
+    FontChoice &fonts = *m_fonts.at(size_t(style)).at(size_t(copy) + 1);
+    for (qsizetype from = 0, to = 0; from < codePoints.size(); from = to) {
+        FPDF_FONT font = fonts.fontFor(codePoints.at(from));
+        for (to = from + 1; to < codePoints.size(); ++to)
+            if (!QChar::isSpace(codePoints.at(to)) && fonts.fontFor(codePoints.at(to)) != font) break;
+        if (font)
+            insertRun(page, m_styles.at(style).under.at(copy), font, codePoints.mid(from, to - from),
+                      x.mid(from, to - from), baseline, space);
+    }
+}
+
+void Typeset::insertRun(FPDF_PAGE page, const Style &s, FPDF_FONT font, const QList<uint> &codePoints,
                         const QList<double> &x, double baseline,
                         const PdfiumPageSpace &space, bool hidden) const
 {
-    const Style &s = m_styles.at(style);
     FPDF_PAGEOBJECT obj = FPDFPageObj_CreateTextObj(m_doc, font, float(s.size));
     if (!obj) return;
     PdfiumFonts::setText(obj, font, QString::fromUcs4(
@@ -266,7 +286,7 @@ void Typeset::insertRun(FPDF_PAGE page, int style, FPDF_FONT font, const QList<u
             FPDFPageObj_Destroy(obj);
             for (int i = 0; i < codePoints.size(); ++i)
                 if (!QChar::isSpace(codePoints.at(i)))
-                    insertRun(page, style, font, { codePoints.at(i) }, { x.at(i) }, baseline,
+                    insertRun(page, s, font, { codePoints.at(i) }, { x.at(i) }, baseline,
                               space, hidden);
             return;
         }
@@ -274,7 +294,7 @@ void Typeset::insertRun(FPDF_PAGE page, int style, FPDF_FONT font, const QList<u
     // The glyphs stand upright on the shown page, whatever way the page turns.
     const QPointF across = space.rightward() * s.a;
     const QPointF up = space.rightward() * s.c + space.upward();
-    const QPointF origin = space.toPdf(QPointF(x.first(), baseline - s.rise));
+    const QPointF origin = space.toPdf(QPointF(x.first(), baseline - s.rise) + s.by);
     const FS_MATRIX m { float(across.x()), float(across.y()), float(up.x()), float(up.y()),
                         float(origin.x()), float(origin.y()) };
     FPDFPageObj_SetMatrix(obj, &m);
@@ -364,7 +384,7 @@ TextLayout::Metrics Typeset::metrics() const
     for (int s = 0; s < m_styles.size(); ++s) {
         const Style &style = m_styles.at(s);
         out.sizes.append(style.size);
-        m_fonts.at(size_t(s))->prepare(characters);
+        m_fonts.at(size_t(s)).front()->prepare(characters);
         QHash<uint, double> table;
         for (const uint cp : measured)
             if (!table.contains(cp)) table.insert(cp, advance(s, char32_t(cp)));

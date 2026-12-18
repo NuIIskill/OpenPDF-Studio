@@ -274,12 +274,16 @@ private:
     bool                           m_inImage  { false };
 };
 
-void addMissingResources(QPDF &out, QPDFObjectHandle from, QPDFObjectHandle into)
+void addMissingResources(QPDF &src, QPDF &out, QPDFObjectHandle from, QPDFObjectHandle into)
 {
+    // Only an object of its own can be copied into another file.
+    const auto copied = [&](QPDFObjectHandle object) {
+        return out.copyForeignObject(object.isIndirect() ? object : src.makeIndirectObject(object));
+    };
     for (const std::string &category : from.getKeys()) {
         QPDFObjectHandle entries = from.getKey(category);
         if (!entries.isDictionary()) {
-            if (!into.hasKey(category)) into.replaceKey(category, out.copyForeignObject(entries));
+            if (!into.hasKey(category)) into.replaceKey(category, copied(entries));
             continue;
         }
         QPDFObjectHandle target = into.getKey(category);
@@ -289,7 +293,7 @@ void addMissingResources(QPDF &out, QPDFObjectHandle from, QPDFObjectHandle into
         }
         for (const std::string &name : entries.getKeys())
             if (!target.hasKey(name))
-                target.replaceKey(name, out.copyForeignObject(entries.getKey(name)));
+                target.replaceKey(name, copied(entries.getKey(name)));
     }
 }
 
@@ -376,7 +380,7 @@ QPDFObjectHandle fromInitialState(QPDF &out, QPDFObjectHandle appended)
     return QPDFObjectHandle::newStream(&out, "q\n" + text.substr(size_t(found.length(0))));
 }
 
-bool restorePage(QPDF &out, QPDFPageObjectHelper &source, QPDFPageObjectHelper &target,
+bool restorePage(QPDF &src, QPDF &out, QPDFPageObjectHelper &source, QPDFPageObjectHelper &target,
                  const OriginalContent::Page &page)
 {
     QPDFObjectHandle resources = source.getAttribute("/Resources", false);
@@ -406,7 +410,7 @@ bool restorePage(QPDF &out, QPDFPageObjectHelper &source, QPDFPageObjectHelper &
         targetResources = QPDFObjectHandle::newDictionary();
         target.getObjectHandle().replaceKey("/Resources", targetResources);
     }
-    if (resources.isDictionary()) addMissingResources(out, resources, targetResources);
+    if (resources.isDictionary()) addMissingResources(src, out, resources, targetResources);
     return true;
 }
 
@@ -526,7 +530,7 @@ bool OriginalContent::restore(const QString &source, const WriteGrant &target,
             const int index = it.key();
             if (index < 0 || index >= int(srcPages.size()) || index >= int(outPages.size()))
                 continue;
-            if (!restorePage(out, srcPages[size_t(index)], outPages[size_t(index)], *it))
+            if (!restorePage(src, out, srcPages[size_t(index)], outPages[size_t(index)], *it))
                 qWarning() << "[OriginalContent] page" << index << "stays regenerated";
         }
 

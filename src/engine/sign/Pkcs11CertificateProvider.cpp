@@ -22,6 +22,9 @@ namespace {
 
 constexpr const char *kSigningCertificateV2 = "1.2.840.113549.1.9.16.2.47";
 
+// An expired certificate says nothing about whether the document was changed.
+constexpr unsigned int kAnyTime = GNUTLS_VERIFY_DISABLE_TIME_CHECKS | GNUTLS_VERIFY_DISABLE_TRUSTED_TIME_CHECKS;
+
 QString distinguishedName(gnutls_x509_crt_t crt)
 {
     gnutls_datum_t dn {};
@@ -246,7 +249,9 @@ public:
     QList<Certificate> certificates() override;
     QByteArray sign(const QString &certificateId, const QList<QByteArrayView> &data,
                     SignError *error) override;
-    CmsCheck check(const QByteArray &cms, const QList<QByteArrayView> &data) override;
+    CmsCheck check(const QByteArray &cms, const QList<QByteArrayView> &data,
+                   const QDateTime &signedAt) override;
+    CmsCheck checkTimestamp(const QByteArray &token, const QByteArray &content) override;
     CertificateFacts read(const QByteArray &file) override;
     QString create(const NewCertificate &request, SignError *error) override;
     bool remove(const QString &certificateId) override;
@@ -463,11 +468,45 @@ bool Pkcs11CertificateProvider::remove(const QString &certificateId)
     return FileCertificates::isFileId(certificateId) && FileCertificates::remove(certificateId);
 }
 
-CmsCheck Pkcs11CertificateProvider::check(const QByteArray &cms, const QList<QByteArrayView> &data)
+// gnutls_pkcs7_verify() takes the wrong certificate for the signer when the message carries its chain.
+bool trustedBySystem(gnutls_pkcs7_t message, int signer, bool checkTime)
+{
+    std::vector<gnutls_x509_crt_t> chain;
+    const int count = gnutls_pkcs7_get_crt_count(message);
+    for (int i = 0; i < count; ++i) {
+        gnutls_datum_t raw {};
+        gnutls_x509_crt_t crt = nullptr;
+        if (gnutls_pkcs7_get_crt_raw2(message, unsigned(i), &raw) == 0 && gnutls_x509_crt_init(&crt) == 0) {
+            if (gnutls_x509_crt_import(crt, &raw, GNUTLS_X509_FMT_DER) == 0)
+                chain.insert(i == signer ? chain.begin() : chain.end(), crt);
+            else
+                gnutls_x509_crt_deinit(crt);
+        }
+        gnutls_free(raw.data);
+    }
+
+    bool trusted = false;
+    gnutls_x509_trust_list_t trust = nullptr;
+    if (!chain.empty() && gnutls_x509_trust_list_init(&trust, 0) == 0) {
+        gnutls_x509_trust_list_add_system_trust(trust, 0, 0);
+        unsigned int status = 0;
+        trusted = gnutls_x509_trust_list_verify_crt2(trust, chain.data(), unsigned(chain.size()), nullptr, 0,
+                                                     checkTime ? 0 : kAnyTime,
+                                                     &status, nullptr) == 0
+               && status == 0;
+        gnutls_x509_trust_list_deinit(trust, 1);
+    }
+    for (gnutls_x509_crt_t crt : chain) gnutls_x509_crt_deinit(crt);
+    return trusted;
+}
+
+// A trusted timestamp moves the question whether the signer's certificate was valid to its time.
+// The purpose is asked of the signer alone: distributions list their roots for servers and mail only.
+CmsCheck checked(const QByteArray &der, const QByteArray &content, const char *purpose,
+                 const QDateTime &signedAt)
 {
     CmsCheck result;
-    const QByteArray der = Cms::trimmed(cms);
-    const QByteArray content = joined(data);
+    bool acceptable = true;
     gnutls_datum_t derDatum = datum(der);
     gnutls_datum_t contentDatum = datum(content);
 
@@ -478,6 +517,7 @@ CmsCheck Pkcs11CertificateProvider::check(const QByteArray &cms, const QList<QBy
         return result;
     }
 
+    int signer = -1;
     const int certs = gnutls_pkcs7_get_crt_count(p7);
     for (int i = 0; i < certs && !result.intact; ++i) {
         gnutls_datum_t raw {};
@@ -485,7 +525,8 @@ CmsCheck Pkcs11CertificateProvider::check(const QByteArray &cms, const QList<QBy
         if (gnutls_pkcs7_get_crt_raw2(p7, unsigned(i), &raw) == 0
                 && gnutls_x509_crt_init(&crt) == 0
                 && gnutls_x509_crt_import(crt, &raw, GNUTLS_X509_FMT_DER) == 0
-                && gnutls_pkcs7_verify_direct(p7, crt, 0, &contentDatum, 0) == 0) {
+                && gnutls_pkcs7_verify_direct(p7, crt, 0, &contentDatum, kAnyTime) == 0) {
+            signer             = i;
             result.intact      = true;
             result.signer      = commonName(crt, false);
             result.issuer      = commonName(crt, true);
@@ -493,21 +534,32 @@ CmsCheck Pkcs11CertificateProvider::check(const QByteArray &cms, const QList<QBy
                 qint64(gnutls_x509_crt_get_expiration_time(crt)), QTimeZone::UTC);
             result.fingerprint = QCryptographicHash::hash(
                 QByteArrayView(raw.data, qsizetype(raw.size)), QCryptographicHash::Sha256);
+            if (signedAt.isValid())
+                acceptable = signedAt <= result.validTo
+                    && signedAt.toSecsSinceEpoch() >= qint64(gnutls_x509_crt_get_activation_time(crt));
+            if (purpose)
+                acceptable = acceptable
+                    && gnutls_x509_crt_check_key_purpose(crt, purpose, GNUTLS_KP_FLAG_DISALLOW_ANY);
         }
         if (crt) gnutls_x509_crt_deinit(crt);
         gnutls_free(raw.data);
     }
 
-    gnutls_x509_trust_list_t trust = nullptr;
-    if (result.intact && gnutls_x509_trust_list_init(&trust, 0) == 0) {
-        gnutls_x509_trust_list_add_system_trust(trust, 0, 0);
-        result.trusted = gnutls_pkcs7_verify(p7, trust, nullptr, 0, 0, &contentDatum, 0) == 0;
-        gnutls_x509_trust_list_deinit(trust, 1);
-    }
+    result.trusted = result.intact && acceptable && trustedBySystem(p7, signer, !signedAt.isValid());
     gnutls_pkcs7_deinit(p7);
     return result;
 }
 
+CmsCheck Pkcs11CertificateProvider::check(const QByteArray &cms, const QList<QByteArrayView> &data,
+                                          const QDateTime &signedAt)
+{
+    return checked(Cms::trimmed(cms), joined(data), nullptr, signedAt);
+}
+
+CmsCheck Pkcs11CertificateProvider::checkTimestamp(const QByteArray &token, const QByteArray &content)
+{
+    return checked(token, content, GNUTLS_KP_TIME_STAMPING, {});
+}
 
 CertificateFacts Pkcs11CertificateProvider::read(const QByteArray &file)
 {

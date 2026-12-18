@@ -1,5 +1,7 @@
 #include "ui/view/ImageAnnotation.hpp"
 
+#include "ui/theme/Theme.hpp"
+
 #include <QAbstractScrollArea>
 #include <QPushButton>
 #include <QScrollBar>
@@ -30,14 +32,12 @@ ImageAnnotation::ImageAnnotation(const QString &imagePath, QWidget *parent)
     setMouseTracking(true);
     setFocusPolicy(Qt::ClickFocus);
 
-    m_deleteBtn = new QPushButton(QStringLiteral("✕"), this);
-    m_deleteBtn->setFixedSize(20, 20);
-    m_deleteBtn->setFlat(true);
+    m_deleteBtn = new QPushButton(this);
+    m_deleteBtn->setObjectName(QStringLiteral("ImageDeleteBtn"));
+    m_deleteBtn->setFixedSize(DELETE_SZ, DELETE_SZ);
+    m_deleteBtn->setIconSize(QSize(14, 14));
     m_deleteBtn->setCursor(Qt::PointingHandCursor);
-    m_deleteBtn->setStyleSheet(QStringLiteral(
-        "QPushButton { font-size:11px; color:#6B7280; border:none;"
-        " background:rgba(255,255,255,200); border-radius:10px; }"
-        "QPushButton:hover { color:#EF4444; background:rgba(255,255,255,240); }"));
+    m_deleteBtn->setToolTip(tr("Delete image"));
     m_deleteBtn->hide();
     connect(m_deleteBtn, &QPushButton::clicked, this, &ImageAnnotation::deleteRequested);
 
@@ -74,6 +74,20 @@ void ImageAnnotation::showLook(const QPixmap &look)
     if (m_showing) update();
 }
 
+void ImageAnnotation::pickUp(const QPoint &globalPointer)
+{
+    // Pulled out of a stack, it follows the pointer from where it lies, anywhere: Shift only held the list open.
+    m_dragging      = true;
+    m_pulled        = true;
+    m_dragShift     = false;
+    m_posBeforeDrag = pos();
+    m_dragOff       = mapFromGlobal(globalPointer);
+    m_dragPointer   = globalPointer;
+    setCursor(Qt::SizeAllCursor);
+    grabMouse(Qt::SizeAllCursor);
+    update();
+}
+
 void ImageAnnotation::settle()
 {
     // The page shows the image where it was dropped; until then this does.
@@ -93,7 +107,8 @@ void ImageAnnotation::hover(bool on)
     const bool came = on && !m_hovered;
     m_hovered = on;
     if (on) {
-        m_deleteBtn->move(width() - 22, 2);
+        if (came) m_deleteBtn->setIcon(Theme::makeIcon(QStringLiteral("trash-2"), Theme::dangerColor()));
+        m_deleteBtn->move(width() - DELETE_SZ - 4, 4);
         m_deleteBtn->raise();
     }
     m_deleteBtn->setVisible(on);
@@ -105,7 +120,7 @@ void ImageAnnotation::resizeEvent(QResizeEvent *e)
 {
     QFrame::resizeEvent(e);
     if (!m_look) updateScaledPixmap();
-    if (m_hovered) m_deleteBtn->move(width() - 22, 2);
+    if (m_hovered) m_deleteBtn->move(width() - DELETE_SZ - 4, 4);
     if (m_taken) m_rest.start(0, this);
 }
 
@@ -134,15 +149,13 @@ void ImageAnnotation::paintEvent(QPaintEvent *)
 
     // Framed only while it is selected, under the pointer or moved.
     if (m_editActive && (m_hovered || hasFocus() || m_dragging || m_resizing)) {
-        p.setPen(QPen(m_hovered ? QColor("#3B82F6") : QColor("#94A3B8"), 1.5));
+        const QColor accent(0x3B, 0x82, 0xF6);
+        p.setPen(QPen(accent, 1.5));
         p.setBrush(Qt::NoBrush);
-        p.drawRect(rect().adjusted(1, 1, -2, -2));
-
-        const QRect rh(width() - RESIZE_SZ - 2, height() - RESIZE_SZ - 2,
-                       RESIZE_SZ, RESIZE_SZ);
-        p.setPen(Qt::NoPen);
-        p.setBrush(QColor("#3B82F6"));
-        p.drawRoundedRect(rh, 3, 3);
+        p.drawRect(QRectF(rect()).adjusted(0.75, 0.75, -0.75, -0.75));
+        p.setBrush(Qt::white);
+        p.drawRect(QRectF(width() - GRIP_SZ, height() - GRIP_SZ, GRIP_SZ, GRIP_SZ)
+                       .adjusted(0.75, 0.75, -0.75, -0.75));
     }
 }
 
@@ -191,6 +204,10 @@ void ImageAnnotation::mousePressEvent(QMouseEvent *e)
             e->accept();
             return;
         }
+        if ((e->modifiers() & Qt::ShiftModifier) && m_pluck && m_pluck(e->globalPosition().toPoint())) {
+            e->accept();
+            return;
+        }
         m_dragging      = true;
         m_posBeforeDrag = pos();
         m_dragOff       = e->pos();
@@ -218,13 +235,12 @@ void ImageAnnotation::mouseMoveEvent(QMouseEvent *e)
         }
         if (QSize(newW, newH) != size()) take();
         resize(newW, newH);
-        if (m_hovered) m_deleteBtn->move(width() - 22, 2);
         e->accept();
         return;
     }
     if (m_dragging) {
         m_dragPointer = e->globalPosition().toPoint();
-        m_dragShift   = e->modifiers() & Qt::ShiftModifier;
+        m_dragShift   = !m_pulled && (e->modifiers() & Qt::ShiftModifier);
         followPointer();
         if (!m_edgeScroll.isActive()) m_edgeScroll.start(kEdgeStepMs, this);
         e->accept();
@@ -313,7 +329,7 @@ void ImageAnnotation::keyPressEvent(QKeyEvent *e)
 void ImageAnnotation::mouseReleaseEvent(QMouseEvent *e)
 {
     if (e->button() == Qt::LeftButton && (m_resizing || m_dragging)) {
-        m_resizing = m_dragging = m_taken = false;
+        m_resizing = m_dragging = m_taken = m_pulled = false;
         m_rest.stop();
         m_edgeScroll.stop();
         releaseMouse();

@@ -356,9 +356,10 @@ QTransform EditController::turnToShown() const
 
 std::optional<EditController::TextMove> EditController::textMove() const
 {
-    // Only text taken out of the page has something linked to it; a new box does not.
+    // Only text taken out of the page has something linked to it; a new box does not,
+    // nor does one copy of a text whose others stay.
     if (activeEditPage < 0 || activeEditOriginalPage < 0 || !activeEditNeedsBlank
-            || !(activeEditMovedByUser || m_frame->dragging()))
+            || !(activeEditMovedByUser || m_frame->dragging()) || !activeEditLayers.isEmpty())
         return std::nullopt;
     const QTransform shown = turnToShown();
     const QPointF by = shown.map(activeEditBounds.topLeft())
@@ -410,6 +411,7 @@ EditSession::Edit EditController::makeSessionEdit(int page, const QRectF &bounds
     if (activeEditLaid) e.originalLines = activeEditOriginalLines;
     e.sources     = TextLayout::alignSources(text, m_frame->charSources());
     e.marks       = TextLayout::alignMarks(text, m_frame->charMarks());
+    if (!text.isNull()) e.layers = activeEditLayers;
     e.box         = currentBox;
     e.box.bounds  = bounds;
     return e;
@@ -517,9 +519,9 @@ void EditController::commit(const QString &newText)
 
     m_session->clearSuspended();
 
-    m_session->removeEdit(srcPage, origBounds);
+    m_session->removeEdit(srcPage, origBounds, activeEditLayers);
     if (page != srcPage || !bounds.intersects(origBounds))
-        m_session->removeEdit(page, bounds);
+        m_session->removeEdit(page, bounds, activeEditLayers);
 
     const bool needBlank = activeEditNeedsBlank;
     const QRectF eraseAt = activeEditEraseBounds.isNull() ? origBounds
@@ -541,6 +543,7 @@ void EditController::commit(const QString &newText)
     for (EditSession::Edit &rest : m_rest) m_session->addEdit(std::move(rest));
     m_rest.clear();
     activeEditFieldName.clear();
+    if (!activeEditLayers.isEmpty()) joinCopies();
 
     const auto snapAfter = m_session->snapshotEdits();
     if (snapAfter != snapBefore) {
@@ -687,6 +690,7 @@ void EditController::createTextFrame(const QRect &viewportDragRect)
     activeScanMarks.clear();
     activeScanSpacingPt = 0.0;
     activeScanFitted    = false;
+    activeEditLayers.clear();
     m_rest.clear();
     m_hasUnit = false;
     currentBox = defaultBox;

@@ -19,6 +19,8 @@ target_sources(OpenPDFStudio PRIVATE
     OdtReader.cpp
     OdtReader.hpp
     OfficeStyle.hpp
+    SheetBands.cpp
+    SheetLines.cpp
     SheetPages.cpp
     SheetPages.hpp
     SheetPagesParts.hpp

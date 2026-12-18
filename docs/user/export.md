@@ -29,6 +29,7 @@ appearance before sharing it.
 | PDF | Page selection; include comments, keep form fields, embed fonts and compress images, with image quality control |
 | Word (`.docx`) | Text, reconstructed layout and images, with image compression and quality control |
 | OpenDocument (`.odt`) | The same as Word, for LibreOffice; each page keeps its own size |
+| Excel (`.xlsx`) | One sheet per page: tables keep their columns, shading and rules, other text one row per line; numbers, amounts, percentages and dates become values. No pictures |
 | PNG | One lossless page image per selected page |
 | JPEG | One page image per selected page, with quality control |
 | TIFF | One lossless page image per selected page, for print and archiving |

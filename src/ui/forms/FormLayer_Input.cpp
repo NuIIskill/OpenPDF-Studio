@@ -4,6 +4,7 @@
 #include "ui/forms/FormBox.hpp"
 #include "ui/forms/FormEditLayout.hpp"
 #include "ui/forms/FormFlags.hpp"
+#include "ui/protect/PermissionGate.hpp"
 #include "ui/theme/Theme.hpp"
 
 #include "engine/forms/FormTextLayout.hpp"
@@ -289,6 +290,7 @@ void FormLayer::activate(int index, const QPoint &click)
     if (!fillable() || index < 0 || index >= m_widgets.size()) return;
     if (m_editor && m_editing == index) return;
     if (m_editor && !commitEditor(false)) return;
+    if (!PermissionGate::notLocked(m_view, m_view)) return;
     const Widget &w = m_widgets.at(index);
     const Field &f = m_fields[w.name];
     const QString on = w.exportValue.isEmpty() ? QStringLiteral("Yes") : w.exportValue;

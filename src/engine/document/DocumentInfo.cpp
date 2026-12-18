@@ -123,6 +123,12 @@ bool DocumentInfo::changedAfterSigning() const
                         [](const SignatureStatus &s) { return s.coversWholeFile; });
 }
 
+bool DocumentInfo::lockedBySignature() const
+{
+    return std::any_of(signatures.cbegin(), signatures.cend(),
+                       [](const SignatureStatus &s) { return s.locks; });
+}
+
 DocumentInfo::SignatureState DocumentInfo::signatureState() const
 {
     using State = SignatureStatus::State;

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "engine/document/PdfiumTextCopies.hpp"
 #include "engine/edit/EditSession.hpp"
 #include "engine/edit/TextLayout.hpp"
 
@@ -11,6 +12,7 @@
 #include <QLineF>
 #include <QList>
 #include <QPainterPath>
+#include <QPointF>
 #include <QSet>
 #include <QString>
 #include <QTransform>
@@ -28,6 +30,7 @@ struct Origin {
     FPDF_FONT font   { nullptr };
     double    sizePt { 0.0 };
     QString   text;
+    FPDF_PAGEOBJECT object { nullptr };
 };
 
 Origin originOf(const QList<FPDF_PAGEOBJECT> &objects, FPDF_TEXTPAGE textPage);
@@ -41,12 +44,13 @@ public:
     Typeset(FPDF_DOCUMENT doc, FPDF_PAGE page, FPDF_TEXTPAGE textPage,
             const EditSession::Edit &edit, const Origin *origin, bool laidOut = true,
             const QHash<int, FPDF_PAGE> *sourcePages = nullptr, bool keepObjects = true,
-            PdfiumFormParts *parts = nullptr);
+            PdfiumFormParts *parts = nullptr, const QList<PdfiumTextCopies::Copy> &drawnBy = {});
     ~Typeset();
     Typeset(const Typeset &) = delete;
     Typeset &operator=(const Typeset &) = delete;
 
     bool anchored() const { return m_layout.anchored; }
+    bool untouched() const;
     QList<FPDF_PAGEOBJECT> replaces(const QList<FPDF_PAGEOBJECT> &objects,
                                     const PdfiumPageSpace &space) const;
     void insertInto(FPDF_PAGE page, const PdfiumPageSpace &space) const;
@@ -94,6 +98,9 @@ private:
         QString   known;
         QString   family;
         QByteArray blend;
+        // Where a copy is set against the line, and the copies of the text beneath it, the bottom one first.
+        QPointF      by;
+        QList<Style> under;
     };
     struct Placed {
         char32_t codePoint;
@@ -136,13 +143,21 @@ private:
     };
 
     static Style styleOf(FPDF_PAGEOBJECT obj, const PdfiumPageSpace &space);
+    static Style styleOf(const QList<PdfiumTextCopies::Copy> &drawn, const PdfiumPageSpace &space,
+                         PdfiumFormParts *parts);
     static bool sameStyle(const Style &x, const Style &y);
+    static bool onText(const Style &copy, const Style &text);
+    static void paint(Style &s, const QColor &color);
     int addStyle(const Style &s);
-    void readStyles(const QList<FPDF_PAGEOBJECT> &sources, const QList<double> &rise);
+    void readStyles(const QList<FPDF_PAGEOBJECT> &sources, const QList<double> &rise,
+                    const QList<QList<PdfiumTextCopies::Copy>> &drawn);
+    void holdCopiesTogether(const QList<QList<PdfiumTextCopies::Copy>> &drawn);
     void addSourceStyles();
     void findStyleSources();
     void addDefaultStyle(const Origin *origin);
+    void addCopies(Style &s, FPDF_PAGEOBJECT object);
     void applyOverrides();
+    void override(Style &s, bool coloured);
     void applyMarks();
     bool restyle(Style &s, const EditSession::Edit &e);
     bool underlinedAt(int position) const;
@@ -165,9 +180,11 @@ private:
                     const PdfiumPageSpace &space) const;
     void underline(FPDF_PAGE page, int n, double lineX, double baseline, double inkStart,
                    const PdfiumPageSpace &space) const;
-    void insertRun(FPDF_PAGE page, int style, FPDF_FONT font, const QList<uint> &codePoints,
+    void insertRun(FPDF_PAGE page, const Style &s, FPDF_FONT font, const QList<uint> &codePoints,
                    const QList<double> &x, double baseline, const PdfiumPageSpace &space,
                    bool hidden = false) const;
+    void insertCopy(FPDF_PAGE page, int style, int copy, const QList<uint> &codePoints,
+                    const QList<double> &x, double baseline, const PdfiumPageSpace &space) const;
     bool insertOnScan(FPDF_PAGE page, int style, FPDF_FONT font, const QList<uint> &codes,
                       const QList<double> &x, double baseline, const PdfiumPageSpace &space, bool hidden) const;
     bool outlineOf(int style, FPDF_FONT font, const QList<uint> &codePoints, const QList<double> &x,
@@ -188,14 +205,15 @@ private:
     QList<Style>      m_styles;
     QList<FPDF_FONT>  m_ownFonts;
     QList<int>        m_originalStyles;
-    QList<FPDF_PAGEOBJECT> m_sourceObjects;
+    QList<QList<FPDF_PAGEOBJECT>> m_sourceObjects;
+    QSet<FPDF_PAGEOBJECT> m_otherCopies;
     QList<int>        m_charStyles;
     QList<int>        m_unmarked;
     QList<int>        m_ownStyles;
     QList<TextLayout::Mark> m_charMarks;
     QList<TextLayout::Mark> m_marks;
     QList<QList<int>> m_markStyles;
-    std::vector<std::unique_ptr<FontChoice>> m_fonts;
+    std::vector<std::vector<std::unique_ptr<FontChoice>>> m_fonts;
     std::vector<FPDF_FONT> m_owned;
     QHash<QByteArray, QSet<FPDF_FONT>> m_fontNames;
     double            m_size { 0.0 };

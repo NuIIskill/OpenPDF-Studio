@@ -6,6 +6,14 @@
 
 #include <string>
 
+struct SignatureTimestamp {
+    enum class State { None, Trusted, Untrusted, Invalid };
+
+    State     state { State::None };
+    QDateTime time;
+    QString   authority;
+};
+
 struct SignatureStatus {
     enum class State { Valid, Untrusted, Invalid };
 
@@ -19,6 +27,8 @@ struct SignatureStatus {
     QByteArray fingerprint;
     State      state { State::Invalid };
     bool       coversWholeFile { false };
+    bool       locks { false };
+    SignatureTimestamp timestamp;
     int        page { -1 };
     QRectF     bounds;
 };

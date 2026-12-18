@@ -3,7 +3,7 @@
 [README](../../README.md) · [User documentation](../../README.md#user-documentation)
 
 Start with the application version, operating system, package type and exact
-error. Version 0.4.0 is a beta and saving replaces the original file, so
+error. Version 0.4.1 is a beta and saving replaces the original file, so
 reproduce an editing or saving problem on a backup. For source builds, consult [Dependencies](../dev/dependencies.md).
 
 ## No PDF opens or a feature is missing
@@ -19,12 +19,11 @@ it. Run `packaging/fetch-pdfium.sh` and configure again.
 | Digital signing | qpdf and the platform signing dependencies; GnuTLS and p11-kit on Linux |
 | Rich Media tool | Module enabled and present, qpdf available, plus Qt Multimedia on Linux |
 | Editing a scan | Tesseract compiled in and OCR language data available |
-| Opening `.docx` or `.odt` | zlib included in the build |
+| Opening `.docx`, `.odt` or `.xlsx` | zlib included in the build |
 | TIFF or WebP import | Qt image format plugins installed or packaged |
 | Printing | Qt PrintSupport included and an operating-system printer configured |
 
 If a tool was hidden, use **Customize Tools** to show it again.
-Signing timestamps and locking after signing are not implemented.
 
 ![Customize Tools menu with visibility checkboxes beside each tool and drag handles for reordering](../images/screenshots/customize-tools.png)
 
@@ -74,6 +73,10 @@ certificate can be created in the dialog for local testing.
 An untrusted signer does not necessarily mean the file was changed. Review the
 verification result and certificate identity before adding local trust. After
 editing signed content, verify the saved file again. See [Signatures](signatures.md).
+
+If saving fails because the timestamp server does not answer, check the
+connection, or undo the signature and place it again with another server or
+without a timestamp.
 
 ## Video does not play
 

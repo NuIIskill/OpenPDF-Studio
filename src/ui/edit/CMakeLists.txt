@@ -4,6 +4,7 @@ target_sources(OpenPDFStudio PRIVATE
     EditController_Clipboard.cpp
     EditController_Format.cpp
     EditController_Frame.cpp
+    EditController_Layers.cpp
     EditController.hpp
     EditCallout.cpp
     EditCallout.hpp
@@ -24,6 +25,8 @@ target_sources(OpenPDFStudio PRIVATE
     ScanCleanup.hpp
     TextBoxFrame.cpp
     TextBoxFrame.hpp
+    TextLayers.cpp
+    TextLayers.hpp
     TextToolInput.cpp
     TextToolInput.hpp
     TurnedFrame.cpp

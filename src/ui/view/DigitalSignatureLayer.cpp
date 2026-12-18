@@ -6,9 +6,11 @@
 #include <QLabel>
 #include <QPainter>
 
+#include <algorithm>
+
 namespace {
 
-constexpr quint32 kStateVersion = 2;
+constexpr quint32 kStateVersion = 3;
 
 }
 
@@ -42,8 +44,12 @@ SignError DigitalSignatureLayer::signInto(const WriteGrant &staging, const std::
 {
     m_lastError = SignError::None;
     SignatureManager manager;
+    // A lock forbids every later signature too, so the last one sets it for all.
+    const bool lock = std::any_of(m_pending.cbegin(), m_pending.cend(),
+                                  [](const Pending &p) { return p.request.lock; });
     for (const Pending &pending : std::as_const(m_pending)) {
         SignRequest request = pending.request;
+        request.lock = lock && &pending == &m_pending.constLast();
         if (!request.appearance.isNull())
             request.appearance = pending.appearance.render(QDateTime::currentDateTime());
         m_lastError = manager.sign(staging.path(), staging, request, password);
@@ -111,7 +117,8 @@ QByteArray DigitalSignatureLayer::state() const
     for (const Pending &pending : m_pending) {
         const SignRequest &r = pending.request;
         out << r.certificateId << qint32(r.page) << r.bounds << r.appearance
-            << r.name << r.reason << r.location << pending.appearance;
+            << r.name << r.reason << r.location << r.timestampServer << r.lock
+            << pending.appearance;
     }
     return bytes;
 }
@@ -131,7 +138,8 @@ void DigitalSignatureLayer::restoreState(const QByteArray &state)
         qint32 page = 0;
         in >> pending.request.certificateId >> page >> pending.request.bounds
            >> pending.request.appearance >> pending.request.name >> pending.request.reason
-           >> pending.request.location >> pending.appearance;
+           >> pending.request.location >> pending.request.timestampServer
+           >> pending.request.lock >> pending.appearance;
         pending.request.page = page;
         if (in.status() != QDataStream::Ok) break;
         addPreview(pending);

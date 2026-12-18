@@ -27,7 +27,7 @@ Other distributions use their own development package names.
 | qpdf plus Windows CNG | `HAVE_DIGITAL_SIGNATURE` on Windows | Windows certificate store and signing | Windows system libraries |
 | qpdf plus Qt Multimedia, with module present and enabled | `HAVE_RICH_MEDIA` on Linux | Media reading, writing, playback and posters | `qt6-qtmultimedia-devel` |
 | qpdf plus Windows media components, with module present and enabled | `HAVE_RICH_MEDIA` on Windows | Media module using DirectShow and MFPlay | Windows system components |
-| zlib | `HAVE_ZLIB` | `.docx` and `.odt` import | `zlib-devel` |
+| zlib | `HAVE_ZLIB` | `.docx`, `.odt` and `.xlsx` import | `zlib-devel` |
 | Tesseract and Leptonica | `HAVE_TESSERACT` | OCR for scans | `tesseract-devel` and language data |
 | Qt PrintSupport | `HAVE_QT_PRINT` | Printing | Part of `qt6-qtbase-devel` |
 | Qt LinguistTools | `update_translations` | Updating translation sources on native builds | `qt6-qttools-devel` |

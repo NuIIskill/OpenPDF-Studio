@@ -1,6 +1,7 @@
 #include "engine/sign/SignatureManager.hpp"
 #include "app/SafeWrite.hpp"
 #include "engine/sign/PdfSignatureWriter.hpp"
+#include "engine/sign/Timestamp.hpp"
 
 #include <QFile>
 
@@ -64,6 +65,8 @@ SignError SignatureManager::sign(const QString &source, const WriteGrant &target
     field.reason     = request.reason;
     field.location   = request.location;
     field.time       = QDateTime::currentDateTime();
+    field.lock       = request.lock;
+    const bool stamped = !request.timestampServer.isEmpty();
 
     PdfSignatureWriter writer;
     int capacity = kContentsBytes;
@@ -72,9 +75,14 @@ SignError SignatureManager::sign(const QString &source, const WriteGrant &target
         if (prepared != SignError::None) return prepared;
 
         SignError error = SignError::SigningFailed;
-        const QByteArray cms = m_provider->sign(request.certificateId, writer.signedRanges(),
-                                                &error);
+        QByteArray cms = m_provider->sign(request.certificateId, writer.signedRanges(), &error);
         if (cms.isEmpty()) return error == SignError::None ? SignError::SigningFailed : error;
+        if (stamped) {
+            const QByteArray token = Timestamp::fetch(request.timestampServer, cms);
+            if (token.isEmpty()) return SignError::TimestampFailed;
+            cms = Timestamp::embedded(cms, token);
+            if (cms.isEmpty()) return SignError::SigningFailed;
+        }
         if (writer.embed(cms)) break;
         if (attempt > 0) return SignError::SigningFailed;
         capacity = int(cms.size()) + 2048;
@@ -96,6 +104,12 @@ SignError SignatureManager::sign(const QString &source, const WriteGrant &target
             || !signatures.last().coversWholeFile) {
         SafeWrite::discard(staging);
         return SignError::SigningFailed;
+    }
+    using Stamp = SignatureTimestamp::State;
+    const Stamp stamp = signatures.last().timestamp.state;
+    if (stamped && (stamp == Stamp::None || stamp == Stamp::Invalid)) {
+        SafeWrite::discard(staging);
+        return SignError::TimestampFailed;
     }
     return SafeWrite::commit(staging, target) ? SignError::None : SignError::WriteFailed;
 }

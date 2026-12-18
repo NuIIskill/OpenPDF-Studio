@@ -24,6 +24,8 @@ class QWidget;
 QT_END_NAMESPACE
 
 class ImageAnnotation;
+class CopyList;
+class CopyBadge;
 
 class PdfRenderer;
 
@@ -45,6 +47,9 @@ public:
 
     bool takeDetectedRegionAt(const QPoint &canvasPos);
     bool hoverAt(const QPoint &canvasPos);
+    void pointAt(const QPoint &canvasPos);
+
+    void setShift(bool held);
 
     void setRubberBand(QRubberBand *band) { m_band = band; }
     bool handlePress(const QPoint &canvasPos);
@@ -109,6 +114,33 @@ private:
         QList<QList<int>> copies;
     };
 
+    void dropEntries(const std::function<bool(const Entry &)> &which);
+
+    static bool samePlace(const QRectF &a, const QRectF &b);
+
+    struct Home {
+        int    entry    = -1;
+        int    detected = -1;
+        QRect  geo;
+        QRectF to;
+    };
+    std::optional<Home> homeFor(const Entry &e, const QRect &at, bool anywhere) const;
+    void   rejoin(ImageAnnotation *ann, const Home &home);
+    void   showHome(ImageAnnotation *ann);
+
+    struct Stack {
+        int              page = -1;
+        QRect            geo;
+        QList<QList<int>> keys;
+        ImageAnnotation *ann = nullptr;
+    };
+    Stack  stackInView() const;
+    int    detectedStack(int page, const QList<QList<int>> &keys) const;
+    void   updateLayers();
+    void   pullOut(int row, const QPoint &globalPos);
+    bool   pluck(const QPoint &canvasPos);
+    QImage imageOf(int page, const QList<int> &key) const;
+
     QRect  canvasRect(int page, const QRectF &pdfRect) const;
     QRect  pagesRect() const;
     int    pageNearest(const QPoint &canvasPos) const;
@@ -161,6 +193,15 @@ private:
     QFrame         *m_hoverFrame { nullptr };
     int             m_hovered    { -1 };
     bool            m_toolActive { false };
+
+    CopyBadge           *m_badge  { nullptr };
+    CopyList               *m_layers { nullptr };
+    QPointer<ImageAnnotation>  m_layersFor;
+    int                        m_layersPage { -1 };
+    QList<QList<int>>          m_layerKeys;
+    QPoint                     m_pointer { -1, -1 };
+    QFrame                    *m_home  { nullptr };
+    bool                       m_shift { false };
 
     QRubberBand *m_band { nullptr };
     bool   m_tracking { false };

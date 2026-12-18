@@ -44,7 +44,10 @@ void MainWindow::connectDocument(DocumentView *dv)
         if (dv == currentDocView()) refreshDocumentInfo();
     });
     connect(dv->documentInfo(), &DocumentInfoLoader::changed, this, [this, dv]() {
-        if (dv == currentDocView()) refreshDocumentInfo();
+        if (dv != currentDocView()) return;
+        refreshDocumentInfo();
+        const std::optional<PermissionGate::Action> needed = PermissionGate::forTool(m_activeTool);
+        if (needed && !PermissionGate::allowed(dv, *needed)) onToolSelected(QStringLiteral("select"));
     });
     connect(dv->history(), &DocumentHistory::changed, this, [this, dv]() {
         if (dv == currentDocView()) refreshUndoRedo();

@@ -17,6 +17,7 @@ public:
         QString   reason;
         QString   location;
         QDateTime time;
+        bool      lock { false };
     };
 
     SignError prepare(const QString &source, const Field &field, int contentsBytes,

@@ -4,6 +4,8 @@
 #include <QFrame>
 #include <QPixmap>
 
+#include <functional>
+
 QT_BEGIN_NAMESPACE
 class QPushButton;
 QT_END_NAMESPACE
@@ -23,6 +25,8 @@ public:
     void unmark();
     bool isPointedAt() const { return m_hovered; }
     void showLook(const QPixmap &look);
+    void pickUp(const QPoint &globalPointer);
+    void setPluck(std::function<bool(const QPoint &globalPos)> pluck) { m_pluck = std::move(pluck); }
 
 Q_SIGNALS:
     void deleteRequested();
@@ -56,6 +60,8 @@ private:
     void followPointer();
     void take();
     static constexpr int RESIZE_SZ = 12;
+    static constexpr int GRIP_SZ   = 9;
+    static constexpr int DELETE_SZ = 22;
     static constexpr int MIN_W = 40;
     static constexpr int MIN_H = 30;
 
@@ -73,12 +79,14 @@ private:
     bool   m_taken       { false };
     bool   m_look        { false };
     bool   m_dragShift   { false };
+    bool   m_pulled      { false };
     QPoint m_dragOff;
     QPoint m_dragPointer;
     QPoint m_posBeforeDrag;
     QPoint m_resizeOrigin;
     QSize  m_sizeAtResize;
     QRect  m_dragArea;
+    std::function<bool(const QPoint &)> m_pluck;
     QBasicTimer m_edgeScroll;
     QBasicTimer m_rest;
 };

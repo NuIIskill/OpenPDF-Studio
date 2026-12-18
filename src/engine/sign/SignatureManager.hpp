@@ -15,6 +15,8 @@ struct SignRequest {
     QString name;
     QString reason;
     QString location;
+    QString timestampServer;
+    bool    lock { false };
 };
 
 /// Signs PDFs with a certificate from the platform and checks existing signatures.

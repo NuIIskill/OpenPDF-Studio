@@ -105,6 +105,7 @@ public:
     void forgetScans() { m_scansAsked.clear(); m_faces = {}; }
     void readScansNear(int page);
     bool ocrMissing() const { return m_ocrMissing; }
+    void takeLayer(int layer) { m_layer = layer; }
 
     bool open(const QPoint &from, const QPoint &to, bool framed, int &lastCommittedPage,
               const QRectF &lastCommittedOrigBounds, EditTarget &target);
@@ -204,6 +205,7 @@ private:
     };
     Faces m_faces;
     bool m_ocrMissing { false };
+    int  m_layer { -1 };
 
     struct PageLines { int page = -1; QList<TextLayout::OriginalLine> lines; };
     PageLines m_pageLines;

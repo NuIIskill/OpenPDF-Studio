@@ -11,6 +11,7 @@ namespace InfoText {
 QString signatureSummary(const DocumentInfo &info);
 QString signatureIcon(const DocumentInfo &info);
 QColor  signatureColor(const DocumentInfo &info);
+QString timestampSummary(const SignatureTimestamp &timestamp);
 QString encryptionSummary(const DocumentInfo &info);
 QColor  warningColor();
 QColor  errorColor();

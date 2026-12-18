@@ -205,7 +205,7 @@ QString rowsXml(const Sheet &sheet, Styles &styles, Pool &strings, int *uses)
     for (const int row : rows) {
         x += QStringLiteral("<row r=\"%1\"").arg(row + 1);
         if (sheet.rowPt.contains(row))
-            x += QStringLiteral(" ht=\"%1\"").arg(measure(qBound(0.75, sheet.rowPt.value(row), 409.5)));
+            x += QStringLiteral(" ht=\"%1\" customHeight=\"1\"").arg(measure(qBound(0.75, sheet.rowPt.value(row), 409.5)));
         x += u'>';
         int lastCol = -1;
         for (; next < cells.size() && cells[next].row == row; ++next) {
@@ -241,16 +241,15 @@ QByteArray sheetXml(const Sheet &sheet, bool selected, Styles &styles, Pool &str
         lastRow = qMax(lastRow, area.bottom());
         lastCol = qMax(lastCol, area.right());
     }
-    double widePt = 0.0;
     QList<int> columns = sheet.columnPt.keys();
     std::sort(columns.begin(), columns.end());
-    for (int col = 0; col <= lastCol; ++col) widePt += sheet.columnPt.value(col, 48.0);
-    const bool fit = widePt > sheet.paperPt.width() - sheet.marginsPt.left() - sheet.marginsPt.right();
 
     QString x = QLatin1String(kHead)
               + QStringLiteral("<worksheet xmlns=\"%1\" xmlns:r=\"%2\">")
                     .arg(QLatin1String(kMain), QLatin1String(kRelations));
-    if (fit) x += QStringLiteral("<sheetPr><pageSetUpPr fitToPage=\"1\"/></sheetPr>");
+    // Text running past its column counts as well, and every program measures it a little
+    // differently. A sheet that fits anyway is not scaled.
+    x += QStringLiteral("<sheetPr><pageSetUpPr fitToPage=\"1\"/></sheetPr>");
     x += QStringLiteral("<dimension ref=\"%1\"/>")
              .arg(sheet.cells.isEmpty() ? QStringLiteral("A1") : QStringLiteral("A1:") + ref(lastRow, lastCol));
     x += selected ? QStringLiteral("<sheetViews><sheetView tabSelected=\"1\" workbookViewId=\"0\"/></sheetViews>")
@@ -284,8 +283,7 @@ QByteArray sheetXml(const Sheet &sheet, bool selected, Styles &styles, Pool &str
     if (const int paper = paperCode(sheet.paperPt)) x += QStringLiteral(" paperSize=\"%1\"").arg(paper);
     x += sheet.paperPt.width() > sheet.paperPt.height() ? QStringLiteral(" orientation=\"landscape\"")
                                                         : QStringLiteral(" orientation=\"portrait\"");
-    if (fit) x += QStringLiteral(" fitToWidth=\"1\" fitToHeight=\"0\"");
-    x += QStringLiteral("/></worksheet>");
+    x += QStringLiteral(" fitToWidth=\"1\" fitToHeight=\"0\"/></worksheet>");
     return x.toUtf8();
 }
 
@@ -294,8 +292,12 @@ QByteArray stringsXml(const Pool &strings, int uses)
     QString x = QLatin1String(kHead)
               + QStringLiteral("<sst xmlns=\"%1\" count=\"%2\" uniqueCount=\"%3\">")
                     .arg(QLatin1String(kMain)).arg(uses).arg(strings.entries.size());
-    for (const QString &text : strings.entries)
-        x += QStringLiteral("<si><t xml:space=\"preserve\">") + esc(text) + QStringLiteral("</t></si>");
+    for (const QString &text : strings.entries) {
+        const bool spaced = text.front().isSpace() || text.back().isSpace() || text.contains(u'\n')
+                         || text.contains(u'\t');
+        x += (spaced ? QStringLiteral("<si><t xml:space=\"preserve\">") : QStringLiteral("<si><t>"))
+           + esc(text) + QStringLiteral("</t></si>");
+    }
     return (x + QStringLiteral("</sst>")).toUtf8();
 }
 

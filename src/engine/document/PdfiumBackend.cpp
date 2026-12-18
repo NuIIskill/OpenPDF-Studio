@@ -1,6 +1,7 @@
 #include "engine/document/PdfiumBackend.hpp"
 
 #include "app/PdfPwStore.hpp"
+#include "engine/document/OriginalContent.hpp"
 #include "engine/document/PdfiumContentProvider.hpp"
 #include "engine/document/PdfiumEdits.hpp"
 #include "engine/document/PdfiumFonts.hpp"
@@ -367,6 +368,28 @@ QImage PdfiumBackend::pageImage(int page, const QList<int> &key) const
         if (found.key == key) { image = PdfiumImages::extract(m_doc, pg, found); break; }
     FPDF_ClosePage(pg);
     return image;
+}
+
+QByteArray PdfiumBackend::imageBlend(int page, const QList<int> &key) const
+{
+    // The file is followed only where it holds as many objects as PDFium reads from it.
+    const OriginalContent::Blends blends = OriginalContent::blends(m_path, page);
+    PdfiumLock lock;
+    if (!m_doc || key.isEmpty() || page < 0 || page >= pageCount()) return {};
+    FPDF_PAGE pg = FPDF_LoadPage(m_doc, page);
+    if (!pg) return {};
+    bool agrees = blends.counts.value({}, -1) == FPDFPage_CountObjects(pg);
+    FPDF_PAGEOBJECT object = agrees ? FPDFPage_GetObject(pg, key[0]) : nullptr;
+    for (int n = 1; agrees && n < key.size(); ++n) {
+        agrees = object && FPDFPageObj_GetType(object) == FPDF_PAGEOBJ_FORM
+              && blends.counts.value(key.first(n), -1) == FPDFFormObj_CountObjects(object);
+        object = agrees ? FPDFFormObj_GetObject(object, static_cast<unsigned long>(key[n])) : nullptr;
+    }
+    FPDF_ClosePage(pg);
+    if (!object) return {};
+    for (qsizetype n = key.size(); n > 0; --n)
+        if (const QByteArray mode = blends.modes.value(key.first(n)); !mode.isEmpty()) return mode;
+    return QByteArrayLiteral("Normal");
 }
 
 QSizeF PdfiumBackend::pageSizePts(int page) const

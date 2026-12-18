@@ -170,11 +170,14 @@ QImage DocumentExporter::eraseTextRuns(const QImage &original,
                               edit.image);
         }
     }
+    // All of the page at once: each call reads its lines anew.
+    const QList<QRectF> drawn = m_src.backend
+        ? m_src.backend->glyphRects(page, QRectF(-1e6, -1e6, 2e6, 2e6), {}) : QList<QRectF>();
     for (const ContentItem &item : items) {
         if (!item.isTextual() || item.text.trimmed().isEmpty()) continue;
         QList<QRectF> eraseRects;
-        if (m_src.backend)
-            eraseRects = m_src.backend->glyphRects(page, item.bounds, {});
+        for (const QRectF &rect : drawn)
+            if (item.bounds.contains(rect.center())) eraseRects.append(rect);
         if (eraseRects.isEmpty()) eraseRects.append(item.bounds);
 
         QColor itemBg = item.bgColor;
@@ -222,18 +225,25 @@ QList<DocxPage> DocumentExporter::allPageContent(const QList<int> &pages,
         DocxPage page;
         page.pageSizePt = m_src.renderer->pageSizePts(i);
         if (m_src.provider)
-            page.items = m_src.provider->pageItemsForExport(i);
+            page.items = m_src.provider->pageItemsForExport(i, options.turnedApart);
         takeMainLook(page.items);
 
         constexpr qreal exportScale = 2.0;
         const QImage originalRaster = m_src.renderer->renderPage(i, exportScale);
+        const QImage erased = eraseTextRuns(originalRaster, page.items, i, exportScale);
+        if (options.turnedApart) {
+            const auto upright = std::stable_partition(page.items.begin(), page.items.end(),
+                                                       [](const ContentItem &item) { return item.turn == 0; });
+            page.turned = QList<ContentItem>(upright, page.items.end());
+            page.items.erase(upright, page.items.end());
+        }
         DocxLayoutInput layout;
         layout.items      = page.items;
         if (m_src.backend)
             for (const PdfBackend::PageImage &image : m_src.backend->pageImages(i))
                 layout.images.append({ image.bounds, m_src.backend->pageImage(i, image.key) });
         layout.original   = originalRaster;
-        layout.erased     = eraseTextRuns(originalRaster, page.items, i, exportScale);
+        layout.erased     = erased;
         layout.pageSizePt = page.pageSizePt;
         layout.scale      = exportScale;
         layout.options    = options;

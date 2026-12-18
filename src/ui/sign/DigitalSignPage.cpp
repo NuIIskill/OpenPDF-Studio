@@ -13,10 +13,12 @@
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLineEdit>
 #include <QLocale>
 #include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QUrl>
 #include <QVBoxLayout>
 
 namespace {
@@ -176,16 +178,16 @@ QWidget *DigitalSignPage::buildAdvancedCard()
     vl->setContentsMargins(20, 12, 20, 12);
     vl->setSpacing(6);
 
-    const QString notYet = tr("Not available yet");
-
-    auto *timestamp = new SignOption(tr("Add timestamp"),
-                                     tr("Include a trusted timestamp in the signature."));
-    auto *lock = new SignOption(tr("Lock document after signing"),
-                                tr("Prevent further changes to the PDF."));
-    for (SignOption *option : { timestamp, lock }) {
-        option->setEnabled(false);
-        option->setToolTip(notYet);
-    }
+    m_timestamp = new SignOption(tr("Add timestamp"),
+                                 tr("Include a trusted timestamp in the signature."));
+    m_lock = new SignOption(tr("Lock document after signing"),
+                            tr("Prevent further changes to the PDF."));
+    QWidget *serverRow = buildServerRow();
+    serverRow->hide();
+    connect(m_timestamp, &SignOption::toggled, this, [this, serverRow](bool on) {
+        serverRow->setVisible(on);
+        Q_EMIT changed();
+    });
     m_invisible = new SignOption(tr("Invisible signature"),
                                  tr("Sign the document without a visible signature."));
     connect(m_invisible, &SignOption::toggled, this, [this](bool invisible) {
@@ -195,9 +197,10 @@ QWidget *DigitalSignPage::buildAdvancedCard()
 
     auto *options = new QHBoxLayout;
     options->setSpacing(24);
-    for (SignOption *option : { timestamp, lock, m_invisible })
+    for (SignOption *option : { m_timestamp, m_lock, m_invisible })
         options->addWidget(option, 1);
     vl->addLayout(options);
+    vl->addWidget(serverRow);
     vl->addWidget(Divider::line(QStringLiteral("SDivider")));
 
     auto *trust = new QHBoxLayout;
@@ -211,6 +214,34 @@ QWidget *DigitalSignPage::buildAdvancedCard()
     trust->addWidget(manage, 0, Qt::AlignVCenter);
     vl->addLayout(trust);
     return card;
+}
+
+QWidget *DigitalSignPage::buildServerRow()
+{
+    auto *row = new QWidget;
+    auto *hl = new QHBoxLayout(row);
+    hl->setContentsMargins(0, 2, 0, 0);
+    hl->setSpacing(12);
+
+    m_server = new QLineEdit(AppSettings().timestampServer());
+    m_server->setObjectName(QStringLiteral("SInput"));
+    m_server->setPlaceholderText(AppSettings::defaultTimestampServer());
+    m_server->setToolTip(tr("When you save, this server receives a checksum of the signature, "
+                            "not the document."));
+    connect(m_server, &QLineEdit::textChanged, this, &DigitalSignPage::changed);
+    connect(m_server, &QLineEdit::editingFinished, this, [this]() {
+        if (isReady()) AppSettings().setTimestampServer(m_server->text().trimmed());
+    });
+
+    hl->addWidget(fieldLabel(tr("Timestamp server")));
+    hl->addWidget(m_server, 1);
+    return row;
+}
+
+QString DigitalSignPage::timestampServer() const
+{
+    const QString text = m_server->text().trimmed();
+    return text.isEmpty() ? AppSettings::defaultTimestampServer() : text;
 }
 
 QWidget *DigitalSignPage::buildProfileSection()
@@ -356,6 +387,10 @@ QString DigitalSignPage::certificateName() const
 
 bool DigitalSignPage::isReady() const
 {
+    if (m_timestamp->isChecked()) {
+        const QUrl server(timestampServer(), QUrl::StrictMode);
+        if (server.host().isEmpty() || !server.scheme().startsWith(QLatin1String("http"))) return false;
+    }
     const int index = m_certCombo->currentIndex();
     return index >= 0 && !m_certCombo->isNewEntry(index);
 }
@@ -436,6 +471,8 @@ SignRequest DigitalSignPage::signRequest() const
 {
     SignRequest request;
     request.certificateId = m_certCombo->currentData().toString();
+    request.lock = m_lock->isChecked();
+    if (m_timestamp->isChecked()) request.timestampServer = timestampServer();
     if (isInvisible()) return request;
 
     const SignatureAppearance look = appearance();

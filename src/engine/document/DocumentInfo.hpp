@@ -45,6 +45,7 @@ struct DocumentInfo
     bool           restricted() const;
     int            signatureCount() const;
     bool           changedAfterSigning() const;
+    bool           lockedBySignature() const;
     SignatureState signatureState() const;
 
     static DocumentInfo read(const QString &path, const std::string &password);

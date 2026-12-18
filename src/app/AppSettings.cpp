@@ -430,6 +430,20 @@ void AppSettings::setLastCertificate(const QString &id)
     settings().setValue(QStringLiteral("sign/certificate"), id);
 }
 
+QString AppSettings::defaultTimestampServer()
+{
+    return QStringLiteral("http://timestamp.digicert.com");
+}
+QString AppSettings::timestampServer() const
+{
+    const QString url = settings().value(QStringLiteral("sign/timestampServer")).toString();
+    return url.isEmpty() ? defaultTimestampServer() : url;
+}
+void AppSettings::setTimestampServer(const QString &url)
+{
+    settings().setValue(QStringLiteral("sign/timestampServer"), url);
+}
+
 bool AppSettings::debugLogging() const
 {
     return settings().value(QStringLiteral("advanced/debugLogging"), false).toBool();

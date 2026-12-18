@@ -16,7 +16,6 @@
 #include "ui/edit/TextToolInput.hpp"
 #include "ui/protect/PermissionGate.hpp"
 #include "ui/view/HoldKeys.hpp"
-#include "ui/view/HoverHighlight.hpp"
 #include "ui/view/DigitalSignatureLayer.hpp"
 #include "ui/view/SignaturePlacement.hpp"
 #include "ui/view/FindController.hpp"
@@ -99,7 +98,7 @@ void DocumentView::repositionForZoom()
     m_linkLayer->relayout();
     m_noteLayer->relayout();
     m_drawingLayer->relayout();
-    QTimer::singleShot(0, this, [this]() { m_selection->relayout(); });
+    QTimer::singleShot(0, this, [this]() { m_selection->relayout(); m_textInput->leave(); });
     if (m_edit.activeEditPage >= 0) m_editorFrame->holdDragForZoom();
     repositionEditorFrame();
 }
@@ -137,9 +136,10 @@ void DocumentView::setTool(Tool tool)
 
     m_holdKeys->setPanTool(tool == Tool::Pan);
     m_imageLayer->setToolActive(tool == Tool::Image);
-    // The image tool marks detected images under the pointer.
-    m_canvas->setMouseTracking(tool == Tool::Image);
-    viewport()->setMouseTracking(tool == Tool::Image);
+    // The image and the text tool mark what lies under the pointer.
+    m_textInput->leave();
+    m_canvas->setMouseTracking(tool == Tool::Image || tool == Tool::Text);
+    viewport()->setMouseTracking(tool == Tool::Image || tool == Tool::Text);
     m_linkLayer->setToolActive(tool == Tool::Attach);
     m_linkLayer->setJumpsActive(tool == Tool::Select || tool == Tool::Pan);
     m_noteLayer->setToolActive(tool == Tool::Comment);
@@ -148,11 +148,15 @@ void DocumentView::setTool(Tool tool)
     switch (tool) {
     case Tool::Pan:    viewport()->setCursor(Qt::OpenHandCursor);    break;
     case Tool::Text:
+        // As with a picture, Shift over a text is for the page.
+        if (m_editMode) setFocus(Qt::OtherFocusReason);
         viewport()->setCursor(Qt::IBeamCursor);
         if (m_editMode) m_edit.readScansNear(currentPage());
         break;
     case Tool::Select: viewport()->setCursor(Qt::IBeamCursor);       break;
     case Tool::Image:
+        // Shift over a picture is for the page, not for the button that chose the tool.
+        setFocus(Qt::OtherFocusReason);
         viewport()->setCursor(Qt::CrossCursor);
         m_imageLayer->scanVisiblePage(firstVisiblePage());
         break;
@@ -669,10 +673,12 @@ bool DocumentView::eventFilter(QObject *obj, QEvent *e)
             m_drawingLayer->handleMove(cvsPos, shift);
             return true;
         }
-        if (!textTool) m_hover->hide();
+        if (!textTool) m_textInput->leave();
         if (textTool && m_textInput->move(cvsPos, scroll, shift)) return true;
         if (m_tool == Tool::Image) {
             const bool overImage = m_imageLayer->hoverAt(cvsPos);
+            m_imageLayer->pointAt(cvsPos);
+            m_holdKeys->setShift(shift);
             viewport()->setCursor(overImage ? Qt::PointingHandCursor : Qt::CrossCursor);
             if (m_imageLayer->handleMove(cvsPos, scroll)) return true;
         }
@@ -697,8 +703,11 @@ bool DocumentView::eventFilter(QObject *obj, QEvent *e)
                 if (m_selection->handleRelease()) return true;
             }
         }
+    } else if (e->type() == QEvent::Leave && textTool) {
+        m_textInput->leave();
     } else if (e->type() == QEvent::Leave && m_tool == Tool::Image) {
         m_imageLayer->hoverAt(QPoint(-1, -1));
+        m_imageLayer->pointAt(QPoint(-1, -1));
     } else if (e->type() == QEvent::ContextMenu) {
         auto *ce = static_cast<QContextMenuEvent *>(e);
         if (contextMenuOnPage(ce, toCanvas(ce->pos()))) return true;

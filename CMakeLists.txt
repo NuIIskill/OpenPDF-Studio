@@ -273,17 +273,17 @@ else()
     endif()
 endif()
 
-# ── zlib: inflate for the docx/odt import (engine/import/ZipArchive) ─────────
-# Both are ZIP containers. Without zlib the import still opens images; docx and
-# odt report that this build cannot read them.
+# ── zlib: inflate for the docx/odt/xlsx import (engine/import/ZipArchive) ────
+# All are ZIP containers. Without zlib the import still opens images; docx, odt
+# and xlsx report that this build cannot read them.
 find_package(ZLIB QUIET)
 if(ZLIB_FOUND)
-    message(STATUS "Document import: zlib ${ZLIB_VERSION_STRING}, docx and odt enabled")
+    message(STATUS "Document import: zlib ${ZLIB_VERSION_STRING}, docx, odt and xlsx enabled")
     target_compile_definitions(OpenPDFStudio PRIVATE HAVE_ZLIB)
     target_link_libraries(OpenPDFStudio PRIVATE ZLIB::ZLIB)
 else()
     message(WARNING
-        "zlib: not found. This build cannot open docx or odt files.\n"
+        "zlib: not found. This build cannot open docx, odt or xlsx files.\n"
         "    Fix with: sudo dnf install zlib-devel")
 endif()
 

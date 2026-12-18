@@ -44,6 +44,10 @@ QString DigitalSigning::message(SignError error, const QString &target)
         return tr("The document could not be prepared for signing.");
     case SignError::WriteFailed:
         return tr("Could not write \"%1\".").arg(QFileInfo(target).fileName());
+    case SignError::TimestampFailed:
+        return tr("The timestamp server did not send a valid timestamp. The document was not "
+                  "signed. Check the connection and save again, or undo the signature and place "
+                  "it without a timestamp.");
     case SignError::SigningFailed:
     case SignError::None:
         break;

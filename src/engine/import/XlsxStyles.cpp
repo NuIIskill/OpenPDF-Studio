@@ -38,11 +38,6 @@ QList<QColor> officeTheme()
     return theme;
 }
 
-struct Palette {
-    QList<QColor> theme;
-    QList<QColor> indexed;
-};
-
 QColor withTint(const QColor &color, double tint)
 {
     if (!color.isValid() || tint == 0.0) return color;
@@ -54,17 +49,17 @@ QColor withTint(const QColor &color, double tint)
 }
 
 // An invalid colour is Excel's "automatic" one.
-QColor colorOf(const QXmlStreamReader &xml, const Palette &palette)
+QColor colorOf(const QXmlStreamReader &xml, const XlsxStyles::Theme &theme)
 {
     QColor color;
     const QStringView rgb = attribute(xml, u"rgb");
     if (!rgb.isEmpty()) {
         color = XmlRead::hexColor(rgb.size() == 8 ? rgb.mid(2) : rgb);
     } else if (hasAttribute(xml, u"theme")) {
-        color = palette.theme.value(attribute(xml, u"theme").toInt());
+        color = theme.colors.value(attribute(xml, u"theme").toInt());
     } else if (hasAttribute(xml, u"indexed")) {
         const int index = attribute(xml, u"indexed").toInt();
-        if (index >= 0 && index < palette.indexed.size()) color = palette.indexed[index];
+        if (index >= 0 && index < theme.indexed.size()) color = theme.indexed[index];
         else if (index == 65) color = Qt::white;
     }
     return withTint(color, attribute(xml, u"tint").toDouble());
@@ -124,9 +119,11 @@ QList<QColor> indexedColors(const QByteArray &stylesXml)
     return colors;
 }
 
-Font readFont(QXmlStreamReader &xml, const Palette &palette, const XlsxStyles::Theme &theme)
+Font readFont(QXmlStreamReader &xml, const XlsxStyles::Theme &theme, const Font &base)
 {
     Font font;
+    font.family = base.family;
+    font.sizePt = base.sizePt;
     QString scheme;
     bool named = false;
     while (xml.readNextStartElement()) {
@@ -137,7 +134,9 @@ Font readFont(QXmlStreamReader &xml, const Palette &palette, const XlsxStyles::T
         else if (name == u"strike") font.strikeOut = XmlRead::onOff(value);
         else if (name == u"u")      font.underline = value != u"none";
         else if (name == u"sz" && value.toDouble() > 0.0) font.sizePt = value.toDouble();
-        else if (name == u"color")  font.color = colorOf(xml, palette);
+        else if (name == u"color")  font.color = colorOf(xml, theme);
+        else if (name == u"vertAlign")
+            font.lift = value == u"superscript" ? 1 : value == u"subscript" ? -1 : 0;
         else if (name == u"name" || name == u"rFont") {
             font.family = value.toString();
             named = !font.family.isEmpty();
@@ -145,7 +144,7 @@ Font readFont(QXmlStreamReader &xml, const Palette &palette, const XlsxStyles::T
         xml.skipCurrentElement();
     }
     if (!named && scheme == u"major") font.family = theme.majorFont;
-    else if (!named) font.family = theme.minorFont;
+    else if (!named && scheme == u"minor") font.family = theme.minorFont;
     return font;
 }
 
@@ -169,7 +168,7 @@ QColor mixed(const QColor &over, const QColor &under, double share)
                             top.blueF() * share + base.blueF() * (1.0 - share));
 }
 
-QColor readFill(QXmlStreamReader &xml, const Palette &palette)
+QColor readFill(QXmlStreamReader &xml, const XlsxStyles::Theme &theme)
 {
     QColor fill;
     while (xml.readNextStartElement()) {
@@ -177,8 +176,8 @@ QColor readFill(QXmlStreamReader &xml, const Palette &palette)
             const QString pattern = attribute(xml, u"patternType").toString();
             QColor front, back;
             while (xml.readNextStartElement()) {
-                if (xml.name() == u"fgColor") front = colorOf(xml, palette);
-                else if (xml.name() == u"bgColor") back = colorOf(xml, palette);
+                if (xml.name() == u"fgColor") front = colorOf(xml, theme);
+                else if (xml.name() == u"bgColor") back = colorOf(xml, theme);
                 xml.skipCurrentElement();
             }
             if (pattern == u"solid") fill = front.isValid() ? front : back;
@@ -190,7 +189,7 @@ QColor readFill(QXmlStreamReader &xml, const Palette &palette)
             int stops = 0;
             while (xml.readNextStartElement()) {
                 while (xml.readNextStartElement()) {
-                    const QColor stop = colorOf(xml, palette);
+                    const QColor stop = colorOf(xml, theme);
                     if (stop.isValid()) {
                         red += stop.redF(); green += stop.greenF(); blue += stop.blueF();
                         ++stops;
@@ -206,7 +205,7 @@ QColor readFill(QXmlStreamReader &xml, const Palette &palette)
     return fill;
 }
 
-Edge edgeOf(QXmlStreamReader &xml, const Palette &palette)
+Edge edgeOf(QXmlStreamReader &xml, const XlsxStyles::Theme &theme)
 {
     Edge edge;
     const QStringView style = attribute(xml, u"style");
@@ -219,7 +218,7 @@ Edge edgeOf(QXmlStreamReader &xml, const Palette &palette)
                  : style.startsWith(u"medium") || style == u"slantDashDot" ? 1.5 : 0.75;
     edge.doubled = style == u"double";
     while (xml.readNextStartElement()) {
-        if (xml.name() == u"color") edge.color = colorOf(xml, palette);
+        if (xml.name() == u"color") edge.color = colorOf(xml, theme);
         xml.skipCurrentElement();
     }
     return edge;
@@ -227,15 +226,15 @@ Edge edgeOf(QXmlStreamReader &xml, const Palette &palette)
 
 struct Borders { Edge left, right, top, bottom; };
 
-Borders readBorder(QXmlStreamReader &xml, const Palette &palette)
+Borders readBorder(QXmlStreamReader &xml, const XlsxStyles::Theme &theme)
 {
     Borders borders;
     while (xml.readNextStartElement()) {
         const QStringView name = xml.name();
-        if (name == u"left" || name == u"start")     borders.left   = edgeOf(xml, palette);
-        else if (name == u"right" || name == u"end") borders.right  = edgeOf(xml, palette);
-        else if (name == u"top")                     borders.top    = edgeOf(xml, palette);
-        else if (name == u"bottom")                  borders.bottom = edgeOf(xml, palette);
+        if (name == u"left" || name == u"start")     borders.left   = edgeOf(xml, theme);
+        else if (name == u"right" || name == u"end") borders.right  = edgeOf(xml, theme);
+        else if (name == u"top")                     borders.top    = edgeOf(xml, theme);
+        else if (name == u"bottom")                  borders.bottom = edgeOf(xml, theme);
         else xml.skipCurrentElement();
     }
     return borders;
@@ -281,6 +280,9 @@ Look readLook(QXmlStreamReader &xml, const Parts &parts)
             look.wrap   = XmlRead::onOff(attribute(xml, u"wrapText")) && hasAttribute(xml, u"wrapText");
             look.shrink = XmlRead::onOff(attribute(xml, u"shrinkToFit")) && hasAttribute(xml, u"shrinkToFit");
             look.indent = qMax(0, attribute(xml, u"indent").toInt());
+            const int turn = attribute(xml, u"textRotation").toInt();
+            look.stacked = turn == 255;
+            look.turn    = turn > 0 && turn <= 90 ? turn : turn > 90 && turn <= 180 ? 90 - turn : 0;
         }
         xml.skipCurrentElement();
     }
@@ -289,10 +291,11 @@ Look readLook(QXmlStreamReader &xml, const Parts &parts)
 
 }
 
-XlsxStyles::Theme XlsxStyles::theme(const QByteArray &themeXml)
+XlsxStyles::Theme XlsxStyles::theme(const QByteArray &themeXml, const QByteArray &stylesXml)
 {
     Theme theme;
     theme.colors = officeTheme();
+    theme.indexed = indexedColors(stylesXml);
     QXmlStreamReader xml(themeXml);
     while (!xml.atEnd()) {
         xml.readNext();
@@ -308,7 +311,8 @@ XlsxStyles::Theme XlsxStyles::theme(const QByteArray &themeXml)
 
 void XlsxStyles::read(const QByteArray &stylesXml, const Theme &theme, Spreadsheet::Workbook *book)
 {
-    const Palette palette { theme.colors, indexedColors(stylesXml) };
+    Font base;
+    base.family = theme.minorFont;
     Parts parts;
     QXmlStreamReader xml(stylesXml);
     if (xml.readNextStartElement()) {
@@ -321,11 +325,11 @@ void XlsxStyles::read(const QByteArray &stylesXml, const Theme &theme, Spreadshe
                     xml.skipCurrentElement();
                 }
             } else if (part == u"fonts") {
-                while (xml.readNextStartElement()) book->fonts.append(readFont(xml, palette, theme));
+                while (xml.readNextStartElement()) book->fonts.append(readFont(xml, theme, base));
             } else if (part == u"fills") {
-                while (xml.readNextStartElement()) parts.fills.append(readFill(xml, palette));
+                while (xml.readNextStartElement()) parts.fills.append(readFill(xml, theme));
             } else if (part == u"borders") {
-                while (xml.readNextStartElement()) parts.borders.append(readBorder(xml, palette));
+                while (xml.readNextStartElement()) parts.borders.append(readBorder(xml, theme));
             } else if (part == u"cellXfs") {
                 while (xml.readNextStartElement()) book->looks.append(readLook(xml, parts));
             } else {
@@ -333,11 +337,7 @@ void XlsxStyles::read(const QByteArray &stylesXml, const Theme &theme, Spreadshe
             }
         }
     }
-    if (book->fonts.isEmpty()) {
-        Font font;
-        font.family = theme.minorFont;
-        book->fonts.append(font);
-    }
+    if (book->fonts.isEmpty()) book->fonts.append(base);
     if (book->looks.isEmpty()) {
         Look look;
         look.numberFormat = NumberFormat::builtIn(0);
@@ -345,4 +345,9 @@ void XlsxStyles::read(const QByteArray &stylesXml, const Theme &theme, Spreadshe
     }
     for (Look &look : book->looks)
         if (look.font < 0 || look.font >= book->fonts.size()) look.font = 0;
+}
+
+Font XlsxStyles::font(QXmlStreamReader &xml, const Theme &theme, const Font &base)
+{
+    return readFont(xml, theme, base);
 }

@@ -619,6 +619,15 @@ QFrame#ImageRegionOverlay {
     border-radius: 2px;
 }
 
+QPushButton#ImageDeleteBtn {
+    background: #404040;
+    border: 1px solid #555555;
+    border-radius: 6px;
+    padding: 0;
+}
+QPushButton#ImageDeleteBtn:hover   { background: #4A2B2B; }
+QPushButton#ImageDeleteBtn:pressed { background: #5A3030; }
+
 /* ── Grid view ───────────────────────────────────────────── */
 #GridCanvas {
     background: #2B2B2B;

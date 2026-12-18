@@ -73,6 +73,7 @@ public:
     bool   dragging() const { return m_drag != Handle::None; }
     bool   movingBox() const { return m_drag == Handle::Move; }
     void   holdDragForZoom();
+    void   pickUp(const QPoint &globalPos);
     void   setPaintHidden(bool on);
     bool   paintHidden() const { return m_paintHidden; }
     bool   renderingTurned() const { return m_renderingTurned; }
@@ -110,6 +111,7 @@ private:
 
     Handle hitTest(const QPoint &pos) const;
     void   applyCursor(Handle h);
+    void   startDrag(Handle h, const QPoint &globalPos);
     QRect  innerRect() const;
     int    handleSize() const;
     void   layoutEditor();

@@ -3,6 +3,7 @@
 #include "engine/document/PdfiumFonts.hpp"
 #include "engine/document/PdfiumPageSpace.hpp"
 #include "engine/document/PdfiumText.hpp"
+#include "engine/document/PdfiumTextCopies.hpp"
 #include "engine/document/PdfiumTextRules.hpp"
 #include "engine/edit/EditSession.hpp"
 
@@ -83,7 +84,7 @@ PdfiumTextCut::Result PdfiumTextCut::cut(FPDF_TEXTPAGE textPage, const QList<QRe
         out.cut.append(obj);
         TextLayout::OriginalLine run;
         const auto flush = [&]() {
-            if (!run.text.trimmed().isEmpty()) out.rest.append(run);
+            if (!run.text.trimmed().isEmpty()) out.rest.append({ run, obj });
             run = {};
         };
         for (const Char &c : chars) {
@@ -105,23 +106,39 @@ PdfiumTextCut::Result PdfiumTextCut::cut(FPDF_TEXTPAGE textPage, const QList<QRe
     return out;
 }
 
-std::shared_ptr<PdfiumText::Typeset> PdfiumTextCut::setAgain(FPDF_DOCUMENT doc, FPDF_PAGE page,
-                                                             FPDF_TEXTPAGE textPage, int pageIndex,
-                                                             const TextLayout::OriginalLine &line,
-                                                             const QHash<int, FPDF_PAGE> *sourcePages,
-                                                             PdfiumFormParts *parts)
+// What is left of the cut objects, set by plans that keep no object; a copy of the text no further
+// off than the reach is cut and set again with it.
+PdfiumTextCut::Again PdfiumTextCut::setAgain(FPDF_DOCUMENT doc, FPDF_PAGE page, FPDF_TEXTPAGE textPage,
+                                             int pageIndex, const Result &taken, double reach,
+                                             const QHash<int, FPDF_PAGE> *sourcePages, PdfiumFormParts *parts)
 {
-    EditSession::Edit rest;
-    rest.page          = pageIndex;
-    rest.sourcePage    = pageIndex;
-    // Room to spare, so the run is never wrapped instead of set in place.
-    rest.pdfBounds     = QRectF(line.rect.left(), line.rect.top(),
-                                line.rect.width() * 2.0 + 100.0, line.rect.height());
-    rest.newText       = line.text;
-    rest.originalLines = { line };
-    rest.hasTextOrigin = true;
-    rest.textOriginOffset = QPointF(line.charX.first(), line.baseline)
-                          - rest.pdfBounds.topLeft();
-    return std::make_shared<PdfiumText::Typeset>(doc, page, textPage, rest, nullptr, true,
-                                                 sourcePages, false, parts);
+    Again out;
+    if (taken.cut.isEmpty()) return out;
+    const PdfiumTextCopies copies(page, textPage);
+    const auto drawnBy = [&](FPDF_PAGEOBJECT object) {
+        QList<PdfiumTextCopies::Copy> drawn = copies.withTwins(object);
+        drawn.removeIf([reach](const PdfiumTextCopies::Copy &copy) { return copy.by.manhattanLength() > reach; });
+        return drawn;
+    };
+    for (FPDF_PAGEOBJECT object : taken.cut)
+        for (const PdfiumTextCopies::Copy &copy : drawnBy(object)) out.cut.append(copy.object);
+
+    QList<Rest> rests = taken.rest;
+    std::stable_sort(rests.begin(), rests.end(), [&copies](const Rest &a, const Rest &b) { return copies.isBelow(a.object, b.object); });
+    for (const auto &[line, object] : std::as_const(rests)) {
+        EditSession::Edit rest;
+        rest.page          = pageIndex;
+        rest.sourcePage    = pageIndex;
+        // Room to spare, so the run is never wrapped instead of set in place.
+        rest.pdfBounds     = QRectF(line.rect.left(), line.rect.top(),
+                                    line.rect.width() * 2.0 + 100.0, line.rect.height());
+        rest.newText       = line.text;
+        rest.originalLines = { line };
+        rest.hasTextOrigin = true;
+        rest.textOriginOffset = QPointF(line.charX.first(), line.baseline)
+                              - rest.pdfBounds.topLeft();
+        out.lines.push_back(std::make_shared<PdfiumText::Typeset>(doc, page, textPage, rest, nullptr, true,
+                                                                  sourcePages, false, parts, drawnBy(object)));
+    }
+    return out;
 }

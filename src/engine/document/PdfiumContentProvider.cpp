@@ -2,6 +2,7 @@
 
 #include "engine/document/PdfiumLock.hpp"
 #include "engine/document/PdfiumPageSpace.hpp"
+#include "engine/document/PdfiumTextCopies.hpp"
 #include "engine/document/PdfiumTextRules.hpp"
 #include "engine/edit/ContentMap.hpp"
 
@@ -17,6 +18,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <vector>
 
 namespace {
@@ -94,6 +96,32 @@ QString fontNameAt(FPDF_TEXTPAGE tp, int index)
 
 }
 
+namespace {
+
+// How often each text is drawn over itself, where all of it is drawn as often on the same spot.
+void countCopies(FPDF_PAGE page, FPDF_TEXTPAGE tp, const PdfiumPageSpace &space, QList<ContentItem> &items)
+{
+    const PdfiumTextCopies copies(page, tp);
+    if (!copies.any()) return;
+    QList<std::pair<QPointF, int>> letters;
+    for (int i = 0, n = FPDFText_CountChars(tp); i < n; ++i) {
+        double left = 0, right = 0, bottom = 0, top = 0;
+        if (QChar::isSpace(FPDFText_GetUnicode(tp, i)) || FPDFText_IsGenerated(tp, i) == 1
+                || !FPDFText_GetCharBox(tp, i, &left, &right, &bottom, &top))
+            continue;
+        letters.append({ space.toView(left, bottom, right, top).center(), copies.onSpot(i) });
+    }
+    for (ContentItem &item : items) {
+        if (item.turn != 0) continue;
+        int drawn = 0;
+        for (const auto &[at, here] : std::as_const(letters))
+            if (item.bounds.contains(at)) drawn = drawn == 0 || drawn == here ? here : 1;
+        item.copies = qMax(1, drawn);
+    }
+}
+
+}
+
 PdfiumContentProvider::PdfiumContentProvider(FPDF_DOCUMENT doc, ScanText scanText)
     : m_doc(doc)
     , m_scanText(std::move(scanText))
@@ -104,17 +132,17 @@ PdfiumContentProvider::~PdfiumContentProvider() = default;
 
 QList<ContentItem> PdfiumContentProvider::buildPage(int page)
 {
-    return buildPageItems(page, true);
+    return buildPageItems(page, true, true);
 }
 
-QList<ContentItem> PdfiumContentProvider::pageItemsForExport(int page)
+QList<ContentItem> PdfiumContentProvider::pageItemsForExport(int page, bool turnedApart)
 {
 
-    return buildPageItems(page, false);
+    return buildPageItems(page, false, turnedApart);
 }
 
 QList<ContentItem> PdfiumContentProvider::buildPageItems(int page,
-                                                        bool mergeVertical)
+                                                        bool mergeVertical, bool byTurn)
 {
     PdfiumLock lock;
     if (!m_doc) return {};
@@ -131,7 +159,7 @@ QList<ContentItem> PdfiumContentProvider::buildPageItems(int page,
     QList<ContentItem> text;
     const auto read = [&](FPDF_TEXTPAGE tp, const PdfiumPageSpace &in, const QList<QRectF> &boxes) {
         double slope = 0.0;
-        const QMap<int, QList<ContentCluster>> words = collectWords(tp, in, mergeVertical, boxes, &slope);
+        const QMap<int, QList<ContentCluster>> words = collectWords(tp, in, mergeVertical, byTurn, boxes, &slope);
         for (auto it = words.cbegin(); it != words.cend(); ++it) {
             // An OCR layer over a page scanned askew was read level, turned back
             // by the page's slope; its items turn with the page again.
@@ -153,6 +181,7 @@ QList<ContentItem> PdfiumContentProvider::buildPageItems(int page,
         read(scanText, PdfiumPageSpace(scanPage), scanBoxes);
     } else if (FPDF_TEXTPAGE tp = FPDFText_LoadPage(pg)) {
         read(tp, space, {});
+        if (mergeVertical) countCopies(pg, tp, space, text);
         FPDFText_ClosePage(tp);
     }
     FPDF_ClosePage(pg);
@@ -217,14 +246,14 @@ double pageShear(FPDF_TEXTPAGE tp, const PdfiumPageSpace &space, bool byTurn, co
 
 QMap<int, QList<ContentCluster>> PdfiumContentProvider::collectWords(FPDF_TEXTPAGE tp,
                                                                      const PdfiumPageSpace &space,
-                                                                     bool byTurn,
+                                                                     bool editing, bool byTurn,
                                                                      const QList<QRectF> &boxes,
                                                                      double *slope) const
 {
     QMap<int, QList<ContentCluster>> words;
     const int count = FPDFText_CountChars(tp);
 
-    const double shear = pageShear(tp, space, byTurn, boxes);
+    const double shear = pageShear(tp, space, editing, boxes);
     if (slope) *slope = shear;
 
     ContentCluster current;
@@ -232,9 +261,19 @@ QMap<int, QList<ContentCluster>> PdfiumContentProvider::collectWords(FPDF_TEXTPA
     int            currentTurn = 0;
     QRectF         lastBox;
     double         lastBaseline = 0.0;
+    std::optional<double> gapAt;
+
+    // The same word drawn twice over itself, as for a bolder look, is one word.
+    const auto drawnBefore = [&words](int turn, const ContentCluster &word) {
+        const QList<ContentCluster> &all = words[turn];
+        return std::any_of(all.cbegin(), all.cend(), [&word](const ContentCluster &other) {
+            return other.text == word.text && PdfiumTextRules::sameGlyph(other.bounds, word.bounds);
+        });
+    };
 
     const auto flush = [&]() {
-        if (open && !current.text.trimmed().isEmpty() && current.bounds.isValid())
+        if (open && !current.text.trimmed().isEmpty() && current.bounds.isValid()
+                && (editing || !drawnBefore(currentTurn, current)))
             words[currentTurn].append(current);
         open = false;
         current = ContentCluster{};
@@ -247,13 +286,19 @@ QMap<int, QList<ContentCluster>> PdfiumContentProvider::collectWords(FPDF_TEXTPA
         const QChar ch(static_cast<char16_t>(FPDFText_GetUnicode(tp, i)));
         if (ch.isNull()) continue;
         // Text turned otherwise than by whole quarters cannot be edited.
-        const bool askew = byTurn && !std::isnan(tiltOf(tp, i, space));
-        const int turn = byTurn && !askew ? space.quarterTurn(FPDFText_GetCharAngle(tp, i)) : 0;
-        if (turn < 0) { flush(); continue; }
+        const bool askew = editing && !std::isnan(tiltOf(tp, i, space));
+        int turn = byTurn && !askew ? space.quarterTurn(FPDFText_GetCharAngle(tp, i)) : 0;
+        if (turn < 0 && editing) { flush(); continue; }
+        if (turn < 0) turn = 0;
         if (ch.isSpace() || (open && turn != currentTurn)) flush();
-        if (ch.isSpace()) continue;
-
         const QTransform unturn = QTransform().rotate(-turn);
+        if (ch.isSpace()) {
+            gapAt.reset();
+            if (!editing && FPDFText_IsGenerated(tp, i) != 1)
+                gapAt = unturn.mapRect(space.toView(left, bottom, right, top)).center().x();
+            continue;
+        }
+
         double originX = 0, originY = 0;
         FPDFText_GetCharOrigin(tp, i, &originX, &originY);
         QRectF box = unturn.mapRect(space.toView(left, bottom, right, top));
@@ -296,6 +341,9 @@ QMap<int, QList<ContentCluster>> PdfiumContentProvider::collectWords(FPDF_TEXTPA
             current.exactWidth    = true;
             current.origin        = QPointF(originX, baseline);
             current.read          = askew || !boxes.value(i).isEmpty();
+            // A word may be drawn back over the space before it.
+            current.spaced        = (gapAt && box.left() > *gapAt)
+                                 || (!editing && box.left() - lastBox.right() > 0.18 * fontSize);
             if (FPDF_PAGEOBJECT obj = FPDFText_GetTextObject(tp, i)) {
                 float l = 0, b = 0, r = 0, t = 0;
                 if (FPDFPageObj_GetBounds(obj, &l, &b, &r, &t))
@@ -310,6 +358,7 @@ QMap<int, QList<ContentCluster>> PdfiumContentProvider::collectWords(FPDF_TEXTPA
         }
         lastBox      = box;
         lastBaseline = baseline;
+        gapAt.reset();
     }
     flush();
     return words;

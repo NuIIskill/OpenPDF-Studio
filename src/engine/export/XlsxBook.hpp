@@ -12,16 +12,16 @@
 namespace XlsxBook {
 
 struct Look {
-    QString family;              // empty for the workbook's Calibri
+    QString family;
     double  sizePt { 11.0 };
     bool    bold   { false };
     bool    italic { false };
-    QColor  color;               // invalid for automatic
-    QColor  fill;                // invalid for none
-    QColor  border;              // invalid for none, else thin on every side
-    Qt::Alignment align;         // empty for General
+    QColor  color;
+    QColor  fill;
+    QColor  border;
+    Qt::Alignment align;
     bool    wrap   { false };
-    QString format;              // empty for General
+    QString format;
 
     bool operator==(const Look &) const = default;
 };
@@ -40,7 +40,7 @@ struct Sheet {
     QList<Cell>        cells;
     QHash<int, double> columnPt;
     QHash<int, double> rowPt;
-    QList<QRect>       merged;   // x is the column, y the row
+    QList<QRect>       merged;
     QSizeF             paperPt { 595.0, 842.0 };
     QMarginsF          marginsPt { 50.4, 54.0, 50.4, 54.0 };
 };

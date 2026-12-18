@@ -92,6 +92,7 @@ struct DocumentBuilder::Private {
     double leadingShare(const QFont &stated);
 
     QList<Decoration>   decorations;
+    QList<QSizeF>       fixedPages;
     QList<TableState>   tables;
     QList<QTextList *>  lists;
     std::optional<ListStyle> currentList;
@@ -603,8 +604,13 @@ void DocumentBuilder::addDecoration(Decoration decoration)
         return;
     decoration.anchorPosition = d->cursor->position();
     decoration.afterPageBreak = d->breakBeforeNext;
+    decoration.fixedPage = int(d->fixedPages.size()) - 1;
     d->decorations.append(std::move(decoration));
 }
+
+void DocumentBuilder::startFixedPage(const QSizeF &paperPt) { d->fixedPages.append(paperPt); }
+
+const QList<QSizeF> &DocumentBuilder::fixedPages() const { return d->fixedPages; }
 
 void DocumentBuilder::markPageStart()
 {

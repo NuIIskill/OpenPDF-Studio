@@ -10,7 +10,6 @@ class DocumentBuilder;
 /// page-sized blocks of rows and columns, with their fills, borders and texts.
 namespace SheetPages {
 
-// fileName is what a header's &F stands for.
 bool build(const Spreadsheet::Workbook &book, const QString &fileName, DocumentBuilder &builder,
            QString *error = nullptr);
 

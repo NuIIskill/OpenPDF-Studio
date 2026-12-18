@@ -34,6 +34,7 @@ build/OpenPDFStudio --export-images in.pdf out.png [pages=1,3-4] [q=85] [srcpw=�
 build/OpenPDFStudio --export-txt    in.pdf out.txt [pages=1,3-4] [srcpw=…]
 build/OpenPDFStudio --export-md     in.pdf out.md [pages=1,3-4] [srcpw=…]
 build/OpenPDFStudio --export-html   in.pdf out.html [pages=1,3-4] [q=60] [nocompress] [srcpw=…]
+build/OpenPDFStudio --export-xlsx   in.pdf out.xlsx [pages=1,3-4] [srcpw=…]
 build/OpenPDFStudio --import-pdf    in.docx out.pdf [dump=text.txt]
 ```
 
@@ -43,7 +44,7 @@ the suffix: `.png`, `.jpg`, `.tiff` or `.webp`. `pages=` uses page numbers start
 input ends with code 2. PDF export's `pw=` sets an output opening password. Use synthetic passwords in tests, since command arguments
 can appear in process listings and shell history.
 
-`--import-pdf` accepts `.docx`, `.odt` or an image. `dump=` writes parsed plain
+`--import-pdf` accepts `.docx`, `.odt`, `.xlsx` or an image. `dump=` writes parsed plain
 text before layout, separating parsing faults from PDF layout faults.
 
 For example:

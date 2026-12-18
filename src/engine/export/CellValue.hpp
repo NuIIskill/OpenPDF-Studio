@@ -12,14 +12,16 @@ namespace CellValue {
 struct Value {
     bool    numeric { false };
     double  number  { 0.0 };
-    QString format;   // empty for General
+    QString format;
 };
 
-// The decimal mark the numbers among these texts use where they show it
-// unmistakably: true for a comma, false for a point, nothing when none does.
-std::optional<bool> decimalCommaOf(const QStringList &texts);
+struct Hints {
+    std::optional<bool> decimalComma;
+    std::optional<bool> monthFirst;
+};
 
-// decimalComma decides a number such as "1,234" or "1.234" that could be read either way.
-Value of(const QString &text, std::optional<bool> decimalComma);
+Hints hintsOf(const QStringList &texts);
+
+Value of(const QString &text, const Hints &hints);
 
 }

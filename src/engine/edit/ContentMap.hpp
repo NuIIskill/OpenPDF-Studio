@@ -48,6 +48,7 @@ struct ContentItem {
 
     double  lineSpacingPt { 0.0 };
     int     turn { 0 };
+    int     copies { 1 };
 
     QList<ContentRun> runs;
 
@@ -86,6 +87,7 @@ struct ContentCluster {
     QPointF origin;
     QRectF  objectBounds;
     bool    read { false };
+    bool    spaced { false };
 };
 
 QList<ContentItem> classifyContentClusters(QList<ContentCluster> clusters,

@@ -4,8 +4,12 @@
 #include "engine/import/SheetPagesParts.hpp"
 
 #include <QCoreApplication>
+#include <QMap>
+#include <QPoint>
+#include <QSet>
 #include <QTextDocument>
 
+#include <algorithm>
 #include <climits>
 #include <cmath>
 #include <optional>
@@ -45,50 +49,83 @@ struct SheetPlan {
     Lines rows, columns, titleRows, titleColumns;
     int   titleRowLast { -1 }, titleColumnLast { -1 };
     double scale { 1.0 };
+    QSizeF paperPt;
+    SheetPagesParts::RowOffsets offsets;
     QList<Band> rowBands, columnBands;
+    QSet<QPoint> shown;   // column band and row band of every page that is not blank
 };
 
 bool rowHidden(const Sheet &sheet, int row)
 {
     return sheet.hiddenRows.contains(row)
-        || (sheet.rowsHiddenUnlessListed && !sheet.rowHeightsPt.contains(row));
+        || (sheet.rowsHiddenUnlessListed && !sheet.listedRows.contains(row));
 }
 
-bool shows(const Look &look)
+bool bordered(const Look &look)
 {
-    return look.fill.isValid() || look.left.widthPt > 0.0 || look.right.widthPt > 0.0
-        || look.top.widthPt > 0.0 || look.bottom.widthPt > 0.0;
+    return look.left.widthPt > 0.0 || look.right.widthPt > 0.0 || look.top.widthPt > 0.0 || look.bottom.widthPt > 0.0;
 }
 
-// Every cell with a value or a fill or border, as Excel prints a sheet without a print area.
-std::optional<QRect> usedRange(const Spreadsheet::Workbook &book, const Sheet &sheet)
+/// The rows and columns a set of cells spans.
+struct Extent {
+    int top { INT_MAX }, left { INT_MAX }, bottom { -1 }, right { -1 };
+
+    void add(int row, int column)
+    {
+        top    = qMin(top, row);
+        bottom = qMax(bottom, row);
+        left   = qMin(left, column);
+        right  = qMax(right, column);
+    }
+    bool isEmpty() const { return bottom < 0; }
+    QRect rect() const { return QRect(QPoint(left, top), QPoint(right, bottom)); }
+};
+
+// Every cell with a value or a fill or border, as Excel prints a sheet without
+// a print area, and the columns a row's last text runs into.
+std::optional<QRect> usedRange(const Spreadsheet::Workbook &book, const Sheet &sheet, const Merges &merges,
+                               SheetPagesParts::Measure &measure)
 {
-    int top = INT_MAX, left = INT_MAX, bottom = -1, right = -1;
-    for (auto row = sheet.rows.cbegin(); row != sheet.rows.cend(); ++row)
+    Extent filled, used;
+    for (auto row = sheet.rows.cbegin(); row != sheet.rows.cend(); ++row) {
+        int last = -1;
         for (auto cell = row->cbegin(); cell != row->cend(); ++cell) {
-            if (cell->kind == Spreadsheet::Cell::Kind::Empty && !shows(book.looks.value(cell->look)))
-                continue;
-            if (cell->kind == Spreadsheet::Cell::Kind::Text && cell->text.isEmpty()
-                    && !shows(book.looks.value(cell->look)))
-                continue;
-            top = qMin(top, row.key());
-            bottom = qMax(bottom, row.key());
-            left = qMin(left, cell.key());
-            right = qMax(right, cell.key());
+            const Look look = book.looks.value(cell->look);
+            const bool empty = cell->kind == Spreadsheet::Cell::Kind::Empty
+                            || (cell->kind == Spreadsheet::Cell::Kind::Text && cell->text.isEmpty());
+            if (!empty || bordered(look)) used.add(row.key(), cell.key());
+            else if (look.fill.isValid()) filled.add(row.key(), cell.key());
+            if (!empty) last = qMax(last, cell.key());
         }
-    if (bottom < 0) return {};
-    QRect used(QPoint(left, top), QPoint(right, bottom));
+        if (last >= 0) used.add(row.key(), SheetPagesParts::reachOf(book, sheet, merges, measure, row.key(), last));
+    }
+    if (filled.isEmpty() && used.isEmpty()) return {};
+    if (used.isEmpty()) return filled.rect();
+    QRect range = used.rect();
+    // A fill running on far past everything else is the sheet's background, not a part to print.
+    constexpr int BackgroundRows = 84, BackgroundColumns = 26;
+    if (!filled.isEmpty()) {
+        range.setTop(qMin(range.top(), filled.top));
+        range.setLeft(qMin(range.left(), filled.left));
+        if (filled.bottom <= used.bottom + BackgroundRows)   range.setBottom(qMax(range.bottom(), filled.bottom));
+        if (filled.right <= used.right + BackgroundColumns)  range.setRight(qMax(range.right(), filled.right));
+    }
     for (const QRect &area : sheet.merged)
-        if (used.contains(area.topLeft())) used = used.united(area);
-    return used;
+        if (range.contains(area.topLeft())) range = range.united(area);
+    return range;
 }
 
-Lines rowLines(const Sheet &sheet, int first, int last)
+Lines rowLines(const Spreadsheet::Workbook &book, const Sheet &sheet, const Merges &merges,
+               SheetPagesParts::Measure &measure, int first, int last)
 {
     Lines lines;
     for (int row = qMax(0, first); row <= last; ++row) {
-        const double height = sheet.rowHeightsPt.value(row, sheet.defaultRowPt);
-        if (rowHidden(sheet, row) || height <= 0.0) continue;
+        if (rowHidden(sheet, row)) continue;
+        const auto given = sheet.rowHeightsPt.constFind(row);
+        const double height = given != sheet.rowHeightsPt.cend() ? *given
+                            : sheet.rowsFitText ? SheetPagesParts::fittedRowPt(book, sheet, merges, measure, row)
+                                                : sheet.defaultRowPt;
+        if (height <= 0.0) continue;
         lines.index.append(row);
         lines.size.append(height);
     }
@@ -130,6 +167,57 @@ QList<Band> bandsOf(const Lines &lines, double room, const Lines &titles, int ti
     return bands;
 }
 
+// For every line the band it lies in.
+QList<int> bandNumbers(const QList<Band> &bands)
+{
+    QList<int> numbers;
+    for (int n = 0; n < bands.size(); ++n)
+        numbers.resize(bands[n].last + 1, n);
+    return numbers;
+}
+
+// The pages with a value, a fill or a border on them, or a text running in from the one before.
+QSet<QPoint> shownPages(const Spreadsheet::Workbook &book, const SheetPlan &plan, const Merges &merges,
+                        SheetPagesParts::Measure &measure)
+{
+    using Spreadsheet::Cell;
+    const Sheet &sheet = *plan.sheet;
+    const QList<int> rowBand = bandNumbers(plan.rowBands), columnBand = bandNumbers(plan.columnBands);
+    const auto from = [](const QList<int> &index, int line) {
+        return int(std::lower_bound(index.cbegin(), index.cend(), line) - index.cbegin());
+    };
+    QSet<QPoint> shown;
+    const auto mark = [&](const QRect &area) {
+        const int top = from(plan.rows.index, area.top()), bottom = from(plan.rows.index, area.bottom() + 1) - 1;
+        const int left = from(plan.columns.index, area.left()), right = from(plan.columns.index, area.right() + 1) - 1;
+        if (top > bottom || left > right) return;
+        for (int y = rowBand[top]; y <= rowBand[bottom]; ++y)
+            for (int x = columnBand[left]; x <= columnBand[right]; ++x) shown.insert({ x, y });
+    };
+    const auto hasValue = [](const Cell &cell) {
+        return cell.kind != Cell::Kind::Empty && (cell.kind != Cell::Kind::Text || !cell.text.isEmpty());
+    };
+    for (auto row = sheet.rows.cbegin(); row != sheet.rows.cend(); ++row) {
+        QHash<int, int> lastValues;
+        for (auto cell = row->cbegin(); cell != row->cend(); ++cell) {
+            const Look look = book.looks.value(cell->look);
+            const bool value = hasValue(*cell);
+            if (value || look.fill.isValid() || bordered(look)) mark(QRect(cell.key(), row.key(), 1, 1));
+            if (const int at = from(plan.columns.index, cell.key()); value && at < columnBand.size()) {
+                int &last = lastValues[columnBand[at]];
+                last = qMax(last, cell.key());
+            }
+        }
+        for (int column : std::as_const(lastValues)) {
+            const int reach = SheetPagesParts::reachOf(book, sheet, merges, measure, row.key(), column);
+            mark(QRect(QPoint(column, row.key()), QPoint(reach, row.key())));
+        }
+    }
+    for (const QRect &area : sheet.merged)
+        if (const Cell *cell = sheet.cell(area.top(), area.left()); cell && hasValue(*cell)) mark(area);
+    return shown;
+}
+
 double scaleOf(const Spreadsheet::PageSetup &setup, const SheetPlan &plan, double width, double height)
 {
     if (!setup.fitToPage) return setup.scale / 100.0;
@@ -140,23 +228,37 @@ double scaleOf(const Spreadsheet::PageSetup &setup, const SheetPlan &plan, doubl
     return qBound(0.1, std::floor(scale * 100.0) / 100.0, 1.0);
 }
 
-std::optional<SheetPlan> planOf(const Spreadsheet::Workbook &book, const Sheet &sheet, const QSizeF &paper)
+QSizeF paperOf(const Sheet &sheet)
 {
-    const std::optional<QRect> range = sheet.printArea ? sheet.printArea : usedRange(book, sheet);
+    const QSizeF paper = sheet.page.paperPt.isEmpty() ? QSizeF(595.0, 842.0) : sheet.page.paperPt;
+    return sheet.page.landscape ? paper.transposed() : paper;
+}
+
+std::optional<SheetPlan> planOf(const Spreadsheet::Workbook &book, const Sheet &sheet,
+                                SheetPagesParts::Measure &measure)
+{
+    const QSizeF paper = paperOf(sheet);
+    const Merges merges(sheet);
+    const std::optional<QRect> range = sheet.printArea ? sheet.printArea : usedRange(book, sheet, merges, measure);
     if (!range) return {};
     SheetPlan plan;
     plan.sheet   = &sheet;
-    plan.rows    = rowLines(sheet, range->top(), range->bottom());
+    plan.paperPt = paper;
+    plan.rows    = rowLines(book, sheet, merges, measure, range->top(), range->bottom());
     plan.columns = columnLines(sheet, range->left(), range->right());
     if (plan.rows.index.isEmpty() || plan.columns.index.isEmpty()) return {};
     if (sheet.titleRows) {
-        plan.titleRows = rowLines(sheet, sheet.titleRows->first, sheet.titleRows->second);
+        plan.titleRows = rowLines(book, sheet, merges, measure, sheet.titleRows->first, sheet.titleRows->second);
         plan.titleRowLast = sheet.titleRows->second;
     }
     if (sheet.titleColumns) {
         plan.titleColumns = columnLines(sheet, sheet.titleColumns->first, sheet.titleColumns->second);
         plan.titleColumnLast = sheet.titleColumns->second;
     }
+    QMap<int, double> heights;
+    for (const Lines *lines : { &plan.titleRows, &plan.rows })
+        for (int i = 0; i < lines->index.size(); ++i) heights.insert(lines->index[i], lines->size[i]);
+    for (auto row = heights.cbegin(); row != heights.cend(); ++row) plan.offsets.add(row.key(), row.value());
     const QMarginsF &margins = sheet.page.marginsPt;
     const double width  = qMax(36.0, paper.width() - margins.left() - margins.right());
     const double height = qMax(36.0, paper.height() - margins.top() - margins.bottom());
@@ -166,10 +268,11 @@ std::optional<SheetPlan> planOf(const Spreadsheet::Workbook &book, const Sheet &
                                breaks ? &sheet.columnBreaks : nullptr);
     plan.rowBands = bandsOf(plan.rows, height / plan.scale, plan.titleRows, plan.titleRowLast,
                             breaks ? &sheet.rowBreaks : nullptr);
+    plan.shown = shownPages(book, plan, merges, measure);
+    if (plan.shown.isEmpty() && !sheet.hasDrawings) return {};
     return plan;
 }
 
-// The lines of a band, behind the titles when the band does not hold them itself.
 void lay(const Lines &lines, const Band &band, const Lines &titles, int titleLast,
          QList<int> &indices, QList<double> &sizes)
 {
@@ -188,9 +291,11 @@ QList<double> edgesOf(const QList<double> &sizes, double start, double scale)
     return edges;
 }
 
-Page pageOf(const SheetPlan &plan, const Band &rows, const Band &columns, const QSizeF &paper)
+Page pageOf(const SheetPlan &plan, const Band &rows, const Band &columns)
 {
+    const QSizeF &paper = plan.paperPt;
     Page page;
+    page.offsets = &plan.offsets;
     page.sheet   = plan.sheet;
     page.paperPt = paper;
     page.scale   = plan.scale;
@@ -219,8 +324,8 @@ const Look &lookAt(const Spreadsheet::Workbook &book, const Page &page, const Me
         row = area->top();
         column = area->left();
     }
-    const Spreadsheet::Cell *cell = page.sheet->cell(row, column);
-    return cell && cell->look >= 0 && cell->look < book.looks.size() ? book.looks[cell->look] : none;
+    const int look = page.sheet->lookAt(row, column);
+    return look >= 0 && look < book.looks.size() ? book.looks[look] : none;
 }
 
 void addRect(DocumentBuilder &builder, const QRectF &rect, const QColor &color)
@@ -249,16 +354,6 @@ void addFills(const Spreadsheet::Workbook &book, const Page &page, const Merges 
     }
 }
 
-void addGrid(const Page &page, DocumentBuilder &builder)
-{
-    const double width = 0.25;
-    const QColor gray(0x80, 0x80, 0x80);
-    for (double y : page.ys)
-        addRect(builder, QRectF(page.xs.first(), y - width / 2.0, page.xs.last() - page.xs.first(), width), gray);
-    for (double x : page.xs)
-        addRect(builder, QRectF(x - width / 2.0, page.ys.first(), width, page.ys.last() - page.ys.first()), gray);
-}
-
 const Edge &stronger(const Edge &a, const Edge &b) { return b.widthPt > a.widthPt ? b : a; }
 
 /// The border lines of a page: along each row edge per column, along each column edge per row.
@@ -273,9 +368,9 @@ Rules rulesOf(const Spreadsheet::Workbook &book, const Page &page, const Merges 
     Rules rules { QList<Edge>((rows + 1) * columns), QList<Edge>((columns + 1) * rows) };
     for (int j = 0; j < rows; ++j)
         for (int i = 0; i < columns; ++i) {
-            const Spreadsheet::Cell *cell = page.sheet->cell(page.rows[j], page.columns[i]);
-            if (!cell || cell->look < 0 || cell->look >= book.looks.size()) continue;
-            const Look &look = book.looks[cell->look];
+            const int index = page.sheet->lookAt(page.rows[j], page.columns[i]);
+            if (index < 0 || index >= book.looks.size()) continue;
+            const Look &look = book.looks[index];
             Edge &top = rules.across[j * columns + i], &bottom = rules.across[(j + 1) * columns + i];
             Edge &left = rules.down[i * rows + j], &right = rules.down[(i + 1) * rows + j];
             top = stronger(top, look.top);
@@ -283,6 +378,24 @@ Rules rulesOf(const Spreadsheet::Workbook &book, const Page &page, const Merges 
             left = stronger(left, look.left);
             right = stronger(right, look.right);
         }
+    // Printed grid lines stand wherever there is neither a border nor a filled cell.
+    if (page.sheet->page.gridLines) {
+        Edge grid;
+        grid.widthPt = 0.25;
+        grid.color   = QColor(0x80, 0x80, 0x80);
+        const auto filled = [&](int j, int i) {
+            return j >= 0 && j < rows && i >= 0 && i < columns
+                && lookAt(book, page, merges, page.rows[j], page.columns[i]).fill.isValid();
+        };
+        for (int j = 0; j <= rows; ++j)
+            for (int i = 0; i < columns; ++i)
+                if (Edge &edge = rules.across[j * columns + i]; edge.widthPt <= 0.0 && !filled(j - 1, i) && !filled(j, i))
+                    edge = grid;
+        for (int i = 0; i <= columns; ++i)
+            for (int j = 0; j < rows; ++j)
+                if (Edge &edge = rules.down[i * rows + j]; edge.widthPt <= 0.0 && !filled(j, i - 1) && !filled(j, i))
+                    edge = grid;
+    }
     // No line runs through a merged area.
     for (int j = 1; j < rows; ++j)
         for (int i = 0; i < columns; ++i) {
@@ -351,25 +464,21 @@ QList<PageRef> pagesOf(const QList<SheetPlan> &plans)
     for (int p = 0; p < plans.size(); ++p) {
         const SheetPlan &plan = plans[p];
         if (plan.sheet->page.firstPageNumber) number = *plan.sheet->page.firstPageNumber;
-        const auto add = [&](const Band &rows, const Band &columns) {
-            pages.append({ p, rows, columns, number++ });
+        const auto add = [&](int x, int y) {
+            // Where pictures may stand, a page without cells keeps its place and its number.
+            if (plan.sheet->hasDrawings || plan.shown.contains({ x, y })) pages.append({ p, plan.rowBands[y], plan.columnBands[x], number++ });
         };
+        const int across = int(plan.columnBands.size()), down = int(plan.rowBands.size());
         if (plan.sheet->page.overThenDown) {
-            for (const Band &rows : plan.rowBands)
-                for (const Band &columns : plan.columnBands) add(rows, columns);
+            for (int y = 0; y < down; ++y)
+                for (int x = 0; x < across; ++x) add(x, y);
         } else {
-            for (const Band &columns : plan.columnBands)
-                for (const Band &rows : plan.rowBands) add(rows, columns);
+            for (int x = 0; x < across; ++x)
+                for (int y = 0; y < down; ++y) add(x, y);
         }
         if (pages.size() > MaxPages) break;
     }
     return pages;
-}
-
-QSizeF paperOf(const Sheet &sheet)
-{
-    const QSizeF paper = sheet.page.paperPt.isEmpty() ? QSizeF(595.0, 842.0) : sheet.page.paperPt;
-    return sheet.page.landscape ? paper.transposed() : paper;
 }
 
 }
@@ -377,19 +486,14 @@ QSizeF paperOf(const Sheet &sheet)
 bool SheetPages::build(const Spreadsheet::Workbook &book, const QString &fileName,
                        DocumentBuilder &builder, QString *error)
 {
-    // The PDF has one size of page: the paper of the first sheet that prints.
-    QSizeF paper;
+    const Spreadsheet::Font &body = book.fonts.first();
+    builder.setDefaultFont(body.family, body.sizePt);
+    SheetPagesParts::Measure measure(builder.document()->defaultFont());
+    builder.setDefaultFont(measure.family(body.family), body.sizePt);
+
     QList<SheetPlan> plans;
-    for (const Sheet &sheet : book.sheets) {
-        if (paper.isEmpty()) {
-            const QSizeF own = paperOf(sheet);
-            if (!planOf(book, sheet, own)) continue;
-            paper = own;
-            builder.setPageSizePt(paper);
-            builder.setMarginsPt(sheet.page.marginsPt);
-        }
-        if (std::optional<SheetPlan> plan = planOf(book, sheet, paper)) plans.append(*plan);
-    }
+    for (const Sheet &sheet : book.sheets)
+        if (std::optional<SheetPlan> plan = planOf(book, sheet, measure)) plans.append(*plan);
     if (plans.isEmpty()) {
         if (error) *error = tr("The workbook has no cells to show.");
         return false;
@@ -400,11 +504,6 @@ bool SheetPages::build(const Spreadsheet::Workbook &book, const QString &fileNam
         return false;
     }
 
-    const Spreadsheet::Font &body = book.fonts.first();
-    builder.setDefaultFont(body.family, body.sizePt);
-    SheetPagesParts::Measure measure(builder.document()->defaultFont());
-    builder.setDefaultFont(measure.family(body.family), body.sizePt);
-
     std::unique_ptr<Merges> merges;
     const Sheet *mergesOf = nullptr;
     for (int n = 0; n < pages.size(); ++n) {
@@ -413,18 +512,16 @@ bool SheetPages::build(const Spreadsheet::Workbook &book, const QString &fileNam
             merges = std::make_unique<Merges>(*plan.sheet);
             mergesOf = plan.sheet;
         }
-        Page page = pageOf(plan, pages[n].rows, pages[n].columns, paper);
+        Page page = pageOf(plan, pages[n].rows, pages[n].columns);
+        page.firstOfSheet = n == 0 || pages[n - 1].plan != pages[n].plan;
         page.number = pages[n].number;
         page.total  = int(pages.size());
 
-        if (n > 0) builder.appendPageBreak();
-        builder.startParagraph(BlockStyle {});
+        builder.startFixedPage(plan.paperPt);
         addFills(book, page, *merges, builder);
-        if (plan.sheet->page.gridLines) addGrid(page, builder);
         addBorders(book, page, *merges, builder);
         SheetPagesParts::addTexts(book, page, *merges, measure, builder);
         SheetPagesParts::addBands(book, page, fileName, measure, builder);
-        builder.endParagraph(TextStyle {});
     }
     return true;
 }

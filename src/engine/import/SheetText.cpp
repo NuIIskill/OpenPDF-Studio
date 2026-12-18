@@ -1,14 +1,11 @@
 #include "engine/import/SheetPagesParts.hpp"
 
-#include "engine/import/DocumentBuilder.hpp"
 #include "engine/import/NumberFormat.hpp"
 
 #include <QCoreApplication>
-#include <QDate>
-#include <QFontDatabase>
-#include <QLocale>
-#include <QTime>
+#include <QtMath>
 
+#include <algorithm>
 #include <cmath>
 
 using Spreadsheet::Cell;
@@ -22,52 +19,6 @@ QString tr(const char *text) { return QCoreApplication::translate("DocumentImpor
 
 quint64 keyOf(int row, int column) { return (quint64(quint32(row)) << 32) | quint32(column); }
 
-// Where Excel's fonts are missing, faces drawn to the same widths stand in.
-QString standIn(const QString &family)
-{
-    const QString lower = family.toLower();
-    if (lower == u"calibri" || lower.startsWith(QLatin1String("aptos"))) return QStringLiteral("Carlito");
-    if (lower == u"cambria") return QStringLiteral("Caladea");
-    return {};
-}
-
-}
-
-QString Measure::family(const QString &family)
-{
-    const auto known = m_families.constFind(family);
-    if (known != m_families.cend()) return *known;
-    QString chosen = family;
-    const QString other = standIn(family);
-    if (!other.isEmpty() && !QFontDatabase::hasFamily(family) && QFontDatabase::hasFamily(other)) chosen = other;
-    m_families.insert(family, chosen);
-    return chosen;
-}
-
-const QFontMetricsF &Measure::metrics(const Spreadsheet::Font &font)
-{
-    const QString key = font.family + (font.bold ? u'b' : u'n') + (font.italic ? u'i' : u'n');
-    auto found = m_metrics.find(key);
-    if (found == m_metrics.end()) {
-        QFont measured = m_base;
-        measured.setFamily(family(font.family));
-        measured.setStyleHint(QFont::SansSerif);
-        measured.setBold(font.bold);
-        measured.setItalic(font.italic);
-        measured.setPixelSize(1000);
-        found = m_metrics.insert(key, std::make_shared<QFontMetricsF>(measured));
-    }
-    return **found;
-}
-
-double Measure::width(const Spreadsheet::Font &font, double sizePt, const QString &text)
-{
-    return metrics(font).horizontalAdvance(text) * sizePt / 1000.0;
-}
-
-double Measure::lineHeight(const Spreadsheet::Font &font, double sizePt)
-{
-    return metrics(font).lineSpacing() * sizePt / 1000.0;
 }
 
 Merges::Merges(const Spreadsheet::Sheet &sheet) : m_areas(sheet.merged)
@@ -87,142 +38,120 @@ const QRect *Merges::areaOf(int row, int column) const
     return found == m_cells.cend() ? nullptr : &m_areas[*found];
 }
 
+void RowOffsets::add(int row, double heightPt)
+{
+    m_rows.append(row);
+    m_tops.append(m_tops.last() + heightPt);
+}
+
+double RowOffsets::topOf(int row) const
+{
+    return m_tops[std::lower_bound(m_rows.cbegin(), m_rows.cend(), row) - m_rows.cbegin()];
+}
+
 namespace {
 
-/// The text of one cell and how it stands in its box.
+constexpr double PadPt    = 1.5;
+constexpr double IndentPt = 7.5;
+constexpr double MaxRowPt = 409.0;
+
+// How much smaller a wrapped text may get so that all of its lines show.
+constexpr double SmallestWrapped = 0.88;
+
+// Wider than any page.
+constexpr double Unbroken = 1.0e9;
+
+/// The text of one cell, how it stands in its box and what its number format asks for.
 struct Shown {
-    QString      text;
-    QColor       color;
-    Look::Across across { Look::Across::Left };
+    FontedText   text;
+    Look::Across across  { Look::Across::Left };
     bool         number  { false };
     bool         general { false };
     bool         hashes  { false };
+    qsizetype    fillAt  { -1 };
+    QChar        fill    { u' ' };
 };
 
-Shown shownOf(const Cell &cell, const Look &look, bool date1904)
+const Look &lookOf(const Spreadsheet::Workbook &book, const Cell &cell)
 {
-    Shown shown;
+    static const Look none;
+    return cell.look >= 0 && cell.look < book.looks.size() ? book.looks[cell.look] : none;
+}
+
+bool wraps(const Cell &cell, const Look &look)
+{
+    return cell.kind != Cell::Kind::Number
+        && (look.wrap || look.across == Look::Across::Justify || look.across == Look::Across::Distributed);
+}
+
+bool turned(const Look &look) { return look.turn != 0 || look.stacked; }
+
+// Text that keeps to one line runs on over empty cells beside it.
+bool runsOn(const Cell &cell, const Look &look)
+{
+    return cell.kind == Cell::Kind::Text && !wraps(cell, look) && !turned(look) && !look.shrink
+        && look.across != Look::Across::Fill;
+}
+
+Look::Across acrossOf(const Look &look, Look::Across usual)
+{
+    switch (look.across) {
+    case Look::Across::General:      return usual;
+    case Look::Across::Justify:
+    case Look::Across::Distributed:  return Look::Across::Left;
+    case Look::Across::CenterAcross: return Look::Across::Center;
+    default:                         return look.across;
+    }
+}
+
+Shown shownOf(const Spreadsheet::Workbook &book, const Cell &cell, Measure &measure, double scale)
+{
+    const Look &look = lookOf(book, cell);
+    NumberFormat::Shown text;
+    Look::Across usual = Look::Across::Center;
     switch (cell.kind) {
-    case Cell::Kind::Number: {
-        const NumberFormat::Shown text = NumberFormat::number(cell.number, look.numberFormat, date1904);
-        shown = { text.text, text.color, Look::Across::Right, true, text.general, text.hashes };
+    case Cell::Kind::Number:
+        text = NumberFormat::number(cell.number, look.numberFormat, book.date1904);
+        usual = Look::Across::Right;
         break;
+    case Cell::Kind::Text:
+        text = NumberFormat::text(cell.text, look.numberFormat);
+        usual = Look::Across::Left;
+        break;
+    case Cell::Kind::Boolean: text.text = cell.number != 0.0 ? tr("TRUE") : tr("FALSE"); break;
+    case Cell::Kind::Error:   text.text = cell.text; break;
+    case Cell::Kind::Empty:   break;
     }
-    case Cell::Kind::Text: {
-        const NumberFormat::Shown text = NumberFormat::text(cell.text, look.numberFormat);
-        shown = { text.text, text.color, Look::Across::Left, false, false, false };
-        break;
+    const Spreadsheet::Font own = book.fonts.value(look.font, book.fonts.first());
+    QList<FontedText::Span> spans { { 0, own } };
+    const qsizetype offset = cell.runs.isEmpty() ? 0 : qMax<qsizetype>(0, text.text.indexOf(cell.text));
+    for (const Spreadsheet::Run &run : cell.runs) {
+        if (run.start + offset == 0) spans.first().font = run.font.value_or(own);
+        else spans.append({ run.start + offset, run.font.value_or(own) });
     }
-    case Cell::Kind::Boolean:
-        shown = { cell.number != 0.0 ? tr("TRUE") : tr("FALSE"), {}, Look::Across::Center, false, false, false };
-        break;
-    case Cell::Kind::Error:
-        shown = { cell.text, {}, Look::Across::Center, false, false, false };
-        break;
-    case Cell::Kind::Empty:
-        break;
-    }
-    if (look.across == Look::Across::Justify || look.across == Look::Across::Distributed)
-        shown.across = Look::Across::Left;
-    else if (look.across == Look::Across::CenterAcross)
-        shown.across = Look::Across::Center;
-    else if (look.across != Look::Across::General)
-        shown.across = look.across;
+    if (text.color.isValid())
+        for (FontedText::Span &span : spans) span.font.color = text.color;
+
+    Shown shown { FontedText(measure, text.text, spans, scale), acrossOf(look, usual) };
+    shown.number  = cell.kind == Cell::Kind::Number;
+    shown.general = text.general;
+    shown.hashes  = text.hashes;
+    shown.fillAt  = text.fillAt;
+    shown.fill    = text.fill;
+    if (!wraps(cell, look) && text.text.contains(u'\n')) shown.text.joinLines();
     return shown;
 }
 
-Qt::Alignment alignOf(Look::Across across)
+double columnPt(const Spreadsheet::Sheet &sheet, int column)
 {
-    return across == Look::Across::Right ? Qt::AlignRight
-         : across == Look::Across::Center ? Qt::AlignHCenter : Qt::AlignLeft;
+    return sheet.hiddenColumns.contains(column) ? 0.0 : sheet.columnWidthsPt.value(column, sheet.defaultColumnPt);
 }
 
-/// Everything a cell's text needs to be placed: its font at the page's scale and its box.
-struct Place {
-    Spreadsheet::Font font;
-    double size { 11.0 };
-    QColor color;
-    QRectF box;       // the cell, or its merged area, on the page
-    double pad { 1.5 };
-};
-
-void addLine(DocumentBuilder &builder, Measure &measure, const Place &place, const QString &text,
-             const QRectF &rect, Qt::Alignment align)
+double columnsPt(const Spreadsheet::Sheet &sheet, int first, int end)
 {
-    if (text.trimmed().isEmpty()) return;
-    DocumentBuilder::Decoration decoration;
-    decoration.pageRectPt = rect;
-    decoration.text = text;
-    decoration.textAlign = align;
-    decoration.textStyle.family    = measure.family(place.font.family);
-    decoration.textStyle.sizePt    = place.size;
-    decoration.textStyle.bold      = place.font.bold;
-    decoration.textStyle.italic    = place.font.italic;
-    decoration.textStyle.underline = place.font.underline;
-    decoration.textStyle.strikeOut = place.font.strikeOut;
-    decoration.textStyle.color     = place.color.isValid() ? place.color : QColor(Qt::black);
-    builder.addDecoration(decoration);
-}
-
-// As many characters as fit, from the start or, for text set to the right, from the end.
-QString cut(Measure &measure, const Place &place, const QString &text, double room, bool fromEnd)
-{
-    QString kept = text;
-    while (!kept.isEmpty() && measure.width(place.font, place.size, kept) > room) {
-        if (fromEnd) kept.remove(0, 1);
-        else kept.chop(1);
-    }
-    return kept;
-}
-
-QStringList wrapped(Measure &measure, const Place &place, const QString &text, double room)
-{
-    QStringList lines;
-    for (const QString &paragraph : text.split(u'\n')) {
-        QString line;
-        for (const QString &word : paragraph.split(u' ')) {
-            const QString longer = line.isEmpty() ? word : line + u' ' + word;
-            if (line.isEmpty() || measure.width(place.font, place.size, longer) <= room) {
-                line = longer;
-                continue;
-            }
-            lines.append(line);
-            line = word;
-        }
-        // A word longer than the cell is broken between its letters.
-        while (line.size() > 1 && measure.width(place.font, place.size, line) > room) {
-            QString head = cut(measure, place, line, room, false);
-            if (head.isEmpty()) head = line.left(1);
-            lines.append(head);
-            line.remove(0, head.size());
-        }
-        lines.append(line);
-    }
-    return lines;
-}
-
-QRectF lineBox(const Place &place, const QRectF &box, Look::Down down, double height)
-{
-    const double inset = place.pad / 2.0;
-    if (down == Look::Down::Top)    return QRectF(box.left(), box.top() + inset, box.width(), height);
-    if (down == Look::Down::Center) return QRectF(box.left(), box.center().y() - height / 2.0, box.width(), height);
-    return QRectF(box.left(), box.bottom() - inset - height, box.width(), height);
-}
-
-void addWrapped(DocumentBuilder &builder, Measure &measure, const Place &place, const Shown &shown,
-                const Look &look, const QRectF &inner)
-{
-    const QStringList lines = wrapped(measure, place, shown.text, inner.width());
-    const double line = measure.lineHeight(place.font, place.size);
-    const double total = line * lines.size();
-    QRectF block = lineBox(place, inner, look.down, total);
-    // Lines that would stand outside the cell are cut off, the first ones kept.
-    if (block.top() < place.box.top()) block.moveTop(place.box.top());
-    for (int n = 0; n < lines.size(); ++n) {
-        const QRectF rect(block.left(), block.top() + n * line, block.width(), line);
-        if (rect.center().y() > place.box.bottom()) break;
-        addLine(builder, measure, place, lines[n], rect, alignOf(shown.across) | Qt::AlignTop);
-    }
+    double width = 0.0;
+    for (int column = first; column < end; ++column) width += columnPt(sheet, column);
+    return width;
 }
 
 bool emptyAt(const Spreadsheet::Sheet &sheet, const Merges &merges, int row, int column)
@@ -231,239 +160,418 @@ bool emptyAt(const Spreadsheet::Sheet &sheet, const Merges &merges, int row, int
     return (!cell || cell->kind == Cell::Kind::Empty) && !merges.areaOf(row, column);
 }
 
-// How far the text of a cell may run over its empty neighbours on the page, left and right.
-std::pair<double, double> overflowRoom(const Page &page, const Merges &merges, int j, int i, double need,
-                                       Look::Across across)
+// Makes room for a text a little wider than its cell: first the padding, then a slightly smaller size.
+double squeeze(FontedText &text, QRectF &inner, double pad, Look::Across across)
 {
-    double left = 0.0, right = 0.0;
-    const int row = page.rows[j];
-    if (across != Look::Across::Left) {
-        for (int k = i - 1; k >= 0 && left < need && emptyAt(*page.sheet, merges, row, page.columns[k]); --k)
-            left = page.xs[i] - page.xs[k];
-    }
-    if (across != Look::Across::Right) {
-        for (int k = i + 1; k < page.columns.size() && right < need
-                         && emptyAt(*page.sheet, merges, row, page.columns[k]); ++k)
-            right = page.xs[k + 1] - page.xs[i + 1];
-    }
-    return { left, right };
+    const double width = text.width(text.all());
+    if (width <= inner.width()) return width;
+    const double grow = qMin(width - inner.width(), across == Look::Across::Center ? 2.0 * pad : pad);
+    const double left = across == Look::Across::Center ? grow / 2.0 : across == Look::Across::Right ? grow : 0.0;
+    inner.adjust(-left, 0.0, grow - left, 0.0);
+    if (width <= inner.width() || width * ScreenWidth > inner.width()) return width;
+    text.resize(inner.width() / width);
+    return inner.width();
 }
 
-void addSingle(DocumentBuilder &builder, Measure &measure, Place place, Shown shown, const Look &look,
-               const Page &page, const Merges &merges, int j, int i, bool merged)
+double startOf(const QRectF &inner, double width, Look::Across across)
 {
-    QRectF inner = place.box.adjusted(place.pad, 0.0, -place.pad, 0.0);
-    const double indent = look.indent * 7.5 * page.scale;
-    if (shown.across == Look::Across::Left) inner.setLeft(inner.left() + indent);
-    else if (shown.across == Look::Across::Right) inner.setRight(inner.right() - indent);
-    double width = measure.width(place.font, place.size, shown.text);
+    return across == Look::Across::Right  ? inner.right() - width
+         : across == Look::Across::Center ? inner.center().x() - width / 2.0 : inner.left();
+}
 
-    if (shown.number && !shown.hashes && width > inner.width() && shown.general) {
-        // General gives up decimals before the cell fills with #.
-        const Cell *cell = page.sheet->cell(page.rows[j], page.columns[i]);
-        for (int characters = int(shown.text.size()) - 1; characters >= 1 && width > inner.width(); --characters) {
-            shown.text = NumberFormat::general(cell->number, characters);
-            width = shown.text.isEmpty() ? 0.0 : measure.width(place.font, place.size, shown.text);
-            if (shown.text.isEmpty()) { shown.hashes = true; break; }
+double topOf(const QRectF &cell, double height, double pad, Look::Down down)
+{
+    return down == Look::Down::Top    ? cell.top() + pad / 2.0
+         : down == Look::Down::Center ? cell.center().y() - height / 2.0 : cell.bottom() - pad / 2.0 - height;
+}
+
+Qt::Alignment alignOf(Look::Across across)
+{
+    return across == Look::Across::Right ? Qt::AlignRight
+         : across == Look::Across::Center ? Qt::AlignHCenter : Qt::AlignLeft;
+}
+
+/// Puts the texts of one page's cells where Excel prints them.
+class PageTexts
+{
+public:
+    PageTexts(const Spreadsheet::Workbook &book, const Page &page, const Merges &merges, Measure &measure,
+              DocumentBuilder &builder)
+        : m_book(book), m_page(page), m_sheet(*page.sheet), m_merges(merges), m_measure(measure), m_builder(builder),
+          m_pad(PadPt * page.scale)
+    {
+    }
+
+    void add()
+    {
+        const QList<Strip> strips = stripsOf();
+        for (int j = 0; j < m_page.rows.size(); ++j)
+            for (const Strip &strip : strips) {
+                addBefore(j, strip);
+                for (int i = strip.first; i <= strip.last; ++i) {
+                    const int row = m_page.rows[j], column = m_page.columns[i];
+                    if (const QRect *area = m_merges.areaOf(row, column)) addMerged(j, i, strip, *area);
+                    else if (const Cell *cell = m_sheet.cell(row, column); cell && cell->kind != Cell::Kind::Empty)
+                        addCell(*cell, row, column, placeOf(j, strip, column, m_page.xs[i]));
+                }
+                addAfter(j, strip);
+            }
+    }
+
+private:
+    /// Columns of the page that follow each other in the sheet as well.
+    struct Strip {
+        int first { 0 };
+        int last  { 0 };
+    };
+    /// A cell or merged area, whole, and the part of the page it shows on.
+    struct Place {
+        QRectF cell;
+        QRectF window;
+        bool   merged { false };
+    };
+
+    QList<Strip> stripsOf() const
+    {
+        QList<Strip> strips;
+        for (int i = 0; i < m_page.columns.size(); ++i) {
+            if (i == 0 || columnsPt(m_sheet, m_page.columns[i - 1] + 1, m_page.columns[i]) > 0.0
+                    || m_page.columns[i] <= m_page.columns[i - 1])
+                strips.append({ i, i });
+            strips.last().last = i;
+        }
+        return strips;
+    }
+
+    Place placeOf(int j, const Strip &strip, int column, double x) const
+    {
+        const double top = m_page.ys[j], height = m_page.ys[j + 1] - top;
+        const double left = m_page.xs[strip.first];
+        // Text centred across a selection stands over the cells that ask for the same and are empty.
+        const auto joins = [&](int other) {
+            const int look = m_sheet.lookAt(m_page.rows[j], other);
+            return look >= 0 && look < m_book.looks.size() && m_book.looks[look].across == Look::Across::CenterAcross;
+        };
+        double width = columnPt(m_sheet, column);
+        if (joins(column))
+            for (int next = column + 1; emptyAt(m_sheet, m_merges, m_page.rows[j], next) && joins(next)
+                                        && next - column < 256; ++next)
+                width += columnPt(m_sheet, next);
+        return { QRectF(x, top, width * m_page.scale, height),
+                 QRectF(left, top, m_page.xs[strip.last + 1] - left, height) };
+    }
+
+    // The text of a cell on the page before that runs on into this one.
+    void addBefore(int j, const Strip &strip)
+    {
+        const int row = m_page.rows[j], first = m_page.columns[strip.first];
+        if (!emptyAt(m_sheet, m_merges, row, first)) return;
+        int column = first - 1;
+        while (column >= 0 && emptyAt(m_sheet, m_merges, row, column)) --column;
+        if (column < 0 || m_merges.areaOf(row, column)) return;
+        const double x = m_page.xs[strip.first] - columnsPt(m_sheet, column, first) * m_page.scale;
+        addRunOn(row, column, placeOf(j, strip, column, x));
+    }
+
+    // The same for a centred or right-aligned text of the page after this one.
+    void addAfter(int j, const Strip &strip)
+    {
+        const int row = m_page.rows[j], last = m_page.columns[strip.last];
+        if (!emptyAt(m_sheet, m_merges, row, last)) return;
+        const auto cells = m_sheet.rows.constFind(row);
+        if (cells == m_sheet.rows.cend()) return;
+        int column = INT_MAX;
+        for (auto cell = cells->cbegin(); cell != cells->cend(); ++cell)
+            if (cell.key() > last && cell->kind != Cell::Kind::Empty) column = qMin(column, cell.key());
+        if (column == INT_MAX || acrossOf(lookOf(m_book, *m_sheet.cell(row, column)), Look::Across::Left) == Look::Across::Left)
+            return;
+        for (int between = last + 1; between <= column; ++between)
+            if (m_merges.areaOf(row, between)) return;
+        const double x = m_page.xs[strip.last + 1] + columnsPt(m_sheet, last + 1, column) * m_page.scale;
+        addRunOn(row, column, placeOf(j, strip, column, x));
+    }
+
+    void addRunOn(int row, int column, const Place &place)
+    {
+        const Cell &cell = *m_sheet.cell(row, column);
+        if (runsOn(cell, lookOf(m_book, cell))) addCell(cell, row, column, place);
+    }
+
+    void addMerged(int j, int i, const Strip &strip, const QRect &area)
+    {
+        if (i > strip.first && m_page.columns[i - 1] >= area.left()) return;
+        if (j > 0 && area.contains(m_page.columns[i], m_page.rows[j - 1])) return;
+        const Cell *cell = m_sheet.cell(area.top(), area.left());
+        if (!cell || cell->kind == Cell::Kind::Empty) return;
+        int lastRow = j, lastColumn = i;
+        while (lastRow + 1 < m_page.rows.size() && area.contains(m_page.columns[i], m_page.rows[lastRow + 1])) ++lastRow;
+        while (lastColumn < strip.last && m_page.columns[lastColumn + 1] <= area.right()) ++lastColumn;
+
+        const double scale = m_page.scale;
+        const double top = m_page.offsets->topOf(area.top());
+        const QPointF origin(m_page.xs[i] - columnsPt(m_sheet, area.left(), m_page.columns[i]) * scale,
+                             m_page.ys[j] - (m_page.offsets->topOf(m_page.rows[j]) - top) * scale);
+        const QSizeF size(columnsPt(m_sheet, area.left(), area.right() + 1) * scale,
+                          (m_page.offsets->topOf(area.bottom() + 1) - top) * scale);
+        addCell(*cell, area.top(), area.left(),
+                { QRectF(origin, size), QRectF(QPointF(m_page.xs[i], m_page.ys[j]),
+                                               QPointF(m_page.xs[lastColumn + 1], m_page.ys[lastRow + 1])), true });
+    }
+
+    void addCell(const Cell &cell, int row, int column, const Place &place)
+    {
+        const Look &look = lookOf(m_book, cell);
+        Shown shown = shownOf(m_book, cell, m_measure, m_page.scale);
+        if (shown.text.text().isEmpty() && !shown.hashes && shown.fillAt < 0) return;
+        QRectF inner = place.cell.adjusted(m_pad, 0.0, -m_pad, 0.0);
+        const double indent = look.indent * IndentPt * m_page.scale;
+        if (shown.across == Look::Across::Left) inner.setLeft(qMin(inner.left() + indent, inner.right()));
+        else if (shown.across == Look::Across::Right) inner.setRight(qMax(inner.right() - indent, inner.left()));
+
+        if (turned(look)) addTurned(shown.text, look, place, acrossOf(look, Look::Across::Center));
+        else if (wraps(cell, look)) addWrapped(shown, look, place, inner);
+        else if (shown.fillAt < 0 || !addFilled(shown, look, place, inner))
+            addSingle(cell, row, column, shown, look, place, inner);
+    }
+
+    FontedText::Spot spotOf(const Place &place, double x, double top, Look::Across across) const
+    {
+        FontedText::Spot spot;
+        spot.x     = x;
+        spot.top   = top;
+        spot.left  = qMax(place.cell.left(), place.window.left());
+        spot.right = qMin(place.cell.right(), place.window.right());
+        spot.above = place.cell.top();
+        spot.below = place.cell.bottom();
+        spot.align = alignOf(across);
+        return spot;
+    }
+
+    static bool holds(const QRectF &window, double y) { return y >= window.top() && y <= window.bottom(); }
+
+    void addWrapped(Shown &shown, const Look &look, const Place &place, const QRectF &inner)
+    {
+        FontedText &text = shown.text;
+        const auto heightOf = [&](const QList<FontedText::Range> &lines) {
+            double height = 0.0;
+            for (const FontedText::Range &line : lines) height += text.lineHeight(line);
+            return height;
+        };
+        QList<FontedText::Range> lines = text.lines(inner.width());
+        if (heightOf(lines) > place.cell.height()) {
+            const QList<FontedText::Range> fewer = text.lines(inner.width() / ScreenWidth);
+            if (fewer.size() < lines.size()) lines = fewer;
+        }
+        // Rather a smaller text than one whose last lines are missing.
+        const auto isCut = [&](const QList<FontedText::Range> &lines) {
+            return heightOf(lines) - text.leading() * lines.size() - text.lineHeight(lines.last()) / 2.0 > place.cell.height();
+        };
+        if (isCut(lines)) {
+            const QList<FontedText::Range> smaller = text.lines(inner.width() / SmallestWrapped);
+            if (!isCut(smaller)) lines = smaller;
+        }
+        double widest = inner.width();
+        for (const FontedText::Range &line : std::as_const(lines)) widest = qMax(widest, text.width(line));
+        if (inner.width() > 0.0) text.resize(inner.width() / widest);
+
+        // Lines that need more room than there is give up the space between them;
+        // those that would still stand outside the cell are cut off, the first ones kept.
+        const double closer = qBound(0.0, (heightOf(lines) - place.cell.height()) / lines.size(), text.leading());
+        double top = qMax(place.cell.top(), topOf(place.cell, heightOf(lines) - closer * lines.size(), m_pad, look.down));
+        for (const FontedText::Range &line : std::as_const(lines)) {
+            const double height = text.lineHeight(line) - closer, middle = top + height / 2.0;
+            if (middle > place.cell.bottom()) break;
+            if (holds(place.window, middle))
+                text.draw(m_builder, line, spotOf(place, startOf(inner, text.width(line), shown.across), top, shown.across));
+            top += height;
         }
     }
-    if (shown.number && (shown.hashes || width > inner.width())) {
-        const double hash = measure.width(place.font, place.size, QStringLiteral("#"));
-        shown.text = QString(qMax(1, int(inner.width() / qMax(0.1, hash))), u'#');
-        width = 0.0;
+
+    // What an asterisk in the number format asks for: the text around it at
+    // both ends of the cell and its character in between.
+    bool addFilled(Shown &shown, const Look &look, const Place &place, QRectF inner)
+    {
+        FontedText &text = shown.text;
+        if (squeeze(text, inner, m_pad, Look::Across::Right) > inner.width() + 0.01) return false;
+        const double top = topOf(place.cell, text.lineHeight(text.all()), m_pad, look.down) + text.leading() / 2.0;
+        if (!holds(place.window, top + text.lineHeight(text.all()) / 2.0)) return true;
+        const FontedText::Range before { 0, shown.fillAt }, after { shown.fillAt, text.text().size() };
+        if (shown.fill != u' ') {
+            FontedText unit = text;
+            unit.setText(QString(shown.fill));
+            const double wide = qMax(0.1, unit.width(unit.all())), room = inner.width() - text.width(text.all());
+            unit.setText(QString(int(room / wide), shown.fill));
+            unit.draw(m_builder, unit.all(), spotOf(place, inner.left() + text.width(before), top, Look::Across::Left));
+        }
+        text.draw(m_builder, before, spotOf(place, inner.left(), top, Look::Across::Left));
+        text.draw(m_builder, after, spotOf(place, inner.right() - text.width(after), top, Look::Across::Right));
+        return true;
     }
-    if (look.shrink && width > inner.width() && width > 0.0) {
-        place.size = qMax(1.0, place.size * inner.width() / width);
-        width = inner.width();
+
+    // The room beside a cell that its text may run on into, one way along the row.
+    double roomBeside(int row, int column, int step, double need) const
+    {
+        constexpr int LastColumn = 16383;
+        double room = 0.0;
+        for (int next = column + step; next >= 0 && next <= LastColumn && room < need
+                                       && emptyAt(m_sheet, m_merges, row, next); next += step)
+            room += columnPt(m_sheet, next) * m_page.scale;
+        return room;
     }
-    if (look.across == Look::Across::Fill && width > 0.0) {
-        const QString unit = shown.text;
-        while (measure.width(place.font, place.size, shown.text + unit) <= inner.width()) shown.text += unit;
-        width = measure.width(place.font, place.size, shown.text);
+
+    void addSingle(const Cell &cell, int row, int column, Shown &shown, const Look &look, Place place, QRectF inner)
+    {
+        FontedText &text = shown.text;
+        double width = 0.0;
+        const auto fits = [&] { return width <= inner.width() + 0.01; };
+        if (shown.number && !shown.hashes) {
+            width = squeeze(text, inner, m_pad, shown.across);
+            // General gives up decimals before the cell fills with #.
+            for (int characters = int(text.text().size()) - 1; shown.general && !fits() && characters >= 0; --characters) {
+                text.setText(NumberFormat::general(cell.number, characters));
+                if (text.text().isEmpty()) break;
+                width = text.width(text.all());
+            }
+        }
+        if (shown.number && (shown.hashes || text.text().isEmpty() || !fits())) {
+            text.setText(QStringLiteral("#"));
+            text.setText(QString(qMax(1, int(inner.width() / qMax(0.1, text.width(text.all())))), u'#'));
+        }
+        width = text.width(text.all());
+        if (look.shrink && !fits() && inner.width() > 0.0) text.resize(inner.width() / width);
+        if (look.across == Look::Across::Fill && width > 0.0)
+            text.setText(text.text().repeated(qMax(1, int(inner.width() / width))));
+
+        width = text.width(text.all());
+        if (runsOn(cell, look) && !place.merged && !fits()) {
+            const double need = width - inner.width();
+            if (shown.across != Look::Across::Left)  place.cell.setLeft(place.cell.left() - roomBeside(row, column, -1, need));
+            if (shown.across != Look::Across::Right) place.cell.setRight(place.cell.right() + roomBeside(row, column, 1, need));
+        }
+        if (!fits() && width > place.cell.width()) width = squeeze(text, inner, m_pad, shown.across);
+
+        const double height = text.lineHeight(text.all());
+        const double top = topOf(place.cell, height, m_pad, look.down);
+        if (!place.merged || holds(place.window, top + height / 2.0))
+            text.draw(m_builder, text.all(),
+                      spotOf(place, startOf(inner, width, shown.across), top + text.leading() / 2.0, shown.across));
     }
-    if (!shown.number && !merged && width > inner.width()) {
-        const double need = width - inner.width();
-        const auto [left, right] = overflowRoom(page, merges, j, i, shown.across == Look::Across::Center ? need / 2.0 : need,
-                                                shown.across);
-        if (shown.across == Look::Across::Center) {
-            const double side = qMin(left, right);
-            inner.adjust(-side, 0.0, side, 0.0);
+
+    // Text set at an angle, or with its letters one below the other.
+    void addTurned(FontedText &text, const Look &look, const Place &place, Look::Across across)
+    {
+        const double angle = qDegreesToRadians(double(look.turn));
+        const double cosine = std::cos(angle), sine = std::abs(std::sin(angle));
+        const bool upright = std::abs(look.turn) == 90;
+        QList<FontedText::Range> lines;
+        if (look.stacked)
+            for (qsizetype at = 0; at < text.text().size(); ++at) lines.append({ at, at + 1 });
+        else
+            lines = text.lines(upright && look.wrap ? place.cell.height() - 2.0 * m_pad : Unbroken);
+        double width = 0.0, height = 0.0;
+        for (const FontedText::Range &line : std::as_const(lines)) {
+            width = qMax(width, text.width(line));
+            height += text.lineHeight(line);
+        }
+        const double down = width * sine + height * cosine;
+        if (const double room = place.cell.height(); down > room && down * ScreenWidth <= room) {
+            text.resize(room / down);
+            width  *= room / down;
+            height *= room / down;
+        }
+        const QSizeF turned(width * cosine + height * sine, width * sine + height * cosine);
+        const QPointF middle(startOf(place.cell.adjusted(m_pad, 0.0, -m_pad, 0.0), turned.width(), across) + turned.width() / 2.0,
+                             topOf(place.cell, turned.height(), m_pad, look.down) + turned.height() / 2.0);
+        if (!upright && !place.window.contains(middle)) return;
+        const QRectF seen = place.cell & place.window;
+
+        // Along an upright line the cell's bottom is its start when it reads upwards and its end otherwise.
+        const bool up = look.turn > 0;
+        const Look::Across along = look.stacked || (upright && look.down == Look::Down::Center) ? Look::Across::Center
+                                 : upright && (look.down == Look::Down::Top) == up ? Look::Across::Right : Look::Across::Left;
+        const QRectF block(middle.x() - width / 2.0,
+                           look.stacked ? qMax(place.cell.top(), middle.y() - height / 2.0) : middle.y() - height / 2.0,
+                           width, height);
+        FontedText::Spot spot;
+        spot.top     = block.top();
+        spot.align   = alignOf(along);
+        spot.turn    = look.turn;
+        spot.pivotPt = middle;
+        if (upright) {
+            spot.left  = middle.x() - (up ? seen.bottom() - middle.y() : middle.y() - seen.top());
+            spot.right = middle.x() + (up ? middle.y() - seen.top() : seen.bottom() - middle.y());
+        }
+        for (const FontedText::Range &line : std::as_const(lines)) {
+            if (look.stacked && spot.top + text.lineHeight(line) / 2.0 > place.cell.bottom()) break;
+            spot.x = startOf(block, text.width(line), along);
+            text.draw(m_builder, line, spot);
+            spot.top += text.lineHeight(line);
+        }
+    }
+
+    const Spreadsheet::Workbook &m_book;
+    const Page                  &m_page;
+    const Spreadsheet::Sheet    &m_sheet;
+    const Merges                &m_merges;
+    Measure                     &m_measure;
+    DocumentBuilder             &m_builder;
+    double                       m_pad;
+};
+
+}
+
+int reachOf(const Spreadsheet::Workbook &book, const Spreadsheet::Sheet &sheet, const Merges &merges,
+            Measure &measure, int row, int column)
+{
+    const Cell &cell = *sheet.cell(row, column);
+    const Look &look = lookOf(book, cell);
+    if (!runsOn(cell, look) || merges.areaOf(row, column)) return column;
+    const Shown shown = shownOf(book, cell, measure, 1.0);
+    if (shown.across == Look::Across::Right || shown.fillAt >= 0) return column;
+    double over = shown.text.width(shown.text.all()) + PadPt + look.indent * IndentPt - columnPt(sheet, column);
+    if (shown.across == Look::Across::Center) over /= 2.0;
+    constexpr int LastColumn = 16383;
+    while (over > 0.0 && column < LastColumn) over -= columnPt(sheet, ++column);
+    return column;
+}
+
+double fittedRowPt(const Spreadsheet::Workbook &book, const Spreadsheet::Sheet &sheet, const Merges &merges,
+                   Measure &measure, int row)
+{
+    double height = sheet.defaultRowPt;
+    const double usual = book.fonts.first().sizePt;
+    const auto cells = sheet.rows.constFind(row);
+    if (cells == sheet.rows.cend()) return height;
+    for (auto cell = cells->cbegin(); cell != cells->cend(); ++cell) {
+        if (cell->kind == Cell::Kind::Empty || merges.areaOf(row, cell.key())) continue;
+        const Look &look = lookOf(book, *cell);
+        double tallest = book.fonts.value(look.font, book.fonts.first()).sizePt;
+        for (const Spreadsheet::Run &run : cell->runs)
+            if (run.font) tallest = qMax(tallest, run.font->sizePt);
+        if (!wraps(*cell, look) && !turned(look) && tallest <= usual) continue;
+        const Shown shown = shownOf(book, *cell, measure, 1.0);
+        const FontedText &text = shown.text;
+        double needed = 0.0;
+        if (turned(look)) {
+            const double angle = qDegreesToRadians(double(look.turn)), line = text.lineHeight(text.all());
+            needed = look.stacked ? line * text.text().size()
+                                  : text.width(text.all()) * std::abs(std::sin(angle)) + line * std::cos(angle);
+            needed += 2.0 * PadPt;
         } else {
-            inner.adjust(-left, 0.0, right, 0.0);
+            const double room = wraps(*cell, look) ? qMax(PadPt, columnPt(sheet, cell.key()) - 2.0 * PadPt) / ScreenWidth
+                                                   : Unbroken;
+            for (const FontedText::Range &line : text.lines(room))
+                needed += (std::ceil(text.lineHeight(line) / 0.75) + 2.0) * 0.75;
         }
+        height = qMax(height, needed);
     }
-    if (width > inner.width())
-        shown.text = cut(measure, place, shown.text, inner.width(), shown.across == Look::Across::Right);
-
-    const double height = measure.lineHeight(place.font, place.size);
-    addLine(builder, measure, place, shown.text, lineBox(place, inner, look.down, height),
-            alignOf(shown.across) | Qt::AlignVCenter);
-}
-
+    return qMin(height, MaxRowPt);
 }
 
 void addTexts(const Spreadsheet::Workbook &book, const Page &page, const Merges &merges,
               Measure &measure, DocumentBuilder &builder)
 {
-    for (int j = 0; j < page.rows.size(); ++j)
-        for (int i = 0; i < page.columns.size(); ++i) {
-            const int row = page.rows[j], column = page.columns[i];
-            const Cell *cell = page.sheet->cell(row, column);
-            if (!cell || cell->kind == Cell::Kind::Empty) continue;
-            const QRect *area = merges.areaOf(row, column);
-            if (area && (area->top() != row || area->left() != column)) continue;
-
-            // A merged area reaches as far over the page as its rows and columns stand there in a row.
-            int lastRow = j, lastColumn = i;
-            if (area) {
-                while (lastRow + 1 < page.rows.size() && page.rows[lastRow + 1] == page.rows[lastRow] + 1
-                       && page.rows[lastRow + 1] <= area->bottom()) ++lastRow;
-                while (lastColumn + 1 < page.columns.size() && page.columns[lastColumn + 1] == page.columns[lastColumn] + 1
-                       && page.columns[lastColumn + 1] <= area->right()) ++lastColumn;
-            }
-            const Look &look = cell->look >= 0 && cell->look < book.looks.size() ? book.looks[cell->look] : Look();
-            const Shown shown = shownOf(*cell, look, book.date1904);
-            if (shown.text.isEmpty() && !shown.hashes) continue;
-
-            Place place;
-            place.font  = book.fonts.value(look.font, book.fonts.first());
-            place.size  = place.font.sizePt * page.scale;
-            place.color = shown.color.isValid() ? shown.color : place.font.color;
-            place.box   = QRectF(QPointF(page.xs[i], page.ys[j]), QPointF(page.xs[lastColumn + 1], page.ys[lastRow + 1]));
-            place.pad   = 1.5 * page.scale;
-            const bool wraps = look.wrap || look.across == Look::Across::Justify
-                            || look.across == Look::Across::Distributed;
-            if (wraps && !shown.number)
-                addWrapped(builder, measure, place, shown, look, place.box.adjusted(place.pad, 0.0, -place.pad, 0.0));
-            else
-                addSingle(builder, measure, place, shown, look, page, merges, j, i, area != nullptr);
-        }
-}
-
-namespace {
-
-/// One of the three parts of a header or footer, with the look its text begins in.
-struct BandPart {
-    QString           text;
-    Spreadsheet::Font font;
-    bool              styled { false };
-};
-
-struct BandContext {
-    const Page *page;
-    QString     fileName;
-};
-
-void readFontCode(const QString &spec, Spreadsheet::Font &font, const Spreadsheet::Font &body)
-{
-    const qsizetype comma = spec.indexOf(u',');
-    const QString family = spec.left(comma).trimmed();
-    const QString style = comma < 0 ? QString() : spec.mid(comma + 1).toLower();
-    font.family = family.isEmpty() || family == u"-" ? body.family : family;
-    font.bold   = style.contains(QLatin1String("bold")) || style.contains(QLatin1String("fett"));
-    font.italic = style.contains(QLatin1String("italic")) || style.contains(QLatin1String("kursiv"));
-}
-
-// Excel's header and footer codes: &L, &C and &R begin a part, &P, &N, &D, &T,
-// &F and &A stand for page, pages, date, time, file and sheet, and the rest set the look.
-QList<BandPart> partsOf(const QString &code, const BandContext &context, const Spreadsheet::Font &body)
-{
-    QList<BandPart> parts(3);
-    int part = 1;
-    Spreadsheet::Font font = body;
-    const auto append = [&](const QString &text) {
-        if (text.isEmpty()) return;
-        if (!parts[part].styled) { parts[part].font = font; parts[part].styled = true; }
-        parts[part].text += text;
-    };
-    for (qsizetype i = 0; i < code.size(); ++i) {
-        const QChar c = code.at(i);
-        if (c != u'&' || i + 1 >= code.size()) { append(QString(c)); continue; }
-        const QChar n = code.at(++i);
-        switch (n.toUpper().unicode()) {
-        case 'L': part = 0; break;
-        case 'C': part = 1; break;
-        case 'R': part = 2; break;
-        case 'P': {
-            int number = context.page->number;
-            if (i + 2 < code.size() && (code.at(i + 1) == u'+' || code.at(i + 1) == u'-') && code.at(i + 2).isDigit()) {
-                const int sign = code.at(++i) == u'+' ? 1 : -1;
-                int offset = 0;
-                while (i + 1 < code.size() && code.at(i + 1).isDigit()) offset = offset * 10 + code.at(++i).digitValue();
-                number += sign * offset;
-            }
-            append(QString::number(number));
-            break;
-        }
-        case 'N': append(QString::number(context.page->total)); break;
-        case 'D': {
-            // As Excel prints it: the short date of the locale with the whole year.
-            QString format = QLocale().dateFormat(QLocale::ShortFormat);
-            if (!format.contains(QLatin1String("yyyy"))) format.replace(QLatin1String("yy"), QLatin1String("yyyy"));
-            append(QLocale().toString(QDate::currentDate(), format));
-            break;
-        }
-        case 'T': append(QLocale().toString(QTime::currentTime(), QLocale::ShortFormat)); break;
-        case 'F': append(context.fileName); break;
-        case 'A': append(context.page->sheet->name); break;
-        case 'B': font.bold = !font.bold; break;
-        case 'I': font.italic = !font.italic; break;
-        case 'U': case 'E': font.underline = !font.underline; break;
-        case 'S': font.strikeOut = !font.strikeOut; break;
-        case 'K': i += 6; break;
-        case '&': append(QStringLiteral("&")); break;
-        case '"': {
-            qsizetype end = code.indexOf(u'"', i + 1);
-            if (end < 0) end = code.size();
-            readFontCode(code.mid(i + 1, end - i - 1), font, body);
-            i = end;
-            break;
-        }
-        default:
-            if (n.isDigit()) {
-                int size = n.digitValue();
-                while (i + 1 < code.size() && code.at(i + 1).isDigit()) size = size * 10 + code.at(++i).digitValue();
-                if (size > 0) font.sizePt = size;
-            }
-            break;
-        }
-    }
-    return parts;
-}
-
-}
-
-void addBands(const Spreadsheet::Workbook &book, const Page &page, const QString &fileName,
-              Measure &measure, DocumentBuilder &builder)
-{
-    const Spreadsheet::PageSetup &setup = page.sheet->page;
-    const Spreadsheet::Bands &bands = setup.bands;
-    const bool first = bands.firstDiffers && page.number == (setup.firstPageNumber ? *setup.firstPageNumber : 1);
-    const bool even  = bands.evenDiffers && page.number % 2 == 0;
-    const QString header = first ? bands.firstHeader : even ? bands.evenHeader : bands.header;
-    const QString footer = first ? bands.firstFooter : even ? bands.evenFooter : bands.footer;
-
-    const BandContext context { &page, fileName };
-    const double left = setup.marginsPt.left();
-    const double width = page.paperPt.width() - left - setup.marginsPt.right();
-    const Qt::Alignment aligns[3] = { Qt::AlignLeft, Qt::AlignHCenter, Qt::AlignRight };
-    for (const bool top : { true, false }) {
-        const QList<BandPart> parts = partsOf(top ? header : footer, context, book.fonts.first());
-        for (int p = 0; p < 3; ++p) {
-            if (parts[p].text.trimmed().isEmpty()) continue;
-            Place place;
-            place.font  = parts[p].font;
-            place.size  = parts[p].font.sizePt;
-            place.color = parts[p].font.color;
-            const QStringList lines = parts[p].text.split(u'\n');
-            const double line = measure.lineHeight(place.font, place.size);
-            double y = top ? setup.headerPt : page.paperPt.height() - setup.footerPt - line * lines.size();
-            for (const QString &text : lines) {
-                addLine(builder, measure, place, text, QRectF(left, y, width, line), aligns[p] | Qt::AlignTop);
-                y += line;
-            }
-        }
-    }
+    PageTexts(book, page, merges, measure, builder).add();
 }
 
 }

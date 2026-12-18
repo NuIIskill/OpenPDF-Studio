@@ -11,6 +11,9 @@
 
 namespace {
 
+// Stands before the character a section fills the cell's spare width with.
+constexpr QChar FillMark(0xFDD0);
+
 enum class Kind { Literal, Digit, Point, Comma, Percent, Exponent, Slash, Text, Date, AmPm, Elapsed, General };
 
 struct Token {
@@ -160,7 +163,7 @@ Section parse(const QString &code)
             ++i;
             addLiteral(section, QStringLiteral(" "));
         } else if (c == u'*') {
-            ++i;
+            if (i + 1 < code.size()) addLiteral(section, QString(FillMark) + code.at(++i));
         } else if (c == u'[') {
             qsizetype end = code.indexOf(u']', i + 1);
             if (end < 0) end = code.size();
@@ -551,6 +554,15 @@ QString dateText(const Section &section, double value, bool date1904, bool *hash
     return text;
 }
 
+void takeFill(NumberFormat::Shown &shown)
+{
+    for (qsizetype at = shown.text.indexOf(FillMark); at >= 0; at = shown.text.indexOf(FillMark)) {
+        shown.fillAt = at;
+        shown.fill   = shown.text.at(at + 1);
+        shown.text.remove(at, 2);
+    }
+}
+
 bool meets(const Section &section, double value)
 {
     const QString &op = section.compare;
@@ -671,16 +683,19 @@ NumberFormat::Shown NumberFormat::number(double value, const QString &code, bool
     shown.color = section->color;
     if (section->date) {
         shown.text = dateText(*section, value, date1904, &shown.hashes);
+        takeFill(shown);
         return shown;
     }
     shown.text = numberText(*section, std::abs(value));
     if (minus) shown.text.prepend(u'-');
+    takeFill(shown);
     return shown;
 }
 
 NumberFormat::Shown NumberFormat::text(const QString &value, const QString &code)
 {
-    Shown shown { value, {}, false, false };
+    Shown shown;
+    shown.text = value;
     const QStringList parts = splitSections(code);
     std::optional<Section> chosen;
     if (parts.size() >= 4) {
@@ -698,6 +713,7 @@ NumberFormat::Shown NumberFormat::text(const QString &value, const QString &code
         if (token.kind == Kind::Literal) shown.text += token.text;
         else if (token.kind == Kind::Text) shown.text += value;
     }
+    takeFill(shown);
     return shown;
 }
 

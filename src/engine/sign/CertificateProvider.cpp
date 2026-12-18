@@ -13,9 +13,9 @@ std::unique_ptr<CertificateProvider> CertificateProvider::create()
 #endif
 }
 
-namespace {
+namespace Cms {
 
-QByteArray derItem(char tag, const QByteArray &content)
+QByteArray item(char tag, const QByteArray &content)
 {
     QByteArray out(1, tag);
     const qsizetype len = content.size();
@@ -30,10 +30,6 @@ QByteArray derItem(char tag, const QByteArray &content)
     }
     return out + content;
 }
-
-}
-
-namespace Cms {
 
 QByteArray trimmed(const QByteArray &der)
 {
@@ -55,8 +51,8 @@ QByteArray trimmed(const QByteArray &der)
 QByteArray signingCertificateV2(const QByteArray &certificateDer)
 {
     const QByteArray hash = QCryptographicHash::hash(certificateDer, QCryptographicHash::Sha256);
-    const QByteArray certId = derItem(0x30, derItem(0x04, hash));
-    return derItem(0x30, derItem(0x30, certId));
+    const QByteArray certId = item(0x30, item(0x04, hash));
+    return item(0x30, item(0x30, certId));
 }
 
 }

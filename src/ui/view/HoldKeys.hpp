@@ -18,6 +18,7 @@ public:
     explicit HoldKeys(QAbstractScrollArea *area);
 
     void setPanTool(bool on) { m_panTool = on; }
+    void setShift(bool held);
     bool handleMouse(QMouseEvent *e, const QPoint &viewportPos);
 
 Q_SIGNALS:
@@ -27,7 +28,6 @@ protected:
     bool eventFilter(QObject *obj, QEvent *e) override;
 
 private:
-    void setShift(bool held);
     void endSpace();
 
     QAbstractScrollArea *m_area { nullptr };

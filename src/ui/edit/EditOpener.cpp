@@ -15,7 +15,7 @@
 
 bool EditOpener::findAtPoint(EditOpen &o)
 {
-    if (m_session->findEditAt(o.page, o.pdfPt, &o.sessionEdit)) {
+    if (m_session->findEditAt(o.page, o.pdfPt, &o.sessionEdit, m_layer)) {
         o.block         = TextBlock{ o.page, o.sessionEdit.pdfBounds,
                                      o.sessionEdit.newText };
         o.isSessionEdit = true;

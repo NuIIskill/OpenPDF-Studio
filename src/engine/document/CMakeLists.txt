@@ -25,6 +25,7 @@ target_sources(OpenPDFStudio PRIVATE
     PdfiumBackend.cpp
     PdfiumBackend_Lines.cpp
     PdfiumBackend.hpp
+    PdfiumBackend_Copies.cpp
     PdfiumBackend_Forms.cpp
     PdfiumBackend_Notes.cpp
     PdfiumBackend_Permissions.cpp
@@ -58,6 +59,8 @@ target_sources(OpenPDFStudio PRIVATE
     PdfiumText_Insert.cpp
     PdfiumText_Scan.cpp
     PdfiumText_Styles.cpp
+    PdfiumTextCopies.cpp
+    PdfiumTextCopies.hpp
     PdfiumTextCut.cpp
     PdfiumTextCut.hpp
     PdfiumText.hpp

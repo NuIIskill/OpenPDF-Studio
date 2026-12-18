@@ -17,10 +17,12 @@ class PermissionGate
 
 public:
     enum class Action {
-        Print, PrintHighQuality, Copy, Modify, Annotate, FillForms, Assemble, ChangeProtection
+        Print, PrintHighQuality, Copy, Modify, Annotate, FillForms, Assemble, ChangeProtection,
+        RemoveSignature
     };
 
     static bool allowed(const DocumentView *view, Action action);
     static bool request(DocumentView *view, Action action, QWidget *parent);
+    static bool notLocked(const DocumentView *view, QWidget *parent);
     static std::optional<Action> forTool(const QString &toolId);
 };

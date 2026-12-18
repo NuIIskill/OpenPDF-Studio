@@ -113,6 +113,16 @@ public:
     virtual QList<PageImage> pageImages(int page) const { Q_UNUSED(page) return {}; }
     virtual QImage pageImage(int page, const QList<int> &key) const
     { Q_UNUSED(page) Q_UNUSED(key) return {}; }
+    virtual QByteArray imageBlend(int page, const QList<int> &key) const
+    { Q_UNUSED(page) Q_UNUSED(key) return {}; }
+
+    /// How one of the copies a text is drawn in looks.
+    struct TextCopy {
+        QByteArray blend;
+        QColor     color;
+    };
+    virtual QList<TextCopy> textCopies(int page, const QRectF &area) const
+    { Q_UNUSED(page) Q_UNUSED(area) return {}; }
 
     virtual QSizeF pageSizePts(int page) const = 0;
 

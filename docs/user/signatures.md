@@ -43,6 +43,24 @@ remain valid when another signature is added without rewriting signed content.
 Editing signed page content can affect signature validity. Inspect the saved
 file and its signature status after changes.
 
+### Add a timestamp
+
+**Advanced → Add timestamp** has a timestamp server confirm when the document
+was signed. Without it, the time comes from the clock of your computer. A
+signature with a trusted timestamp stays valid after its certificate expires.
+
+The server is contacted when you save and receives a checksum of the signature,
+not the document. DigiCert's public server is preset; enter another address
+under **Timestamp server**. If the server does not answer, the file is not
+saved and the signature stays pending.
+
+### Lock the document
+
+**Advanced → Lock document after signing** ends all changes to the document,
+including comments, form entries and further signatures. Reading, printing and
+copying stay possible. Other programs may still change the file, but the
+signature then shows as invalid. To unlock the document, remove the signature.
+
 ## Verify signatures and manage trust
 
 Open document information from the status bar, or click its signature shield,
@@ -70,8 +88,5 @@ start is cleared out of it instead; a signature made with OpenPDF Studio leaves 
 field behind, while a field the document already had stays empty.
 Review the resulting working copy before saving.
 
-## Current limits
-
-Trusted timestamps and locking the document after signing are shown as
-unavailable. If the digital-signing tab is disabled or a certificate is missing,
-see [Troubleshooting](troubleshooting.md#digital-signatures-and-certificates).
+If the digital-signing tab is disabled or a certificate is missing, see
+[Troubleshooting](troubleshooting.md#digital-signatures-and-certificates).

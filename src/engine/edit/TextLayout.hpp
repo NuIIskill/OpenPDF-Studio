@@ -40,9 +40,10 @@ int dominantStyle(const QList<int> &styles, int count);
 
 // A character of the open document whose style a pasted character takes.
 struct Source {
-    int     page { -1 };
-    QPointF at;
-    double  rise { 0.0 };
+    int        page { -1 };
+    QPointF    at;
+    double     rise { 0.0 };
+    QList<int> layers {};
 
     bool isValid() const { return page >= 0; }
     bool operator==(const Source &) const = default;

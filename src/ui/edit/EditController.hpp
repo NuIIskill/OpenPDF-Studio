@@ -29,6 +29,7 @@ class ZoomController;
 #include "engine/historymanager/DocumentHistory.hpp"
 #include "ui/edit/EditNotice.hpp"
 
+#include "engine/document/PdfBackend.hpp"
 #include "engine/edit/EditSession.hpp"
 #include "engine/edit/SourcedText.hpp"
 #include "engine/ocr/OcrEngine.hpp"
@@ -108,6 +109,22 @@ public:
     void setMoveFollower(std::function<void(const TextMove &, QUndoCommand *)> follower)
     { m_moveFollower = std::move(follower); }
 
+    /// Copies of one text lying on one spot, the top one first, and where the page draws them.
+    struct Stack {
+        int        page { -1 };
+        QRectF     bounds;
+        QList<int> layers;
+        int        sourcePage { -1 };
+        QRectF     source;
+    };
+    bool  hasTextOf(int page) const;
+    void  readTextOf(int page);
+    Stack stackAt(int page, const QPointF &pdfPt) const;
+    Stack openStack() const;
+    QList<PdfBackend::TextCopy> looksOf(const Stack &stack) const;
+    void takeCopy(const QPoint &canvasPos, int layer, const QPoint &globalPos);
+    void layBack();
+
     void createTextFrame(const QRect &viewportDragRect);
     bool pasteBox(const QPoint &canvasPos);
     bool hasTextAt(const QPoint &canvasPos) const;
@@ -151,6 +168,7 @@ public:
     bool    activeEditMovedByUser { false };
 
     QString activeEditPdfText;
+    QList<int> activeEditLayers;
     bool    activeEditLaid { false };
     bool    activeEditScanned { false };
     QList<TextLayout::Mark> activeScanMarks;
@@ -222,6 +240,8 @@ private:
     void emitLineSpacing();
     QList<TextLayout::Appearance> m_opened;
     QList<EditSession::Edit>      m_rest;
+    QList<EditSession::Edit>      m_asFound;
+    bool                          m_fromPage { false };
     bool                              m_hasUnit { false };
     EditSession::Edit                 m_unit;
     QList<QList<TextLayout::Source>>  m_unitSources;
@@ -252,6 +272,8 @@ private:
     void addBlanks(const std::optional<EditSession::Edit> &merged, const std::optional<EditSession::Edit> &left,
                    int srcPage, bool needBlank, const QRectF &eraseAt);
     std::optional<EditSession::Edit> mergedFrameEdit(const QString &text) const;
+    int  copiesIn(int page, const QRectF &area) const;
+    void joinCopies();
     /// How the rest of a line follows a replaced part: its shift and the space kept between two words.
     struct Tail {
         double        shift { 0.0 };

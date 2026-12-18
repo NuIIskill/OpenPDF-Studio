@@ -1,7 +1,9 @@
 #include "ui/view/HoldKeys.hpp"
 
+#include "ui/view/ImageAnnotation.hpp"
+
 #include <QAbstractScrollArea>
-#include <QGuiApplication>
+#include <QApplication>
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QScrollBar>
@@ -55,7 +57,7 @@ bool HoldKeys::eventFilter(QObject *obj, QEvent *e)
         if (ke->key() == Qt::Key_Shift) setShift(true);
         if (ke->key() != Qt::Key_Space) return false;
         if (!m_space && !ke->isAutoRepeat()
-                && QGuiApplication::mouseButtons() == Qt::NoButton) {
+                && QApplication::mouseButtons() == Qt::NoButton) {
             m_space  = true;
             m_cursor = m_area->viewport()->cursor();
             m_area->viewport()->setCursor(Qt::OpenHandCursor);
@@ -70,7 +72,8 @@ bool HoldKeys::eventFilter(QObject *obj, QEvent *e)
         return true;
     }
     case QEvent::FocusOut:
-        setShift(false);
+        // A picture that takes the focus passes its keys on.
+        if (!qobject_cast<ImageAnnotation *>(QApplication::focusWidget())) setShift(false);
         if (m_space) endSpace();
         return false;
     default:

@@ -631,7 +631,7 @@ BlockGaps::BlockGaps(const std::vector<PdfiumChar> &chars, int first, int last, 
             const PdfiumChar &c = chars[i];
             if (c.ch.at(0).isSpace()) continue;
             if (rows.isEmpty() || c.row != rowOfLast) {
-                rows.append({ c.baseline, 0.0, {} });
+                rows.append(TextGutters::Row { c.baseline, 0.0, {} });
                 rowOfLast = c.row;
             }
             rows.last().size = qMax(rows.last().size, c.fontSize);

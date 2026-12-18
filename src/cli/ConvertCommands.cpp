@@ -75,8 +75,9 @@ int exportDocxCommand(const QStringList &args)
     }
     DocumentView view;
     if (!openWithoutPrompt(view, args.at(2))) return 2;
-    const QList<DocxPage> content = view.allPageContent(pages, docxOpt);
     const QString mode  = args.at(1);
+    docxOpt.turnedApart = mode == QLatin1String("--export-xlsx");
+    const QList<DocxPage> content = view.allPageContent(pages, docxOpt);
     const QString title = QFileInfo(args.at(2)).completeBaseName();
     const bool ok = mode == QLatin1String("--export-odt")  ? OdtExporter::exportToOdt(args.at(3), content)
                   : mode == QLatin1String("--export-md")   ? MarkupExporter::exportToMarkdown(args.at(3), content)

@@ -10,17 +10,17 @@ namespace NumberFormat {
 struct Shown {
     QString text;
     QColor  color;
-    // Excel shows the cell filled with # instead, as for a negative date.
     bool    hashes  { false };
     bool    general { false };
+    // Where the cell's spare width is filled, and with what.
+    qsizetype fillAt { -1 };
+    QChar     fill   { u' ' };
 };
 
 QString builtIn(int id);
 Shown number(double value, const QString &code, bool date1904);
 Shown text(const QString &value, const QString &code);
 
-// The value in the General format in at most this many characters, or empty
-// when it does not fit even in scientific notation.
 QString general(double value, int characters = 11);
 
 }

@@ -48,8 +48,7 @@ bool openZip(const QString &path, ZipArchive &zip, QString *error)
     return false;
 }
 
-// A workbook is set on pages as Excel prints it. A long one that Qt cannot lay
-// out at the full resolution is set again for a coarser one.
+// A workbook is set on pages as Excel prints it.
 bool workbookToPdf(const QString &path, const WriteGrant &outPdf, QString *error,
                    const QString &textDumpPath)
 {
@@ -67,21 +66,15 @@ bool workbookToPdf(const QString &path, const WriteGrant &outPdf, QString *error
     Spreadsheet::Workbook book;
     if (!XlsxReader::read(zip, &book, error)) return false;
 
-    for (const int resolution : { DocumentBuilder::Resolution, 600, 300 }) {
-        DocumentBuilder builder(resolution);
-        if (error) error->clear();
-        if (!SheetPages::build(book, QFileInfo(path).fileName(), builder, error)) return false;
-        if (!textDumpPath.isEmpty()) {
-            QFile dump(textDumpPath);
-            if (dump.open(QIODevice::WriteOnly | QIODevice::Truncate))
-                for (const DocumentBuilder::Decoration &decoration : builder.decorations())
-                    if (!decoration.text.isEmpty()) dump.write(decoration.text.toUtf8() + '\n');
-        }
-        bool tooLong = false;
-        if (TextDocumentPdf::write(builder, outPdf, error, &tooLong)) return true;
-        if (!tooLong) return false;
+    DocumentBuilder builder;
+    if (!SheetPages::build(book, QFileInfo(path).fileName(), builder, error)) return false;
+    if (!textDumpPath.isEmpty()) {
+        QFile dump(textDumpPath);
+        if (dump.open(QIODevice::WriteOnly | QIODevice::Truncate))
+            for (const DocumentBuilder::Decoration &decoration : builder.decorations())
+                if (!decoration.text.isEmpty()) dump.write(decoration.text.toUtf8() + '\n');
     }
-    return false;
+    return TextDocumentPdf::write(builder, outPdf, error);
 }
 
 }

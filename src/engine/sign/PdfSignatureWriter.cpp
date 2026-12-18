@@ -28,6 +28,7 @@ namespace {
 constexpr QByteArrayView kByteRangePlaceholder = "[0 0000000000 0000000000 0000000000]";
 constexpr int kLockedPrintFlags = 132;
 constexpr int kSigFlags         = 3;
+constexpr QByteArrayView kLockAll = "/Action /All /P 1";
 
 struct Object {
     int                       id;
@@ -380,8 +381,8 @@ QByteArray xrefStreamEntries(const std::map<int, std::pair<qsizetype, int>> &off
     return bin;
 }
 
-QByteArray signatureDict(const PdfSignatureWriter::Field &field, int contentsBytes, qsizetype &byteRangeRel,
-                         qsizetype &contentsRel)
+QByteArray signatureDict(const PdfSignatureWriter::Field &field, const QPDFObjectHandle &root, int contentsBytes,
+                         qsizetype &byteRangeRel, qsizetype &contentsRel)
 {
     QByteArray sig = "<< /Type /Sig /Filter /Adobe.PPKLite /SubFilter /ETSI.CAdES.detached /ByteRange ";
     byteRangeRel = sig.size();
@@ -393,6 +394,9 @@ QByteArray signatureDict(const PdfSignatureWriter::Field &field, int contentsByt
     if (!field.name.isEmpty())     sig += " /Name " + textString(field.name);
     if (!field.reason.isEmpty())   sig += " /Reason " + textString(field.reason);
     if (!field.location.isEmpty()) sig += " /Location " + textString(field.location);
+    if (field.lock)
+        sig += " /Reference [<< /Type /SigRef /TransformMethod /FieldMDP /Data " + unparsed(root)
+             + " /TransformParams << /Type /TransformParams /V /1.2 " + kLockAll.toByteArray() + " >> >>]";
     return sig;
 }
 
@@ -599,14 +603,18 @@ SignError buildUpdate(const QByteArray &data, const PdfSignatureWriter::Field &f
         sigId = next++;
         const int widgetId = next++;
         const int apId     = next++;
+        const int lockId   = field.lock ? next++ : 0;
         const int imageId  = visible ? next++ : 0;
         const int maskId   = visible ? next++ : 0;
         const int stampId  = visible ? next++ : 0;
         const int openId   = visible ? next++ : 0;
         const int drawId   = visible ? next++ : 0;
 
-        const QByteArray sig = signatureDict(field, contentsBytes, byteRangeRel, contentsRel);
+        const QByteArray sig = signatureDict(field, root, contentsBytes, byteRangeRel, contentsRel);
         objects << Object { sigId, 0, sig + " >>", std::nullopt };
+        if (field.lock)
+            objects << Object { lockId, 0, "<< /Type /SigFieldLock " + kLockAll.toByteArray() + " >>",
+                                std::nullopt };
 
         auto [rect, pageEntries, pageReplaced] = stampOnPage(
             field, page, pageObj, { sigId, apId, imageId, maskId, stampId, openId, drawId }, visible, objects);
@@ -621,6 +629,7 @@ SignError buildUpdate(const QByteArray &data, const PdfSignatureWriter::Field &f
             + " /P " + unparsed(pageObj)
             + " /Rect [" + num(rect.left()) + ' ' + num(rect.top()) + ' '
             + num(rect.right()) + ' ' + num(rect.bottom()) + ']'
+            + (field.lock ? " /Lock " + ref(lockId) : QByteArray())
             + " /AP << /N " + ref(apId) + " >> >>", std::nullopt };
 
         QPDFObjectHandle annots = pageObj.getKey("/Annots");

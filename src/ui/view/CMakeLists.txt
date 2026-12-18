@@ -15,6 +15,7 @@ target_sources(OpenPDFStudio PRIVATE
     ImageAnnotation.hpp
     ImageAnnotationLayer.cpp
     ImageAnnotationLayer.hpp
+    ImageAnnotationLayer_Stacks.cpp
     LinkAnnotationLayer.cpp
     LinkAnnotationLayer.hpp
     LoadingSpinner.cpp

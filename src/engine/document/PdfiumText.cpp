@@ -65,7 +65,10 @@ QByteArray standardFontLike(FPDF_FONT font, const EditSession::Edit &edit)
     return PdfiumFonts::standardFontFor(family, bold, italic);
 }
 
+using Copies = QList<PdfiumTextCopies::Copy>;
+
 struct Sources {
+    QList<int>             characters;
     QList<FPDF_PAGEOBJECT> objects;
     QList<double>          rise;
 };
@@ -74,11 +77,11 @@ struct Sources {
 // far it sits above the line's baseline; a space the text page made up takes
 // the object of the character before it.
 Sources sourceObjects(FPDF_TEXTPAGE textPage, const PdfiumPageSpace &space,
-                      const QList<TextLayout::OriginalLine> &originals)
+                      const QList<TextLayout::OriginalLine> &originals, const Copies &only)
 {
     struct Glyph {
         double x, y;
-        FPDF_PAGEOBJECT object;
+        int    character;
     };
     QList<Glyph> glyphs;
     for (int i = 0, n = FPDFText_CountChars(textPage); i < n; ++i) {
@@ -87,17 +90,18 @@ Sources sourceObjects(FPDF_TEXTPAGE textPage, const PdfiumPageSpace &space,
         // Turned glyphs lie in another direction than the lines they are matched with.
         if (!object || FPDFText_IsGenerated(textPage, i) == 1
                 || !space.upright(FPDFText_GetCharAngle(textPage, i))
-                || !FPDFText_GetCharOrigin(textPage, i, &x, &y))
+                || !FPDFText_GetCharOrigin(textPage, i, &x, &y)
+                || (!only.isEmpty() && std::none_of(only.cbegin(), only.cend(), [object](const auto &c) { return c.object == object; })))
             continue;
         const QPointF shown = space.toView(x, y);
-        glyphs.append({ shown.x(), shown.y(), object });
+        glyphs.append({ shown.x(), shown.y(), i });
     }
 
     Sources out;
     for (int l = 0; l < originals.size(); ++l) {
         const TextLayout::OriginalLine &line = originals.at(l);
         if (l > 0) {
-            out.objects.append(nullptr);
+            out.characters.append(-1);
             out.rise.append(0.0);
         }
         const double reach = qMax(1.5, line.rect.height() * 0.6);
@@ -115,25 +119,27 @@ Sources sourceObjects(FPDF_TEXTPAGE textPage, const PdfiumPageSpace &space,
                 }
             }
             if (best) {
-                out.objects.append(best->object);
+                out.characters.append(best->character);
                 out.rise.append(line.baseline - best->y);
             } else {
-                out.objects.append(line.text.at(k).isLowSurrogate() && !out.objects.isEmpty()
-                                       ? out.objects.last() : nullptr);
+                out.characters.append(line.text.at(k).isLowSurrogate() && !out.characters.isEmpty()
+                                          ? out.characters.last() : -1);
                 out.rise.append(0.0);
             }
         }
     }
-    FPDF_PAGEOBJECT last = nullptr;
-    for (FPDF_PAGEOBJECT &object : out.objects) {
-        if (object) last = object;
-        else        object = last;
+    int last = -1;
+    for (int &character : out.characters) {
+        if (character >= 0) last = character;
+        else                character = last;
     }
-    FPDF_PAGEOBJECT next = nullptr;
-    for (int i = int(out.objects.size()) - 1; i >= 0; --i) {
-        if (out.objects[i]) next = out.objects[i];
-        else                out.objects[i] = next;
+    int next = -1;
+    for (qsizetype i = out.characters.size() - 1; i >= 0; --i) {
+        if (out.characters[i] >= 0) next = out.characters[i];
+        else                        out.characters[i] = next;
     }
+    for (const int character : std::as_const(out.characters))
+        out.objects.append(character >= 0 ? FPDFText_GetTextObject(textPage, character) : nullptr);
     return out;
 }
 
@@ -223,6 +229,7 @@ Origin originOf(const QList<FPDF_PAGEOBJECT> &objects, FPDF_TEXTPAGE textPage)
             const double scale = FPDFPageObj_GetMatrix(obj, &m) ? std::hypot(m.c, m.d) : 1.0;
             out.sizePt = scale > 0.0 ? size * scale : size;
         }
+        out.object = obj;
         break;
     }
     return out;
@@ -230,7 +237,8 @@ Origin originOf(const QList<FPDF_PAGEOBJECT> &objects, FPDF_TEXTPAGE textPage)
 
 Typeset::Typeset(FPDF_DOCUMENT doc, FPDF_PAGE page, FPDF_TEXTPAGE textPage,
                  const EditSession::Edit &edit, const Origin *origin, bool laidOut,
-                 const QHash<int, FPDF_PAGE> *sourcePages, bool keepObjects, PdfiumFormParts *parts)
+                 const QHash<int, FPDF_PAGE> *sourcePages, bool keepObjects, PdfiumFormParts *parts,
+                 const Copies &drawnBy)
     : m_doc(doc), m_page(page), m_textPage(textPage), m_edit(edit), m_givenPages(sourcePages), m_parts(parts)
 {
     m_fontNames = fontsByName(page);
@@ -238,12 +246,28 @@ Typeset::Typeset(FPDF_DOCUMENT doc, FPDF_PAGE page, FPDF_TEXTPAGE textPage,
     m_original = TextLayout::originalText(edit.originalLines);
     // A scan's text layer is invisible: its objects give neither style nor kept text.
     const Sources sources = textPage && !edit.originalLines.isEmpty() && !edit.scanned
-        ? sourceObjects(textPage, PdfiumPageSpace(page), edit.originalLines) : Sources();
+        ? sourceObjects(textPage, PdfiumPageSpace(page), edit.originalLines, drawnBy) : Sources();
     m_mapped = sources.objects.size() == m_original.size()
             && !sources.objects.isEmpty() && sources.objects.first() != nullptr;
     if (m_mapped) {
-        readStyles(sources.objects, sources.rise);
-        m_sourceObjects = sources.objects;
+        QList<Copies> drawn(sources.characters.size(), drawnBy);
+        if (drawnBy.isEmpty()) {
+            const PdfiumTextCopies copies(page, textPage);
+            QHash<int, Copies> at;
+            for (qsizetype i = 0; i < drawn.size(); ++i) {
+                const int character = sources.characters.at(i);
+                if (!at.contains(character)) {
+                    const Copies all = copies.at(character);
+                    const Copies own = PdfiumTextCopies::of(all, edit.layers);
+                    at.insert(character, own);
+                    for (const PdfiumTextCopies::Copy &copy : all) m_otherCopies.insert(copy.object);
+                    for (const PdfiumTextCopies::Copy &copy : own) m_otherCopies.remove(copy.object);
+                }
+                drawn[i] = at.value(character);
+            }
+        }
+        holdCopiesTogether(drawn);
+        readStyles(sources.objects, sources.rise, drawn);
     }
     else        addDefaultStyle(origin);
     // A scan is set in the face its pixels match; its text layer's glyphs are boxes.
@@ -264,8 +288,11 @@ Typeset::Typeset(FPDF_DOCUMENT doc, FPDF_PAGE page, FPDF_TEXTPAGE textPage,
     const QString measured = TextLayout::measuredCharacters(m_text, edit.box.listStyle)
                            + QLatin1Char(' ');
     for (const Style &s : std::as_const(m_styles)) {
-        m_fonts.push_back(std::make_unique<FontChoice>(doc, page, s.font, s.known));
-        m_fonts.back()->prepare(measured);
+        std::vector<std::unique_ptr<FontChoice>> &fonts = m_fonts.emplace_back();
+        for (const Style &each : QList<Style> { s } + s.under) {
+            fonts.push_back(std::make_unique<FontChoice>(doc, page, each.font, each.known));
+            fonts.back()->prepare(measured);
+        }
     }
 
     m_size = m_styles.at(TextLayout::dominantStyle(m_charStyles, int(m_styles.size()))).size;
@@ -371,11 +398,21 @@ void Typeset::addDefaultStyle(const Origin *origin)
     if (!s.font) {
         s.font = standardFont(standardFontLike(origin ? origin->font : nullptr, e));
     }
+    if (origin && origin->object && m_textPage && !e.scanned) addCopies(s, origin->object);
     m_styles.append(s);
     m_originalStyles = QList<int>(m_original.size(), 0);
 }
 
 void Typeset::applyOverrides()
+{
+    for (Style &s : m_styles) {
+        const Style before = s;
+        override(s, true);
+        for (Style &copy : s.under) override(copy, onText(copy, before));
+    }
+}
+
+void Typeset::override(Style &s, bool coloured)
 {
     const EditSession::Edit &e = m_edit;
     const QColor text = e.textColor.isValid() ? e.textColor : QColor(Qt::black);
@@ -383,26 +420,24 @@ void Typeset::applyOverrides()
     // word inside it keeps its proportion.
     const double scale = e.sizeChanged && e.fontSizePt > 0.0 && e.baseSizePt > 0.0
                        ? e.fontSizePt / e.baseSizePt : 1.0;
-    for (Style &s : m_styles) {
-        if (e.sizeChanged && e.fontSizePt > 0.0)
-            s.size = m_mapped && e.baseSizePt > 0.0 ? s.size * scale : e.fontSizePt;
-        if (e.colorChanged || !s.fill.isValid()) s.fill = text;
-        if (s.font && !writable(s.font)) {
-            // A font sharing its name with another is written as a copy of its own program.
-            if (FPDF_FONT copy = PdfiumFonts::embeddedCopy(m_doc, s.font)) {
-                s.font = copy;
-                s.known.clear();
-                m_restyled |= restyle(s, e);
-                continue;
-            }
+    if (e.sizeChanged && e.fontSizePt > 0.0)
+        s.size = m_mapped && e.baseSizePt > 0.0 ? s.size * scale : e.fontSizePt;
+    s.by *= scale;
+    if (e.colorChanged && coloured) paint(s, text);
+    if (!s.fill.isValid()) s.fill = text;
+    if (s.font && !writable(s.font)) {
+        // A font sharing its name with another is written as a copy of its own program.
+        if (FPDF_FONT copy = PdfiumFonts::embeddedCopy(m_doc, s.font)) {
+            s.font = copy;
+        } else {
             const PdfiumFonts::Face own = PdfiumFonts::faceOf(s.font);
             FPDF_FONT font = !own.family.isEmpty() && PdfiumFonts::hasFace(own.family, own.bold, own.italic)
                 ? PdfiumFonts::loadFont(m_doc, own.family, own.bold, own.italic) : nullptr;
             s.font = font ? font : standardFont(standardFontLike(s.font, e));
-            s.known.clear();
         }
-        m_restyled |= restyle(s, e);
+        s.known.clear();
     }
+    m_restyled |= restyle(s, e);
 }
 
 bool Typeset::restyle(Style &s, const EditSession::Edit &e)
@@ -411,6 +446,7 @@ bool Typeset::restyle(Style &s, const EditSession::Edit &e)
     const PdfiumFonts::Face own = PdfiumFonts::faceOf(s.font);
     const bool drawnBold   = own.bold || s.mode == FPDF_TEXTRENDERMODE_FILL_STROKE;
     const bool drawnItalic = own.italic || std::abs(s.c) > 0.05;
+    const bool outline     = s.mode == FPDF_TEXTRENDERMODE_STROKE;
     const QString family = e.familyChanged ? e.fontFamily : own.family;
     const bool bold   = e.boldChanged ? e.bold : drawnBold;
     const bool italic = e.italicChanged ? e.italic : drawnItalic;
@@ -425,7 +461,7 @@ bool Typeset::restyle(Style &s, const EditSession::Edit &e)
             s.font = font;
             s.known.clear();
             s.c    = 0.0;
-            s.mode = 0;
+            if (!outline) s.mode = 0;
             return true;
         }
     }
@@ -443,7 +479,9 @@ bool Typeset::restyle(Style &s, const EditSession::Edit &e)
     // thickened instead of swapped for another font.
     if (italic && !fontItalic) s.c = std::abs(s.c) > 0.05 ? s.c : 0.21;
     else if (!italic)          s.c = 0.0;
-    if (bold && !fontBold) {
+    if (outline) {
+        if (bold && !fontBold) s.strokeWidth += s.size * 0.03;
+    } else if (bold && !fontBold) {
         s.mode        = FPDF_TEXTRENDERMODE_FILL_STROKE;
         s.stroke      = s.fill;
         s.strokeWidth = s.size * 0.03;
@@ -479,14 +517,14 @@ double Typeset::advance(int style, char32_t codePoint) const
 {
     if (style < 0 || style >= m_styles.size()) return 0.0;
     const Style &s = m_styles.at(style);
-    FPDF_FONT font = m_fonts.at(size_t(style))->fontFor(codePoint);
+    FPDF_FONT font = m_fonts.at(size_t(style)).front()->fontFor(codePoint);
     if (!font) return 0.0;
     return PdfiumFonts::glyphWidth(font, codePoint, s.size) * s.a + s.track;
 }
 
 FPDF_FONT Typeset::fontOf(int style, char32_t codePoint) const
 {
-    return style >= 0 && size_t(style) < m_fonts.size() ? m_fonts.at(size_t(style))->fontFor(codePoint) : nullptr;
+    return style >= 0 && size_t(style) < m_fonts.size() ? m_fonts.at(size_t(style)).front()->fontFor(codePoint) : nullptr;
 }
 
 int Typeset::styleAt(int position) const
@@ -500,6 +538,13 @@ TextLayout::Advance Typeset::advanceFunction() const
     return [this](int position, char32_t codePoint) {
         return advance(styleAt(position), codePoint);
     };
+}
+
+// Whether all of the text stays the objects it is.
+bool Typeset::untouched() const
+{
+    return m_layout.anchored && m_layout.lines.size() == m_edit.originalLines.size()
+        && std::all_of(m_layout.lines.cbegin(), m_layout.lines.cend(), [](const TextLayout::Line &line) { return line.keep; });
 }
 
 QList<FPDF_PAGEOBJECT> Typeset::replaces(const QList<FPDF_PAGEOBJECT> &objects,
@@ -516,13 +561,13 @@ QList<FPDF_PAGEOBJECT> Typeset::replaces(const QList<FPDF_PAGEOBJECT> &objects,
     // An object stays exactly when the layout keeps every character of it,
     // decided by the characters, as the layout does, not by the ink, which
     // reaches past the last advance in italics.
-    QSet<FPDF_PAGEOBJECT> kept, set;
+    QSet<FPDF_PAGEOBJECT> kept, set = m_otherCopies;
     if (!m_sourceObjects.isEmpty()) {
         int at = 0;
         for (int j = 0; j < originals.size(); ++j) {
             const int n = int(originals.at(j).text.size());
             for (int i = 0; i < n; ++i)
-                if (FPDF_PAGEOBJECT obj = m_sourceObjects.value(at + i))
+                for (FPDF_PAGEOBJECT obj : m_sourceObjects.value(at + i))
                     (i < keptCount.at(j) ? kept : set).insert(obj);
             at += n + 1;
         }

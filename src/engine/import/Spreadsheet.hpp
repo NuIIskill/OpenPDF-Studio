@@ -22,7 +22,10 @@ struct Font {
     bool    italic    { false };
     bool    underline { false };
     bool    strikeOut { false };
+    int     lift      { 0 };   // 1 superscript, -1 subscript
     QColor  color;
+
+    bool operator==(const Font &) const = default;
 };
 
 struct Edge {
@@ -47,6 +50,14 @@ struct Look {
     bool    wrap   { false };
     bool    shrink { false };
     int     indent { 0 };
+    int     turn   { 0 };       // degrees counterclockwise
+    bool    stacked { false };
+};
+
+/// A stretch of a cell's text in a font of its own, or in the cell's without one.
+struct Run {
+    qsizetype           start { 0 };
+    std::optional<Font> font;
 };
 
 struct Cell {
@@ -56,6 +67,7 @@ struct Cell {
     double  number { 0.0 };
     QString text;
     int     look { 0 };
+    QList<Run> runs;
 };
 
 /// The texts of a header or footer, as Excel codes them (&L, &C, &R, &P ...).
@@ -65,10 +77,11 @@ struct Bands {
     QString evenHeader, evenFooter;
     bool    firstDiffers { false };
     bool    evenDiffers  { false };
+    bool    scaleWithSheet { true };
 };
 
 struct PageSetup {
-    QSizeF    paperPt;   // upright
+    QSizeF    paperPt;
     bool      landscape { false };
     QMarginsF marginsPt { 50.4, 54.0, 50.4, 54.0 };
     double    headerPt { 21.6 };
@@ -87,17 +100,21 @@ struct PageSetup {
 
 struct Sheet {
     QString name;
-    // By row, then column, both counted from zero.
     QHash<int, QHash<int, Cell>> rows;
     QHash<int, double> columnWidthsPt;
     QSet<int>          hiddenColumns;
     double             defaultColumnPt { 48.0 };
     QHash<int, double> rowHeightsPt;
     QSet<int>          hiddenRows;
+    QHash<int, int>    rowLooks;
+    QHash<int, int>    columnLooks;
     double             defaultRowPt { 15.0 };
+    bool               rowsFitText { true };
     bool               rowsHiddenUnlessListed { false };
-    QList<QRect>       merged;     // x is the column, y the row
-    QSet<int>          rowBreaks;  // a page begins at these rows
+    QSet<int>          listedRows;
+    QList<QRect>       merged;
+    bool               hasDrawings { false };
+    QSet<int>          rowBreaks;
     QSet<int>          columnBreaks;
     std::optional<QRect> printArea;
     std::optional<std::pair<int, int>> titleRows;
@@ -110,6 +127,12 @@ struct Sheet {
         if (line == rows.cend()) return nullptr;
         const auto found = line->constFind(column);
         return found == line->cend() ? nullptr : &*found;
+    }
+
+    int lookAt(int row, int column) const
+    {
+        if (const Cell *own = cell(row, column)) return own->look;
+        return rowLooks.value(row, columnLooks.value(column, 0));
     }
 };
 

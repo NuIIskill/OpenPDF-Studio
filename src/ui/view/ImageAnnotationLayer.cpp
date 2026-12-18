@@ -10,6 +10,7 @@
 #include "engine/import/ImageImport.hpp"
 
 #include <QAction>
+#include <QApplication>
 #include <QClipboard>
 #include <QCoreApplication>
 #include <QFileDialog>
@@ -43,19 +44,22 @@ QRect onPage(QRect rect, const QRect &page, const QRect &was, const QRect &wasPa
     return rect;
 }
 
-// Copies of a picture stacked in one place, as for a blend, are one picture.
-bool samePlace(const QRectF &a, const QRectF &b)
-{
-    return qAbs(a.left() - b.left()) < 0.05 && qAbs(a.top() - b.top()) < 0.05
-        && qAbs(a.right() - b.right()) < 0.05 && qAbs(a.bottom() - b.bottom()) < 0.05;
 }
 
+bool ImageAnnotationLayer::samePlace(const QRectF &a, const QRectF &b)
+{
+    // Copies of a picture stacked in one place, as for a blend, are one picture.
+    return qAbs(a.left() - b.left()) < 0.05 && qAbs(a.top() - b.top()) < 0.05
+        && qAbs(a.right() - b.right()) < 0.05 && qAbs(a.bottom() - b.bottom()) < 0.05;
 }
 
 ImageAnnotationLayer::ImageAnnotationLayer(PageCanvas *canvas, QObject *parent)
     : QObject(parent)
     , m_canvas(canvas)
-{}
+{
+    connect(qApp, &QApplication::focusChanged, this, &ImageAnnotationLayer::updateLayers,
+            Qt::QueuedConnection);
+}
 
 void ImageAnnotationLayer::setSource(PdfRenderer *renderer, EditSession *session)
 {
@@ -71,6 +75,7 @@ void ImageAnnotationLayer::setToolActive(bool active)
     for (const Entry &e : m_placed)
         if (e.widget)
             static_cast<ImageAnnotation *>(e.widget)->setEditActive(active);
+    updateLayers();
 }
 
 QList<ImageAnnotationLayer::Placed> ImageAnnotationLayer::placedImages() const
@@ -143,17 +148,25 @@ void ImageAnnotationLayer::addEntry(int page, const QRectF &pdfBounds,
     connectAnnotation(ann);
 }
 
+void ImageAnnotationLayer::dropEntries(const std::function<bool(const Entry &)> &which)
+{
+    // Out of the list before they go: each widget that goes tells what is under the pointer now.
+    QList<QWidget *> gone;
+    m_placed.removeIf([&](const Entry &e) {
+        if (!which(e)) return false;
+        gone.append(e.widget);
+        return true;
+    });
+    qDeleteAll(gone);
+}
+
 void ImageAnnotationLayer::restoreImages(const QList<Placed> &images)
 {
     QList<int> touched;
     for (const Entry &e : std::as_const(m_placed))
         if (e.key.isEmpty() && !touched.contains(e.page)) touched.append(e.page);
 
-    m_placed.removeIf([](const Entry &e) {
-        if (!e.key.isEmpty()) return false;
-        delete e.widget;
-        return true;
-    });
+    dropEntries([](const Entry &e) { return e.key.isEmpty(); });
 
     if (m_session) m_session->clearImageEdits();
 
@@ -216,6 +229,8 @@ void ImageAnnotationLayer::connectAnnotation(ImageAnnotation *ann)
         dropped(ann, at);
     });
 
+    ann->setPluck([this](const QPoint &at) { return pluck(m_canvas->canvasWidget()->mapFromGlobal(at)); });
+
     connect(ann, &ImageAnnotation::copyRequested, this, [this, ann]() {
         copyImage(ann);
     });
@@ -256,6 +271,7 @@ void ImageAnnotationLayer::take(ImageAnnotation *ann)
     e->changesBefore = m_session->imageChanges();
     setAside(*m_session, *e);
     Q_EMIT pageNeedsRerender(e->page);
+    updateLayers();
 }
 
 void ImageAnnotationLayer::prepareTake(const Entry &e)
@@ -330,6 +346,7 @@ void ImageAnnotationLayer::moveIn(EditSession &session, const Entry &e, const Pl
 void ImageAnnotationLayer::preparePlace(ImageAnnotation *ann)
 {
     // Wherever the picture is held, the page is rendered with it there.
+    showHome(ann);
     const Entry *e = entryFor(ann);
     if (!e || !e->taken || !m_session) return;
     const std::optional<Place> place = placeFor(*e, ann->geometry());
@@ -362,6 +379,7 @@ void ImageAnnotationLayer::dropped(ImageAnnotation *ann, const QRect &at)
 {
     Entry *placed = entryFor(ann);
     m_resting = {};
+    if (m_home) m_home->hide();
     // Taken out for the move, it is back on its page before the move is made.
     const bool taken = placed && placed->taken;
     if (taken) {
@@ -378,12 +396,26 @@ void ImageAnnotationLayer::dropped(ImageAnnotation *ann, const QRect &at)
         else       ann->settle();
     };
     if (!placed || !m_canvas->pageLabel(placed->page)) { ann->settle(); return; }
-    const std::optional<Place> place = placeFor(*placed, at);
+    std::optional<Place> place = placeFor(*placed, at);
     if (!place) { unchanged(); return; }
+    // Dropped on the place of its stack, a copy goes back into it.
+    scanPage(placed->page);
+    const std::optional<Home> home = place->resized || place->page != placed->page
+        ? std::nullopt : homeFor(*placed, place->geo, false);
+    if (home) { place->geo = home->geo; place->to = home->to; }
     if (place->geo != at) ann->setGeometry(place->geo);
-    // A click is no change.
+    // A click is no change, but a copy lying on its stack is in it.
     const int from = placed->page;
-    if (place->page == from && place->geo == canvasRect(from, placed->pdfBounds)) { unchanged(); return; }
+    if (place->page == from && place->geo == canvasRect(from, placed->pdfBounds)) {
+        if (!home) { unchanged(); return; }
+        const QList<EditSession::ImageChange> before = m_session ? m_session->imageChanges() : QList<EditSession::ImageChange>();
+        const QRectF box = placed->pdfBounds;
+        rejoin(ann, *home);
+        if (taken) showAt(from, box);
+        if (m_session && m_session->imageChanges() != before) Q_EMIT imageChanged(from, tr("Copy put back"));
+        updateLayers();
+        return;
+    }
 
     if (m_session) moveIn(*m_session, *placed, *place);
     placed->pdfBounds = place->to;
@@ -393,9 +425,11 @@ void ImageAnnotationLayer::dropped(ImageAnnotation *ann, const QRect &at)
         placed->page = place->page;
         Q_EMIT pageNeedsRerender(from);
     }
+    if (home) rejoin(ann, *home);
     showAt(place->page, place->to);
-    Q_EMIT imageChanged(place->page, place->resized ? tr("Image resized") : tr("Image moved"),
+    Q_EMIT imageChanged(place->page, home ? tr("Copy put back") : place->resized ? tr("Image resized") : tr("Image moved"),
                         place->page != from ? from : -1);
+    updateLayers();
 }
 
 void ImageAnnotationLayer::showContextMenu(ImageAnnotation *ann, const QPoint &globalPos)
@@ -578,6 +612,7 @@ void ImageAnnotationLayer::changeEntry(Entry &e, const QRectF &pdfBounds, const 
 
 bool ImageAnnotationLayer::handlePress(const QPoint &canvasPos)
 {
+    if (pluck(canvasPos)) return true;
     auto [pageIdx, lbl] = m_canvas->pageAtCanvasPos(canvasPos);
     if (pageIdx < 0 || !lbl) return false;
     m_dragPageRect = lbl->geometry();
@@ -586,6 +621,7 @@ bool ImageAnnotationLayer::handlePress(const QPoint &canvasPos)
         qBound(m_dragPageRect.top(),  canvasPos.y(), m_dragPageRect.bottom()));
     m_tracking = true;
     m_dragging = false;
+    updateLayers();
     return true;
 }
 
@@ -632,7 +668,10 @@ void ImageAnnotationLayer::relayout()
     if (m_hovered >= 0)
         m_hoverFrame->setGeometry(canvasRect(m_detected[m_hovered].page,
                                              m_detected[m_hovered].pdfRect));
-    if (m_placed.isEmpty()) return;
+    if (m_placed.isEmpty()) {
+        updateLayers();
+        return;
+    }
     const qreal scale = m_canvas->screenScale();
     const QRect pages = pagesRect();
     for (const Entry &e : m_placed) {
@@ -648,13 +687,15 @@ void ImageAnnotationLayer::relayout()
         const int h = qRound(e.pdfBounds.height() * scale);
         e.widget->setGeometry(x, y, w, h);
     }
+    updateLayers();
 }
 
 void ImageAnnotationLayer::clear()
 {
-    for (const Entry &e : m_placed) delete e.widget;
-    m_placed.clear();
+    dropEntries([](const Entry &) { return true; });
     clearDetectedHighlights();
+    if (m_home) m_home->hide();
+    updateLayers();
 }
 
 void ImageAnnotationLayer::clearDetectedHighlights()
@@ -670,6 +711,7 @@ void ImageAnnotationLayer::clearPointerMarks()
     clearDetectedHighlights();
     for (const Entry &e : std::as_const(m_placed))
         if (e.widget) static_cast<ImageAnnotation *>(e.widget)->unmark();
+    pointAt(QPoint(-1, -1));
 }
 
 QRect ImageAnnotationLayer::canvasRect(int page, const QRectF &pdfRect) const
@@ -829,11 +871,7 @@ void ImageAnnotationLayer::restoreChanges(const QByteArray &data)
     for (const auto *list : { &m_session->imageChanges(), &std::as_const(changes) })
         for (const EditSession::ImageChange &c : *list)
             if (!touched.contains(c.page)) touched.append(c.page);
-    m_placed.removeIf([](const Entry &e) {
-        if (e.key.isEmpty()) return false;
-        delete e.widget;
-        return true;
-    });
+    dropEntries([](const Entry &e) { return !e.key.isEmpty(); });
     m_session->replaceImageChanges(changes);
     for (const EditSession::ImageChange &c : std::as_const(changes)) {
         if (c.removed) continue;
@@ -841,13 +879,10 @@ void ImageAnnotationLayer::restoreChanges(const QByteArray &data)
             return !e.key.isEmpty() && e.page == c.page && samePlace(e.from, c.from) && e.pdfBounds == c.to;
         });
         if (group != m_placed.end()) { group->copies.append(c.key); continue; }
-        QImage image = c.replacement;
-        if (image.isNull() && m_renderer && m_renderer->backend())
-            image = m_renderer->backend()->pageImage(c.page, c.key)
-                        .transformed(QTransform().rotate(90.0 * c.quarterTurns));
-        addEntry(c.page, c.to, image, QRect(), c.key);
+        addEntry(c.page, c.to, imageOf(c.page, c.key), QRect(), c.key);
         m_placed.last().from = c.from;
     }
     clearDetectedHighlights();
+    updateLayers();
     for (int page : std::as_const(touched)) Q_EMIT pageNeedsRerender(page);
 }

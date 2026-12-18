@@ -3,7 +3,7 @@
 [README](../../README.md) · [User documentation](../../README.md#user-documentation)
 
 OpenPDF Studio is a native desktop PDF viewer and editor for Linux and Windows.
-Version 0.4.0 is a beta. Each save is checked for structural faults before it
+Version 0.4.1 is a beta. Each save is checked for structural faults before it
 replaces the file; if saving introduced one, the file stays unchanged.
 
 ## Open a document
@@ -25,11 +25,11 @@ replaces the file; if saving introduced one, the file stays unchanged.
 *Choose a page tool on the left or a document action on the right.
 The example uses the [NLBK test PDF](https://www.nlbk.niedersachsen.de/download/164891/Test-pdf_3.pdf).*
 
-You can also open `.docx`, `.odt`, JPEG, PNG, GIF, BMP, TIFF and WebP files.
+You can also open `.docx`, `.odt`, `.xlsx`, JPEG, PNG, GIF, BMP, TIFF and WebP files.
 They are converted locally in the background and open as unnamed PDF working
 copies. Saving asks for a PDF filename; the original file is never rewritten.
 Office import needs zlib, and some image formats need additional image plugins.
-See [Editing](editing.md#opening-word-opendocument-and-images) for import limits.
+See [Editing](editing.md#opening-word-opendocument-excel-and-images) for import limits.
 
 ## Find, zoom and present
 

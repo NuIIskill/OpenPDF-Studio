@@ -41,6 +41,8 @@ public:
     Selection sentenceAt(int page, const QPointF &pdfPt) const override;
     QList<PageImage> pageImages(int page) const override;
     QImage pageImage(int page, const QList<int> &key) const override;
+    QByteArray imageBlend(int page, const QList<int> &key) const override;
+    QList<TextCopy> textCopies(int page, const QRectF &area) const override;
     QSizeF pageSizePts(int page) const override;
     QSize  pixelSize(int page, qreal scale) const override;
     QImage renderPage(int page, qreal scale) const override;

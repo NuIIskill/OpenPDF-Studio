@@ -7,7 +7,7 @@ namespace EditCodec {
 
 namespace {
 
-constexpr quint8 kVersion = 5;
+constexpr quint8 kVersion = 6;
 
 void write(QDataStream &out, const TextBoxProperties &b)
 {
@@ -47,7 +47,7 @@ void write(QDataStream &out, const EditSession::Edit &e)
         out << l.rect << l.text << l.baseline << l.charX << l.objectStart << l.endX;
     out << qint32(e.sources.size());
     for (const TextLayout::Source &s : e.sources)
-        out << qint32(s.page) << s.at << s.rise;
+        out << qint32(s.page) << s.at << s.rise << s.layers;
     // Not set is -1 for a switch and 0 for the scale.
     const auto state = [](const std::optional<bool> &on) { return qint8(on ? *on : -1); };
     for (const QList<TextLayout::Mark> *list : { &e.marks, &e.scanMarks }) {
@@ -56,7 +56,7 @@ void write(QDataStream &out, const EditSession::Edit &e)
             out << m.family << state(m.bold) << state(m.italic) << state(m.underline) << m.scale
                 << m.color;
     }
-    out << e.scanSpacingPt << e.scanFitted;
+    out << e.scanSpacingPt << e.scanFitted << e.layers;
 }
 
 bool read(QDataStream &in, EditSession::Edit &e, quint8 version)
@@ -85,6 +85,7 @@ bool read(QDataStream &in, EditSession::Edit &e, quint8 version)
         TextLayout::Source s;
         qint32 sourcePageOf = -1;
         in >> sourcePageOf >> s.at >> s.rise;
+        if (version >= 6) in >> s.layers;
         s.page = sourcePageOf;
         e.sources.append(s);
     }
@@ -113,6 +114,7 @@ bool read(QDataStream &in, EditSession::Edit &e, quint8 version)
     // Before a scan's fitted lines were marked, they were known by starting where their box has its origin.
     e.scanFitted = e.scanned && EditSession::startsOnFirstLine(e.pdfBounds, e.hasTextOrigin, e.textOriginOffset, e.originalLines);
     if (version >= 5) in >> e.scanFitted;
+    if (version >= 6) in >> e.layers;
     return in.status() == QDataStream::Ok;
 }
 

@@ -239,6 +239,7 @@ void Exporting::run(QWidget *parent, DocumentView *view, const ExportRequest &re
         DocxExportOptions docxOpt;
         docxOpt.compressImages = request.compressImages;
         docxOpt.imageQuality   = request.imageQuality;
+        docxOpt.turnedApart    = kind.excel;
 
         QList<DocxPage> content;
         runInBackground([&] {

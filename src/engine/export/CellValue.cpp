@@ -83,7 +83,6 @@ struct Reading {
     bool    grouped { false };
 };
 
-// Whole digits in groups of three behind the first, with one separator throughout.
 bool readGroups(const QString &text, QChar separator, QString *digits)
 {
     const QStringList groups = text.split(separator);
@@ -160,7 +159,18 @@ QString formatOf(const Parts &parts, const Reading &reading)
     return parts.parentheses ? shown + QStringLiteral(";(") + shown + u')' : shown;
 }
 
-std::optional<CellValue::Value> dateOf(const QString &text)
+const QRegularExpression &slashed()
+{
+    static const QRegularExpression pattern(QStringLiteral("^(\\d{1,2})/(\\d{1,2})/(\\d{4})$"));
+    return pattern;
+}
+
+QString datePart(const QString &digits, QChar letter)
+{
+    return QString(digits.size() == 2 ? 2 : 1, letter);
+}
+
+std::optional<CellValue::Value> dateOf(const QString &text, bool monthFirst)
 {
     static const QRegularExpression dotted(QStringLiteral("^(\\d{1,2})\\.(\\d{1,2})\\.(\\d{4})$"));
     static const QRegularExpression iso(QStringLiteral("^(\\d{4})-(\\d{2})-(\\d{2})$"));
@@ -168,8 +178,14 @@ std::optional<CellValue::Value> dateOf(const QString &text)
     QString format;
     if (const QRegularExpressionMatch match = dotted.match(text); match.hasMatch()) {
         date = QDate(match.captured(3).toInt(), match.captured(2).toInt(), match.captured(1).toInt());
-        format = (match.captured(1).size() == 2 ? QStringLiteral("dd") : QStringLiteral("d")) + QStringLiteral("\\.")
-               + (match.captured(2).size() == 2 ? QStringLiteral("mm") : QStringLiteral("m")) + QStringLiteral("\\.yyyy");
+        format = datePart(match.captured(1), u'd') + QStringLiteral("\\.") + datePart(match.captured(2), u'm')
+               + QStringLiteral("\\.yyyy");
+    } else if (const QRegularExpressionMatch match = slashed().match(text); match.hasMatch()) {
+        const int month = monthFirst ? 1 : 2, day = monthFirst ? 2 : 1;
+        date = QDate(match.captured(3).toInt(), match.captured(month).toInt(), match.captured(day).toInt());
+        // Escaped, as Excel would put the locale's own separator for a bare slash.
+        format = datePart(match.captured(1), monthFirst ? u'm' : u'd') + QStringLiteral("\\/")
+               + datePart(match.captured(2), monthFirst ? u'd' : u'm') + QStringLiteral("\\/yyyy");
     } else if (const QRegularExpressionMatch match = iso.match(text); match.hasMatch()) {
         date = QDate(match.captured(1).toInt(), match.captured(2).toInt(), match.captured(3).toInt());
         format = QStringLiteral("yyyy\\-mm\\-dd");
@@ -180,10 +196,15 @@ std::optional<CellValue::Value> dateOf(const QString &text)
 
 }
 
-std::optional<bool> CellValue::decimalCommaOf(const QStringList &texts)
+CellValue::Hints CellValue::hintsOf(const QStringList &texts)
 {
-    int commas = 0, points = 0;
+    int commas = 0, points = 0, monthsFirst = 0, daysFirst = 0;
     for (const QString &text : texts) {
+        if (const QRegularExpressionMatch match = slashed().match(text.trimmed()); match.hasMatch()) {
+            monthsFirst += match.captured(2).toInt() > 12;
+            daysFirst   += match.captured(1).toInt() > 12;
+            continue;
+        }
         const std::optional<Parts> parts = partsOf(text);
         if (!parts) continue;
         bool ambiguous = false;
@@ -200,18 +221,22 @@ std::optional<bool> CellValue::decimalCommaOf(const QStringList &texts)
         commas += decimal == u',';
         points += decimal == u'.';
     }
-    if (commas == points) return {};
-    return commas > points;
+    Hints hints;
+    if (commas != points) hints.decimalComma = commas > points;
+    if (monthsFirst != daysFirst) hints.monthFirst = monthsFirst > daysFirst;
+    return hints;
 }
 
-CellValue::Value CellValue::of(const QString &text, std::optional<bool> decimalComma)
+CellValue::Value CellValue::of(const QString &text, const Hints &hints)
 {
     const QString trimmed = text.trimmed();
-    if (std::optional<Value> date = dateOf(trimmed)) return *date;
+    const bool monthFirst = hints.monthFirst
+        ? *hints.monthFirst : QLocale().dateFormat(QLocale::ShortFormat).startsWith(u'M');
+    if (std::optional<Value> date = dateOf(trimmed, monthFirst)) return *date;
 
     const std::optional<Parts> parts = partsOf(trimmed);
     if (!parts) return {};
-    const bool comma = decimalComma ? *decimalComma : QLocale().decimalPoint() == u",";
+    const bool comma = hints.decimalComma ? *hints.decimalComma : QLocale().decimalPoint() == u",";
     bool ambiguous = false;
     const std::optional<Reading> reading = readCore(parts->core, comma ? u',' : u'.', &ambiguous);
     if (!reading) return {};

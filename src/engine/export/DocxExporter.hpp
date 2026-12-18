@@ -76,13 +76,15 @@ struct DocxPage {
     DocxImage        background;
     QList<DocxBlock> blocks;
     QList<DocxLink>  links;
+    QList<ContentItem> turned;
     QMarginsF        marginsPt { 56.0, 45.0, 56.0, 45.0 };
 };
 
-/// What the export dialog can steer for the Word target.
+/// What an export can steer in the pages it is made from.
 struct DocxExportOptions {
     bool compressImages { true };
     int  imageQuality   { 85 };
+    bool turnedApart    { false };
 };
 
 /// Exports PDF content as an editable .docx file.

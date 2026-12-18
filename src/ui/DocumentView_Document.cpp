@@ -10,6 +10,7 @@
 #include "engine/sign/SignatureRemover.hpp"
 #include "app/SafeWrite.hpp"
 #include "app/SessionStore.hpp"
+#include "ui/edit/TextToolInput.hpp"
 #include "ui/view/AnnotationLoader.hpp"
 #include "ui/view/DocumentInfoLoader.hpp"
 #include "ui/view/ProtectionLayer.hpp"
@@ -98,7 +99,7 @@ void DocumentView::clearDocument()
         m_viewMode = ViewMode::Single;
         Q_EMIT viewModeChanged(ViewMode::Single);
     }
-    m_hover->hide();
+    m_textInput->leave();
     discardEditHistory();
     m_edit.forgetScans();
 
@@ -291,9 +292,14 @@ bool DocumentView::saveToFile(const QString &path)
         return false;
     }
     const std::string finalPassword = protecting ? newPassword.toStdString() : password;
-    if (signing && m_signatureLayer->signInto(WriteGrant(staging), finalPassword) != SignError::None) {
-        SafeWrite::discard(staging);
-        return false;
+    if (signing) {
+        m_spinner->showNow();
+        const SignError error = m_signatureLayer->signInto(WriteGrant(staging), finalPassword);
+        m_spinner->setBusy(m_layoutEngine->busy());
+        if (error != SignError::None) {
+            SafeWrite::discard(staging);
+            return false;
+        }
     }
     if (!keepBytes && !m_writeGate.sound(staging, finalPassword, m_src->contentPath(), password)) {
         SafeWrite::discard(staging);

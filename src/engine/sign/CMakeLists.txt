@@ -12,5 +12,7 @@ target_sources(OpenPDFStudio PRIVATE
     SignatureRemover.hpp
     SignatureVerifier.cpp
     SignatureVerifier.hpp
+    Timestamp.cpp
+    Timestamp.hpp
     WindowsCertificateProvider.cpp
 )

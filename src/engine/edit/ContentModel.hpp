@@ -14,8 +14,9 @@ public:
 
     QList<ContentItem> pageItems(int page);
 
-    virtual QList<ContentItem> pageItemsForExport(int page)
+    virtual QList<ContentItem> pageItemsForExport(int page, bool turnedApart)
     {
+        Q_UNUSED(turnedApart)
         return pageItems(page);
     }
 

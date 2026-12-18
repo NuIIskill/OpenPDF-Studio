@@ -3,6 +3,8 @@ target_sources(OpenPDFStudio PRIVATE
     CheckBoxStyle.hpp
     ContextMenu.cpp
     ContextMenu.hpp
+    CopyList.cpp
+    CopyList.hpp
     Divider.cpp
     Divider.hpp
     IconButton.cpp

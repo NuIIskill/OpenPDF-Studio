@@ -5,8 +5,10 @@
 #include "engine/export/XlsxBook.hpp"
 
 #include <QCoreApplication>
+#include <QImage>
 #include <QMap>
 #include <QSet>
+#include <QTransform>
 
 #include <algorithm>
 #include <cmath>
@@ -17,7 +19,7 @@ namespace {
 using XlsxBook::Cell;
 using XlsxBook::Look;
 using XlsxBook::Sheet;
-using Hint = std::optional<bool>;
+using Hint = CellValue::Hints;
 
 constexpr double DefaultRowPt = 15.0;
 constexpr double LineFactor   = 1.3;
@@ -32,7 +34,6 @@ bool carriesText(const DocxBlock &block)
         || block.kind == DocxBlock::Kind::TextBox;
 }
 
-// The page's text blocks: its layout's, or one per text where it has none.
 QList<DocxBlock> blocksOf(const DocxPage &page)
 {
     QList<DocxBlock> blocks;
@@ -52,19 +53,22 @@ QList<DocxBlock> blocksOf(const DocxPage &page)
 QStringList textsOf(const QList<DocxPage> &pages)
 {
     QStringList texts;
-    for (const DocxPage &page : pages)
+    for (const DocxPage &page : pages) {
         for (const DocxBlock &block : blocksOf(page)) {
             for (const DocxCell &cell : block.table.cells) texts.append(textOf(cell.item.text));
             for (const ContentItem &line : block.lines) texts.append(textOf(line.text));
         }
+        for (const ContentItem &line : page.turned) texts.append(textOf(line.text));
+    }
     return texts;
 }
 
 Look lookOf(const ContentItem &item)
 {
     Look look;
+    // Excel refuses a font name longer than 31 characters.
     if (!item.fontFamily.isEmpty() && !DocxXml::isSymbolFont(item.fontFamily))
-        look.family = item.fontFamily;
+        look.family = item.fontFamily.left(31);
     if (item.fontSizePt > 0.0)
         look.sizePt = qBound(1.0, std::round(item.fontSizePt * 2.0) / 2.0, 409.0);
     look.bold   = item.bold;
@@ -74,13 +78,13 @@ Look lookOf(const ContentItem &item)
     return look;
 }
 
-Cell cellOf(int row, int col, const QString &text, const Look &look, Hint comma)
+Cell cellOf(int row, int col, const QString &text, const Look &look, const Hint &hints)
 {
     Cell cell;
     cell.row  = row;
     cell.col  = col;
     cell.look = look;
-    const CellValue::Value value = CellValue::of(text, comma);
+    const CellValue::Value value = CellValue::of(text, hints);
     if (value.numeric) {
         cell.numeric     = true;
         cell.number      = value.number;
@@ -117,54 +121,173 @@ QList<QList<const DocxBlock *>> bandsOf(const QList<DocxBlock> &blocks)
     return bands;
 }
 
-// Text beside text keeps its own column, one sheet row per line.
-int placeText(Sheet &sheet, const QList<const DocxBlock *> &band, int row, Hint comma)
+/// The colours drawn under the page's text: its filled shapes and the areas kept as pictures.
+class Backdrop
 {
-    QList<double> lefts;
-    for (const DocxBlock *block : band) lefts.append(block->bounds.left());
-    std::sort(lefts.begin(), lefts.end());
-    QList<double> columns;
-    for (const double left : lefts)
-        if (columns.isEmpty() || left - columns.last() > 6.0) columns.append(left);
-    const auto columnOf = [&](double left) {
-        int col = 0;
-        while (col + 1 < columns.size() && left - columns[col + 1] > -6.0) ++col;
-        return col;
+public:
+    explicit Backdrop(const DocxPage &page)
+    {
+        for (const DocxBlock &block : page.blocks)
+            if ((block.kind == DocxBlock::Kind::Shape && block.fillColor.isValid())
+                    || (block.kind == DocxBlock::Kind::Picture && !block.picture.isNull()))
+                m_areas.append({ &block, {}, false });
+    }
+
+    QColor at(const QPointF &point)
+    {
+        for (qsizetype i = m_areas.size() - 1; i >= 0; --i) {
+            Area &area = m_areas[i];
+            if (!area.block->bounds.contains(point)) continue;
+            if (area.block->kind == DocxBlock::Kind::Shape) return area.block->fillColor;
+            if (!area.decoded) {
+                area.image   = QImage::fromData(area.block->picture.data);
+                area.decoded = true;
+            }
+            return plainAt(area.image, area.block->bounds, point);
+        }
+        return {};
+    }
+
+private:
+    struct Area {
+        const DocxBlock *block;
+        QImage           image;
+        bool             decoded;
     };
 
-    struct Line { double y; double height; int col; const ContentItem *item; QString text; };
+    static QColor plainAt(const QImage &image, const QRectF &bounds, const QPointF &point)
+    {
+        if (image.isNull() || bounds.width() <= 0.0 || bounds.height() <= 0.0) return {};
+        const int x = int((point.x() - bounds.left()) * image.width() / bounds.width());
+        const int y = int((point.y() - bounds.top()) * image.height() / bounds.height());
+        const auto pixel = [&](int dx, int dy) {
+            return image.pixelColor(qBound(0, x + dx, image.width() - 1), qBound(0, y + dy, image.height() - 1));
+        };
+        const QColor centre = pixel(0, 0);
+        for (int dy = -2; dy <= 2; dy += 2)
+            for (int dx = -2; dx <= 2; dx += 2) {
+                const QColor near = pixel(dx, dy);
+                if (qAbs(near.red() - centre.red()) + qAbs(near.green() - centre.green())
+                        + qAbs(near.blue() - centre.blue()) + qAbs(near.alpha() - centre.alpha()) > 24)
+                    return {};
+            }
+        return centre.alpha() < 128 ? QColor() : QColor(centre.rgb());
+    }
+
+    QList<Area> m_areas;
+};
+
+// Light text kept without the colour it stood on would vanish on the white sheet.
+void keepVisible(Look &look)
+{
+    if (look.color.isValid() && look.color.lightness() > 220 && !look.fill.isValid()) look.color = QColor();
+}
+
+/// Text that stood apart on its line: a label and its value, a heading and its date.
+struct Piece {
+    double  x { 0.0 };
+    double  y { 0.0 };
+    QString text;
+    Look    look;
+};
+
+double rightOf(const QList<QRectF> &boxes, const ContentItem &line, double x)
+{
+    for (const QRectF &box : boxes)
+        if (qAbs(box.left() - x) < 2.0 && box.center().y() > line.bounds.top()
+                && box.center().y() < line.bounds.bottom())
+            return box.right();
+    return -1.0;
+}
+
+// Only a gap of most of a letter's height keeps the parts of a line apart; less is a change of font within a sentence.
+QList<Piece> piecesOf(const ContentItem &line, const QList<QRectF> &boxes)
+{
+    struct Part { int from; double x; const ContentRun *run; };
+    QList<Part> parts { { 0, line.bounds.left(), line.runs.isEmpty() ? nullptr : &line.runs.first() } };
+    double end = rightOf(boxes, line, line.bounds.left());
+    for (const ContentRun &run : line.runs) {
+        if (!run.apart || run.start <= parts.last().from) continue;
+        const double size = run.fontSizePt > 0.0 ? run.fontSizePt : DocxXml::fontSizeOf_(line);
+        const bool close = end >= 0.0 && run.x - end < 0.8 * size;
+        end = rightOf(boxes, line, run.x);
+        if (!close) parts.append({ run.start, run.x, &run });
+    }
+
+    QList<Piece> pieces;
+    for (int i = 0; i < parts.size(); ++i) {
+        const Part &part = parts[i];
+        ContentItem styled = line;
+        if (part.run) {
+            if (!part.run->fontFamily.isEmpty()) styled.fontFamily = part.run->fontFamily;
+            if (part.run->fontSizePt > 0.0) styled.fontSizePt = part.run->fontSizePt;
+            if (part.run->textColor.isValid()) styled.textColor = part.run->textColor;
+            styled.bold   = part.run->bold;
+            styled.italic = part.run->italic;
+        }
+        const int to = i + 1 < parts.size() ? parts[i + 1].from : int(line.text.size());
+        const QString text = textOf(line.text.mid(part.from, to - part.from));
+        if (!text.isEmpty()) pieces.append({ part.x, line.bounds.center().y(), text, lookOf(styled) });
+    }
+    return pieces;
+}
+
+// The dots leading from a title to its number stand apart, but are one run.
+void joinLeaders(QList<Piece> &pieces)
+{
+    const auto dots = [](const QString &text) {
+        return std::all_of(text.cbegin(), text.cend(), [](QChar ch) { return ch == u'.' || ch.isSpace(); });
+    };
+    for (qsizetype i = pieces.size() - 1; i > 0; --i)
+        if (dots(pieces[i].text) && dots(pieces[i - 1].text)) {
+            pieces[i - 1].text += u' ' + pieces[i].text;
+            pieces.removeAt(i);
+        }
+}
+
+int placeText(Sheet &sheet, const QList<const DocxBlock *> &band, int row, const Hint &hints, Backdrop &backdrop,
+              const QList<QRectF> &boxes)
+{
+    struct Line { double y; double height; const ContentItem *item; };
     QList<Line> lines;
     for (const DocxBlock *block : band)
-        for (const ContentItem &line : block->lines) {
-            const QString text = textOf(line.text);
-            if (text.isEmpty()) continue;
-            lines.append({ line.bounds.center().y(), qMax(1.0, line.bounds.height()),
-                           columnOf(block->bounds.left()), &line, text });
-        }
+        for (const ContentItem &line : block->lines)
+            if (!textOf(line.text).isEmpty())
+                lines.append({ line.bounds.center().y(), qMax(1.0, line.bounds.height()), &line });
     std::stable_sort(lines.begin(), lines.end(), [](const Line &a, const Line &b) { return a.y < b.y; });
 
-    QMap<QPair<int, int>, QPair<QString, Look>> placed;
-    int r = row - 1;
+    QList<QList<Piece>> rows;
     double rowY = 0.0, rowHeight = 0.0;
     for (const Line &line : lines) {
-        if (r < row || line.y - rowY > 0.5 * qMin(rowHeight, line.height)) {
-            ++r;
+        if (rows.isEmpty() || line.y - rowY > 0.5 * qMin(rowHeight, line.height)) {
+            rows.append(QList<Piece>());
             rowY = line.y;
             rowHeight = line.height;
         }
-        auto &slot = placed[{ r, line.col }];
-        slot.first = slot.first.isEmpty() ? line.text : slot.first + u' ' + line.text;
-        if (slot.second == Look()) slot.second = lookOf(*line.item);
+        rows.last().append(piecesOf(*line.item, boxes));
     }
-    for (auto it = placed.cbegin(); it != placed.cend(); ++it) {
-        Cell cell = cellOf(it.key().first, it.key().second, it.value().first, it.value().second, comma);
-        // A number among the lines stands where the text does, not at the column's end.
-        if (cell.numeric) cell.look.align = Qt::AlignLeft;
-        sheet.cells.append(cell);
+    for (int i = 0; i < rows.size(); ++i) {
+        QList<Piece> &pieces = rows[i];
+        std::stable_sort(pieces.begin(), pieces.end(), [](const Piece &a, const Piece &b) { return a.x < b.x; });
+        joinLeaders(pieces);
+        for (int col = 0; col < pieces.size(); ++col) {
+            Look look = pieces[col].look;
+            const QColor under = backdrop.at({ pieces[col].x + 1.5, pieces[col].y });
+            if (under.isValid() && under.lightness() < 250) look.fill = under;
+            keepVisible(look);
+            Cell cell = cellOf(row + i, col, pieces[col].text, look, hints);
+            // A number among the lines stands where the text does, not at the column's end.
+            if (cell.numeric) cell.look.align = Qt::AlignLeft;
+            sheet.cells.append(cell);
+            // A part followed by another needs the room it took, up to where the next began.
+            if (col + 1 < pieces.size()) {
+                const double wide = pieces[col].text.size() * pieces[col].look.sizePt * 0.5 + 6.0;
+                const double room = qMin(wide, qMax(0.0, pieces[col + 1].x - pieces[col].x));
+                sheet.columnPt[col] = qMax(sheet.columnPt.value(col, 48.0), room);
+            }
+        }
     }
-    for (int col = 0; col + 1 < columns.size(); ++col)
-        sheet.columnPt[col] = qMax(sheet.columnPt.value(col), columns[col + 1] - columns[col]);
-    return r + 1;
+    return row + int(rows.size());
 }
 
 /// Where a table's columns and rows lie on its page.
@@ -181,7 +304,7 @@ struct Grid {
     }
 };
 
-// Where the page sets the text within its cell; numbers lean right unless it is clear they do not.
+// Numbers lean right as Excel sets them, unless the page clearly sets them left.
 Qt::Alignment alignmentOf(const DocxCell &cell, const Cell &placed, const Grid &grid, int span)
 {
     Qt::Alignment across;
@@ -247,8 +370,7 @@ void unifyFormats(QList<Cell> &cells, qsizetype from)
     }
 }
 
-// A table keeps its grid, its widths, its shading and its rules.
-int placeTable(Sheet &sheet, const DocxBlock &block, int row, Hint comma)
+int placeTable(Sheet &sheet, const DocxBlock &block, int row, const Hint &hints)
 {
     const DocxTable &table = block.table;
     const Grid grid(block);
@@ -269,8 +391,9 @@ int placeTable(Sheet &sheet, const DocxBlock &block, int row, Hint comma)
         look.border = frame.border;
         if (cell.shading.isValid() && cell.shading.alpha() > 0 && cell.shading.rgb() != qRgb(255, 255, 255))
             look.fill = cell.shading;
+        keepVisible(look);
         const QString text = textOf(cell.item.text);
-        Cell placed = cellOf(r, cell.col, text, look, comma);
+        Cell placed = cellOf(r, cell.col, text, look, hints);
         placed.look.align = alignmentOf(cell, placed, grid, span);
         double widthPt = 0.0;
         for (int c = cell.col; c < cell.col + span; ++c) widthPt += table.colWidthsPt.value(c, 48.0);
@@ -302,7 +425,6 @@ int placeTable(Sheet &sheet, const DocxBlock &block, int row, Hint comma)
     return row + rows;
 }
 
-// Rows grow to the largest text they hold on one line.
 void fitRows(Sheet &sheet)
 {
     QHash<int, double> needed;
@@ -341,7 +463,23 @@ double lineHeightOf(const DocxBlock &block)
     return (item.fontSizePt > 0.0 ? item.fontSizePt : 11.0) * 1.2;
 }
 
-Sheet sheetOf(const DocxPage &page, const QString &name, Hint comma)
+// Text running up or down the page comes last, its lines set upright again.
+void placeTurned(Sheet &sheet, const QList<ContentItem> &turned, int row, const Hint &hints)
+{
+    QMap<int, DocxBlock> blocks;
+    for (ContentItem line : turned) {
+        line.bounds = QTransform().rotate(-line.turn).mapRect(line.bounds);
+        blocks[line.turn].lines.append(line);
+    }
+    Backdrop none { DocxPage() };
+    for (const DocxBlock &block : std::as_const(blocks)) {
+        QList<QRectF> boxes;
+        for (const ContentItem &line : block.lines) boxes.append(line.bounds);
+        row = placeText(sheet, { &block }, row > 0 ? row + 1 : 0, hints, none, boxes);
+    }
+}
+
+Sheet sheetOf(const DocxPage &page, const QString &name, const Hint &hints)
 {
     Sheet sheet;
     sheet.name    = name;
@@ -349,16 +487,21 @@ Sheet sheetOf(const DocxPage &page, const QString &name, Hint comma)
     sheet.marginsPt = page.marginsPt;
 
     const QList<DocxBlock> blocks = blocksOf(page);
+    Backdrop backdrop(page);
+    QList<QRectF> boxes;
+    for (const ContentItem &item : page.items)
+        if (item.isTextual()) boxes.append(item.bounds);
     int row = 0;
     double lastBottom = -1.0;
     for (const QList<const DocxBlock *> &band : bandsOf(blocks)) {
         // An empty line between parts keeps apart what the page keeps apart.
         if (lastBottom >= 0.0 && topOf(band) - lastBottom > lineHeightOf(*band.first())) ++row;
         const int before = row;
-        row = band.first()->kind == DocxBlock::Kind::Table ? placeTable(sheet, *band.first(), row, comma)
-                                                            : placeText(sheet, band, row, comma);
+        row = band.first()->kind == DocxBlock::Kind::Table ? placeTable(sheet, *band.first(), row, hints)
+                                                            : placeText(sheet, band, row, hints, backdrop, boxes);
         if (row > before) lastBottom = bottomOf(band);
     }
+    placeTurned(sheet, page.turned, row, hints);
     fitRows(sheet);
     return sheet;
 }
@@ -385,13 +528,13 @@ QString sheetName(const QString &wanted, QSet<QString> &taken)
 bool XlsxExporter::exportToXlsx(const QString &outputPath, const QList<DocxPage> &pages,
                                 const QList<int> &pageIndexes)
 {
-    const Hint comma = CellValue::decimalCommaOf(textsOf(pages));
+    const Hint hints = CellValue::hintsOf(textsOf(pages));
     const bool named = pageIndexes.size() == pages.size();
     QSet<QString> taken;
     QList<Sheet> sheets;
     for (int i = 0; i < pages.size(); ++i) {
         const int number = (named ? pageIndexes[i] : i) + 1;
-        sheets.append(sheetOf(pages[i], sheetName(tr("Page %1").arg(number), taken), comma));
+        sheets.append(sheetOf(pages[i], sheetName(tr("Page %1").arg(number), taken), hints));
     }
     if (sheets.isEmpty()) {
         Sheet empty;

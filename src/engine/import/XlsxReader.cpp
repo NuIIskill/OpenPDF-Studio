@@ -1,5 +1,6 @@
 #include "engine/import/XlsxReader.hpp"
 
+#include "engine/import/SheetPagesParts.hpp"
 #include "engine/import/XlsxStyles.hpp"
 #include "engine/import/XmlRead.hpp"
 #include "engine/import/ZipArchive.hpp"
@@ -7,7 +8,6 @@
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QFont>
-#include <QFontMetricsF>
 #include <QLocale>
 #include <QPageSize>
 #include <QRegularExpression>
@@ -27,13 +27,13 @@ QString tr(const char *text) { return QCoreApplication::translate("DocumentImpor
 
 constexpr int MaxColumns = 16384;
 constexpr int MaxRows    = 1048576;
+constexpr int MaxCellText = 32767;
 
 struct Relation {
     QString target;
     QString type;
 };
 
-// A part's name in the archive from the target of a relationship of another part.
 QString partPath(const QString &from, const QString &target)
 {
     if (target.startsWith(u'/')) return target.mid(1);
@@ -64,7 +64,6 @@ QHash<QString, Relation> relationsOf(const ZipArchive &zip, const QString &part)
     return out;
 }
 
-// "AB12" or "$AB$12" as its column and row, counted from zero.
 bool cellRef(QStringView ref, int *row, int *column)
 {
     qsizetype i = 0;
@@ -109,36 +108,66 @@ QString unescaped(const QString &text)
     return out + text.mid(from);
 }
 
-// The text of a shared string or an inline one, its runs joined and its phonetic guides left out.
-QString richText(QXmlStreamReader &xml)
-{
+/// A text as a cell holds it, with the stretches that have a font of their own.
+struct RichText {
     QString text;
+    QList<Spreadsheet::Run> runs;
+};
+
+/// What a text's own fonts are read with.
+struct TextFonts {
+    XlsxStyles::Theme theme;
+    Spreadsheet::Font base;
+};
+
+QString plain(QXmlStreamReader &xml)
+{
+    return unescaped(xml.readElementText()).remove(u'\r');
+}
+
+// The text of a shared string or an inline one, its phonetic guides left out.
+RichText richText(QXmlStreamReader &xml, const TextFonts &fonts)
+{
+    RichText rich;
     while (xml.readNextStartElement()) {
         if (xml.name() == u"t") {
-            text += xml.readElementText();
+            rich.text += plain(xml);
         } else if (xml.name() == u"r") {
+            Spreadsheet::Run run { rich.text.size(), {} };
             while (xml.readNextStartElement()) {
-                if (xml.name() == u"t") text += xml.readElementText();
+                if (xml.name() == u"t") rich.text += plain(xml);
+                else if (xml.name() == u"rPr") run.font = XlsxStyles::font(xml, fonts.theme, fonts.base);
                 else xml.skipCurrentElement();
             }
+            if (run.start < rich.text.size()) rich.runs.append(run);
         } else {
             xml.skipCurrentElement();
         }
     }
-    return unescaped(text);
+    rich.text.truncate(MaxCellText);
+    while (!rich.runs.isEmpty() && rich.runs.last().start >= rich.text.size()) rich.runs.removeLast();
+    if (rich.runs.size() == 1 && !rich.runs.first().font) rich.runs.clear();
+    return rich;
 }
 
-QStringList sharedStrings(const QByteArray &data)
+QList<RichText> sharedStrings(const QByteArray &data, const TextFonts &fonts)
 {
-    QStringList out;
+    QList<RichText> out;
     QXmlStreamReader xml(data);
     if (!xml.readNextStartElement()) return out;
     while (xml.readNextStartElement()) {
-        if (xml.name() == u"si") out.append(richText(xml));
+        if (xml.name() == u"si") out.append(richText(xml, fonts));
         else xml.skipCurrentElement();
     }
     return out;
 }
+
+/// What the cells of every sheet share.
+struct SharedParts {
+    TextFonts       fonts;
+    QList<RichText> strings;
+    bool            date1904 { false };
+};
 
 // The widest digit of the workbook's default font in whole pixels, which
 // Excel counts column widths in.
@@ -146,18 +175,14 @@ int maxDigitWidth(const Spreadsheet::Font &font)
 {
     const int pixels = qRound(font.sizePt * 96.0 / 72.0);
     const QString family = font.family.toLower();
+    if (family == u"calibri" || family == u"carlito" || family.startsWith(QLatin1String("aptos")))
+        return qMax(4, int(1038.0 / 2048.0 * pixels));
+    SheetPagesParts::Measure measure { QFont() };
     double em = 0.0;
-    if (family == u"calibri" || family == u"carlito" || family.startsWith(QLatin1String("aptos"))) {
-        em = 1038.0 / 2048.0;
-    } else {
-        QFont measured(font.family);
-        measured.setStyleHint(QFont::SansSerif);
-        measured.setPixelSize(1000);
-        const QFontMetricsF metrics(measured);
-        for (char16_t digit = u'0'; digit <= u'9'; ++digit)
-            em = qMax(em, metrics.horizontalAdvance(QChar(digit)) / 1000.0);
-    }
-    return qMax(4, int(std::floor(em * pixels)));
+    for (char16_t digit = u'0'; digit <= u'9'; ++digit)
+        em = qMax(em, measure.width(font, 1.0, QString(QChar(digit))));
+    // Screen fonts round their digits to whole pixels.
+    return qMax(4, int(std::floor(em * pixels + 0.4)));
 }
 
 double columnPt(double width, int digit)
@@ -221,6 +246,7 @@ void readBands(QXmlStreamReader &xml, Spreadsheet::Bands &bands)
 {
     bands.firstDiffers = XmlRead::onOff(attribute(xml, u"differentFirst")) && hasAttribute(xml, u"differentFirst");
     bands.evenDiffers  = XmlRead::onOff(attribute(xml, u"differentOddEven")) && hasAttribute(xml, u"differentOddEven");
+    bands.scaleWithSheet = !hasAttribute(xml, u"scaleWithDoc") || XmlRead::onOff(attribute(xml, u"scaleWithDoc"));
     while (xml.readNextStartElement()) {
         const QString name = xml.name().toString();
         const QString text = xml.readElementText();
@@ -241,28 +267,31 @@ double serialOf(const QDateTime &moment, bool date1904)
     return days + moment.time().msecsSinceStartOfDay() / 86400000.0;
 }
 
-Cell readCell(QXmlStreamReader &xml, const QStringList &strings, bool date1904)
+Cell readCell(QXmlStreamReader &xml, const SharedParts &shared)
 {
     Cell cell;
     cell.look = qMax(0, attribute(xml, u"s").toInt());
     const QString type = attribute(xml, u"t").toString();
-    QString value, inlineText;
+    QString value;
+    RichText inlineText;
     bool hasValue = false, hasInline = false;
     while (xml.readNextStartElement()) {
         if (xml.name() == u"v") { value = xml.readElementText(); hasValue = true; }
-        else if (xml.name() == u"is") { inlineText = richText(xml); hasInline = true; }
+        else if (xml.name() == u"is") { inlineText = richText(xml, shared.fonts); hasInline = true; }
         else xml.skipCurrentElement();
     }
     if (type == u"inlineStr") {
-        if (hasInline) { cell.kind = Cell::Kind::Text; cell.text = inlineText; }
+        if (hasInline) { cell.kind = Cell::Kind::Text; cell.text = inlineText.text; cell.runs = inlineText.runs; }
     } else if (!hasValue) {
         return cell;
     } else if (type == u"s") {
         cell.kind = Cell::Kind::Text;
-        cell.text = strings.value(value.toInt());
+        const RichText text = shared.strings.value(value.toInt());
+        cell.text = text.text;
+        cell.runs = text.runs;
     } else if (type == u"str") {
         cell.kind = Cell::Kind::Text;
-        cell.text = unescaped(value);
+        cell.text = unescaped(value).remove(u'\r').left(MaxCellText);
     } else if (type == u"b") {
         cell.kind = Cell::Kind::Boolean;
         cell.number = value.trimmed() == u"1" ? 1.0 : 0.0;
@@ -271,7 +300,7 @@ Cell readCell(QXmlStreamReader &xml, const QStringList &strings, bool date1904)
         cell.text = value;
     } else if (type == u"d") {
         const QDateTime moment = QDateTime::fromString(value, Qt::ISODate);
-        if (moment.isValid()) { cell.kind = Cell::Kind::Number; cell.number = serialOf(moment, date1904); }
+        if (moment.isValid()) { cell.kind = Cell::Kind::Number; cell.number = serialOf(moment, shared.date1904); }
     } else {
         bool ok = false;
         cell.number = value.toDouble(&ok);
@@ -281,7 +310,7 @@ Cell readCell(QXmlStreamReader &xml, const QStringList &strings, bool date1904)
     return cell;
 }
 
-void readRows(QXmlStreamReader &xml, const QStringList &strings, bool date1904, Sheet &sheet)
+void readRows(QXmlStreamReader &xml, const SharedParts &shared, Sheet &sheet)
 {
     int nextRow = 0;
     while (xml.readNextStartElement()) {
@@ -289,15 +318,20 @@ void readRows(QXmlStreamReader &xml, const QStringList &strings, bool date1904, 
         const int row = hasAttribute(xml, u"r") ? attribute(xml, u"r").toInt() - 1 : nextRow;
         nextRow = row + 1;
         if (row < 0 || row >= MaxRows) { xml.skipCurrentElement(); continue; }
+        if (sheet.rowsHiddenUnlessListed) sheet.listedRows.insert(row);
         if (hasAttribute(xml, u"ht")) sheet.rowHeightsPt.insert(row, attribute(xml, u"ht").toDouble());
+        // Excel marks the rows it has laid out itself and leaves out their height only where it is the usual one.
+        else if (hasAttribute(xml, u"dyDescent")) sheet.rowHeightsPt.insert(row, sheet.defaultRowPt);
         if (XmlRead::onOff(attribute(xml, u"hidden")) && hasAttribute(xml, u"hidden")) sheet.hiddenRows.insert(row);
+        if (hasAttribute(xml, u"customFormat") && XmlRead::onOff(attribute(xml, u"customFormat")))
+            sheet.rowLooks.insert(row, attribute(xml, u"s").toInt());
         int nextColumn = 0;
         while (xml.readNextStartElement()) {
             if (xml.name() != u"c") { xml.skipCurrentElement(); continue; }
             int r = row, column = nextColumn;
             if (hasAttribute(xml, u"r") && !cellRef(attribute(xml, u"r"), &r, &column)) column = nextColumn;
             nextColumn = column + 1;
-            const Cell cell = readCell(xml, strings, date1904);
+            const Cell cell = readCell(xml, shared);
             if (cell.kind == Cell::Kind::Empty && cell.look == 0) continue;
             sheet.rows[row].insert(column, cell);
         }
@@ -318,7 +352,9 @@ void readColumns(QXmlStreamReader &xml, int digit, Sheet &sheet)
             const bool hidden = XmlRead::onOff(attribute(xml, u"hidden")) && hasAttribute(xml, u"hidden");
             const bool sized  = hasAttribute(xml, u"width");
             const double width = columnPt(attribute(xml, u"width").toDouble(), digit);
+            const int look = attribute(xml, u"style").toInt();
             for (int column = first; column <= last; ++column) {
+                if (look > 0) sheet.columnLooks.insert(column - 1, look);
                 if (hidden) sheet.hiddenColumns.insert(column - 1);
                 else if (sized) sheet.columnWidthsPt.insert(column - 1, width);
             }
@@ -335,8 +371,7 @@ void readBreaks(QXmlStreamReader &xml, QSet<int> &breaks)
     }
 }
 
-void readSheetPart(QXmlStreamReader &xml, const QStringList &strings, bool date1904, int digit,
-                   Sheet &sheet, SheetSizes &sizes)
+void readSheetPart(QXmlStreamReader &xml, const SharedParts &shared, int digit, Sheet &sheet, SheetSizes &sizes)
 {
     const QStringView name = xml.name();
     if (name == u"sheetPr") {
@@ -351,11 +386,12 @@ void readSheetPart(QXmlStreamReader &xml, const QStringList &strings, bool date1
         if (hasAttribute(xml, u"baseColWidth")) sizes.baseWidth = attribute(xml, u"baseColWidth").toDouble();
         if (hasAttribute(xml, u"defaultColWidth")) sizes.defaultWidth = attribute(xml, u"defaultColWidth").toDouble();
         sheet.rowsHiddenUnlessListed = XmlRead::onOff(attribute(xml, u"zeroHeight")) && hasAttribute(xml, u"zeroHeight");
+        sheet.rowsFitText = !(XmlRead::onOff(attribute(xml, u"customHeight")) && hasAttribute(xml, u"customHeight"));
         xml.skipCurrentElement();
     } else if (name == u"cols") {
         readColumns(xml, digit, sheet);
     } else if (name == u"sheetData") {
-        readRows(xml, strings, date1904, sheet);
+        readRows(xml, shared, sheet);
     } else if (name == u"mergeCells") {
         while (xml.readNextStartElement()) {
             if (const std::optional<QRect> area = rangeRef(attribute(xml, u"ref")); area && xml.name() == u"mergeCell")
@@ -373,6 +409,9 @@ void readSheetPart(QXmlStreamReader &xml, const QStringList &strings, bool date1
         readPageSetup(xml, sheet.page);
     } else if (name == u"headerFooter") {
         readBands(xml, sheet.page.bands);
+    } else if (name == u"drawing") {
+        sheet.hasDrawings = true;
+        xml.skipCurrentElement();
     } else if (name == u"rowBreaks") {
         readBreaks(xml, sheet.rowBreaks);
     } else if (name == u"colBreaks") {
@@ -382,7 +421,7 @@ void readSheetPart(QXmlStreamReader &xml, const QStringList &strings, bool date1
     }
 }
 
-void readSheet(const QByteArray &data, const QStringList &strings, const Spreadsheet::Workbook &book,
+void readSheet(const QByteArray &data, const SharedParts &shared, const Spreadsheet::Workbook &book,
                Sheet &sheet)
 {
     const int digit = maxDigitWidth(book.fonts.first());
@@ -390,7 +429,7 @@ void readSheet(const QByteArray &data, const QStringList &strings, const Spreads
     sheet.defaultRowPt = book.fonts.first().sizePt * 15.0 / 11.0;
     QXmlStreamReader xml(data);
     if (xml.readNextStartElement())
-        while (xml.readNextStartElement()) readSheetPart(xml, strings, book.date1904, digit, sheet, sizes);
+        while (xml.readNextStartElement()) readSheetPart(xml, shared, digit, sheet, sizes);
     if (sizes.defaultWidth) {
         sheet.defaultColumnPt = columnPt(*sizes.defaultWidth, digit);
     } else {
@@ -508,19 +547,23 @@ bool XlsxReader::read(const ZipArchive &zip, Spreadsheet::Workbook *book, QStrin
         else if (rel.type.endsWith(u"/sharedStrings")) stringsPart = rel.target;
         else if (rel.type.endsWith(u"/theme")) themePart = rel.target;
     }
-    const XlsxStyles::Theme theme = XlsxStyles::theme(themePart.isEmpty() ? QByteArray() : zip.read(themePart));
-    XlsxStyles::read(stylesPart.isEmpty() ? QByteArray() : zip.read(stylesPart), theme, book);
-    const QStringList strings = stringsPart.isEmpty() ? QStringList() : sharedStrings(zip.read(stringsPart));
+    const QByteArray styles = stylesPart.isEmpty() ? QByteArray() : zip.read(stylesPart);
+    const XlsxStyles::Theme theme = XlsxStyles::theme(themePart.isEmpty() ? QByteArray() : zip.read(themePart), styles);
+    XlsxStyles::read(styles, theme, book);
+    SharedParts shared;
+    shared.fonts = { theme, book->fonts.first() };
+    if (!stringsPart.isEmpty()) shared.strings = sharedStrings(zip.read(stringsPart), shared.fonts);
 
     QList<SheetEntry> entries;
     QList<DefinedName> names;
     readWorkbookPart(zip.read(workbookPart), rels, book, entries, names);
+    shared.date1904 = book->date1904;
     for (qsizetype i = 0; i < entries.size(); ++i) {
         if (entries[i].hidden || !zip.contains(entries[i].part)) continue;
         Sheet sheet;
         sheet.name = entries[i].name;
         sheet.page.paperPt = localePaper();
-        readSheet(zip.read(entries[i].part), strings, *book, sheet);
+        readSheet(zip.read(entries[i].part), shared, *book, sheet);
         for (const DefinedName &name : std::as_const(names))
             if (name.sheet == i) applyName(name.name, name.text, sheet);
         book->sheets.append(std::move(sheet));

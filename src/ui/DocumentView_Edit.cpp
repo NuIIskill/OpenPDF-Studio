@@ -145,7 +145,7 @@ void DocumentView::createLayers()
 
     m_holdKeys = new HoldKeys(this);
     connect(m_holdKeys, &HoldKeys::shiftChanged, this, [this](bool held) {
-        if (held) m_hover->hide();
+        m_textInput->setShift(held);
         Q_EMIT hintChanged(held ? shiftHint() : QString());
     });
 
@@ -156,6 +156,7 @@ void DocumentView::createLayers()
 
     m_imageLayer = new ImageAnnotationLayer(this, this);
     m_imageLayer->setRubberBand(m_rubberBand);
+    connect(m_holdKeys, &HoldKeys::shiftChanged, m_imageLayer, &ImageAnnotationLayer::setShift);
     connect(m_imageLayer, &ImageAnnotationLayer::pageNeedsRerender,
             this, &DocumentView::rerenderPage);
     connect(m_imageLayer, &ImageAnnotationLayer::takeAhead, this,
@@ -254,7 +255,7 @@ void DocumentView::createEngine()
     new ScrollBarReach(verticalScrollBar(), this);
     new ScrollBarReach(horizontalScrollBar(), this);
     m_hover = new HoverHighlight(this, this);
-    m_textInput = new TextToolInput(&m_edit, m_hover, m_rubberBand, m_canvas, this);
+    m_textInput = new TextToolInput(&m_edit, m_hover, m_rubberBand, this, this);
 
     m_overlays = PageOverlays::createAll(this, this);
     m_signatureLayer = new DigitalSignatureLayer(this, this);
@@ -309,6 +310,7 @@ void DocumentView::createEditor()
     connect(m_editorFrame, &TextBoxFrame::dragEnded, this, [this]() {
         m_layoutEngine->setDraggingText(false);
         m_edit.activeEditMovedByUser = true;
+        m_edit.layBack();
         m_edit.refreshAdvanceMeasure();
         repositionEditorFrame();
 
@@ -424,7 +426,7 @@ void DocumentView::setEditMode(bool on)
 {
     if (m_editMode == on) return;
     commitCurrentEdit(m_editorFrame->currentText());
-    m_hover->hide();
+    m_textInput->leave();
     m_editMode = on;
     m_layoutEngine->setEditMode(on);
     if (!on) setTool(m_tool);
@@ -490,7 +492,7 @@ void DocumentView::showStep(bool forward)
     if (m_editorFrame->isVisible()) open = m_edit.activeEditPage;
     const int steps = history->count();
     // What only follows the pointer is no change of the step.
-    m_hover->hide();
+    m_textInput->leave();
     m_imageLayer->clearPointerMarks();
     if (open >= 0) m_stepMark->watch(open);
     closeEditorBeforeUndo();

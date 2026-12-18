@@ -136,6 +136,8 @@ public:
         QList<TextLayout::Source> sources;
         QList<TextLayout::Mark>   marks;
         QList<TextLayout::Mark>   scanMarks;
+        // Of text drawn over itself the copies this edit holds, the bottom one 0; empty for all.
+        QList<int> layers;
 
         bool operator==(const Edit &o) const {
             return page == o.page && sourcePage == o.sourcePage && pdfBounds == o.pdfBounds &&
@@ -156,7 +158,7 @@ public:
                    scanFitted == o.scanFitted &&
                    formField == o.formField && eraseRects == o.eraseRects &&
                    box == o.box && originalLines == o.originalLines && sources == o.sources &&
-                   marks == o.marks && scanMarks == o.scanMarks;
+                   marks == o.marks && scanMarks == o.scanMarks && layers == o.layers;
         }
         bool operator!=(const Edit &o) const { return !(*this == o); }
     };
@@ -169,12 +171,12 @@ public:
                  double fontSizePt = 0.0, const QColor &color = QColor(),
                  const QRectF &sourceRect = QRectF(),
                  const QColor &bgColor = QColor());
-    void removeEdit(int page, const QRectF &pdfBounds);
+    void removeEdit(int page, const QRectF &pdfBounds, const QList<int> &layers = {});
 
     void removeAllAt(int page, const QRectF &pdfBounds);
 
     void suspendEditsAt(int page, const QRectF &pdfBounds, int blankPage = -1,
-                        const QRectF &blankBounds = QRectF());
+                        const QRectF &blankBounds = QRectF(), const QList<int> &layers = {});
     void clearSuspended();
     void restoreSuspended();
 
@@ -228,7 +230,10 @@ public:
 
     QColor  editColorAt(int page, const QRectF &pdfBounds) const;
 
-    bool findEditAt(int page, const QPointF &pdfPt, Edit *out = nullptr) const;
+    bool findEditAt(int page, const QPointF &pdfPt, Edit *out = nullptr, int layer = -1) const;
+
+    static bool copiesOfOne(const Edit &a, const Edit &b);
+    static QList<int> settingOrder(const QList<Edit> &edits);
 
     static QTransform turnOf(const Edit &e);
     static QRectF shownBounds(const Edit &e);

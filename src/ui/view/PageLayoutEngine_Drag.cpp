@@ -10,6 +10,8 @@
 #include <QTimer>
 #include <QWidget>
 
+#include <algorithm>
+
 namespace {
 
 // The offset that turns one list of edits into the other, when the only
@@ -110,16 +112,13 @@ void PageLayoutEngine::beginDrag(int page, const QPointF &delta)
     m_drag.id    = ++m_versionCounter;
     m_drag.start = m_preview.edits;
     m_drag.delta = delta;
-    for (const EditSession::Edit &e : std::as_const(m_preview.edits))
-        if (e.newText.isNull()) m_drag.without.append(e);
-    QRectF text;
-    double size = 12.0;
-    for (const EditSession::Edit &e : std::as_const(m_preview.edits)) {
-        if (e.newText.isNull()) continue;
-        const QRectF shown = EditSession::shownBounds(e);
-        text = text.isNull() ? shown : text.united(shown);
-        size = qMax(size, e.fontSizePt);
-    }
+    // The box comes first; what it leaves behind follows and stays on the page.
+    const auto held = std::find_if(m_drag.start.cbegin(), m_drag.start.cend(),
+                                   [](const EditSession::Edit &e) { return !e.newText.isNull(); });
+    for (auto it = m_drag.start.cbegin(); it != m_drag.start.cend(); ++it)
+        if (it != held) m_drag.without.append(*it);
+    const QRectF text = EditSession::shownBounds(*held);
+    const double size = qMax(12.0, held->fontSizePt);
     const qreal scale = deviceScale();
     const QRectF around = text.adjusted(-size * 2.0, -size * 2.0, size * 2.0, size * 2.0);
     m_drag.pixels = QRectF(around.topLeft() * scale, around.size() * scale).toAlignedRect()
@@ -149,7 +148,7 @@ QList<DocumentWorker::Render> PageLayoutEngine::askDragRenders() const
         render.area    = m_drag.pixels;
         auto session = std::make_shared<EditSession>();
         for (const EditSession::Edit &e : m_drag.start)
-            if (!e.newText.isNull()) session->addEdit(e);
+            if (!m_drag.without.contains(e)) session->addEdit(e);
         render.session  = std::move(session);
         render.finish   = true;
         render.textOnly = true;

@@ -585,9 +585,8 @@ bool PdfiumRedaction::apply(FPDF_DOCUMENT doc, FPDF_PAGE page, int pageIndex,
         return rasterise(page, shownAreas, shown, raster);
     }
 
-    std::vector<std::shared_ptr<PdfiumText::Typeset>> rest;
-    for (const TextLayout::OriginalLine &line : std::as_const(text.rest))
-        rest.push_back(PdfiumTextCut::setAgain(doc, page, textPage, pageIndex, line, nullptr));
+    // Copies right on the text are cut where it is; one set off from it is left out, as it may reach into an area.
+    const auto rest = PdfiumTextCut::setAgain(doc, page, textPage, pageIndex, text, 0.05).lines;
     FPDFText_ClosePage(textPage);
 
     return takeOut(page, pageIndex, text, dropped, paths, rest, areas, space, turns);

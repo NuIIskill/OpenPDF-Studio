@@ -17,7 +17,9 @@ QJsonArray runsOf(const QList<TextLayout::Source> &sources)
         qsizetype end = i + 1;
         while (end < sources.size() && sources.at(end) == sources.at(i)) ++end;
         const TextLayout::Source &s = sources.at(i);
-        runs.append(QJsonArray{ int(end - i), s.page, s.at.x(), s.at.y(), s.rise });
+        QJsonArray layers;
+        for (const int layer : s.layers) layers.append(layer);
+        runs.append(QJsonArray{ int(end - i), s.page, s.at.x(), s.at.y(), s.rise, layers });
         i = end;
     }
     return runs;
@@ -28,8 +30,9 @@ QList<TextLayout::Source> sourcesOf(const QJsonArray &runs)
     QList<TextLayout::Source> out;
     for (const QJsonValue run : runs) {
         const QJsonArray r = run.toArray();
-        const TextLayout::Source s{ r.at(1).toInt(-1), QPointF(r.at(2).toDouble(), r.at(3).toDouble()),
-                                    r.at(4).toDouble() };
+        TextLayout::Source s{ r.at(1).toInt(-1), QPointF(r.at(2).toDouble(), r.at(3).toDouble()),
+                              r.at(4).toDouble() };
+        for (const QJsonValue layer : r.at(5).toArray()) s.layers.append(layer.toInt());
         for (int k = 0; k < r.at(0).toInt(); ++k) out.append(s);
     }
     return out;

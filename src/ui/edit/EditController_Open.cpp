@@ -143,7 +143,7 @@ void EditController::presentEditor(const EditTarget &t)
     m_frame->resetCommitGuard();
     undoSnapBefore = m_session->snapshotEdits();
     m_session->suspendEditsAt(t.block.page, t.isSessionEdit ? t.sessionEdit.pdfBounds : t.block.pdfBounds,
-                              t.blankPage, activeEditEraseBounds);
+                              t.blankPage, activeEditEraseBounds, activeEditLayers);
     if (activeEditNeedsBlank)
         Q_EMIT pageNeedsBlank(activeEditPage, activeEditEraseBounds);
     else
@@ -268,6 +268,8 @@ void EditController::openTarget(const EditTarget &t)
     activeEditScanned         = t.scanned;
     activeScanMarks           = t.isSessionEdit ? t.sessionEdit.scanMarks : t.scanned ? t.scanMarks : QList<TextLayout::Mark>();
     activeScanSpacingPt       = t.isSessionEdit ? t.sessionEdit.scanSpacingPt : t.scanned ? t.box.characterSpacingPt : 0.0;
+    activeEditLayers          = t.isSessionEdit ? t.sessionEdit.layers : QList<int>();
+    m_fromPage                = !t.isSessionEdit;
     m_rest                    = t.rest;
     m_hasUnit                 = t.hasUnit;
     m_unit                    = t.unit;

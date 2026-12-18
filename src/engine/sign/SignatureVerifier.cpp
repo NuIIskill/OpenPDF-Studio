@@ -1,6 +1,7 @@
 #include "engine/sign/SignatureVerifier.hpp"
 #include "app/TrustedSigners.hpp"
 #include "engine/document/DocumentInfo.hpp"
+#include "engine/sign/Timestamp.hpp"
 
 #include <QFile>
 
@@ -9,6 +10,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <vector>
 
 #ifdef HAVE_QPDF
@@ -192,6 +194,39 @@ bool isOwn(CertificateProvider &provider, const QByteArray &fingerprint)
                        [&](const Certificate &c) { return c.fingerprint == fingerprint; });
 }
 
+bool allowsNothing(const QPDFObjectHandle &params)
+{
+    const QPDFObjectHandle p = params.isDictionary() ? params.getKey("/P") : QPDFObjectHandle::newNull();
+    return p.isInteger() && p.getIntValue() == 1;
+}
+
+// A certification or a field lock that permits no change to the document after signing.
+bool locksDocument(const QPDFObjectHandle &field, const QPDFObjectHandle &signature)
+{
+    if (allowsNothing(field.getKey("/Lock"))) return true;
+    const QPDFObjectHandle references = signature.getKey("/Reference");
+    if (!references.isArray()) return false;
+    for (const QPDFObjectHandle &reference : references.getArrayAsVector()) {
+        if (!reference.isDictionary()) continue;
+        const QPDFObjectHandle method = reference.getKey("/TransformMethod");
+        if ((method.isNameAndEquals("/DocMDP") || method.isNameAndEquals("/FieldMDP"))
+                && allowsNothing(reference.getKey("/TransformParams")))
+            return true;
+    }
+    return false;
+}
+
+SignatureTimestamp checkTimestamp(const QByteArray &cms, CertificateProvider &provider)
+{
+    using State = SignatureTimestamp::State;
+    const std::optional<Timestamp::Token> token = Timestamp::of(cms);
+    if (!token) return {};
+    const CmsCheck stamp = token->matches ? provider.checkTimestamp(token->der, token->content)
+                                          : CmsCheck();
+    return { !stamp.intact ? State::Invalid : stamp.trusted ? State::Trusted : State::Untrusted,
+             token->time, stamp.signer };
+}
+
 SignatureStatus check(const QString &name, const QPDFObjectHandle &sig,
                       const QByteArray &data, CertificateProvider &provider, bool trustOwn)
 {
@@ -218,8 +253,11 @@ SignatureStatus check(const QString &name, const QPDFObjectHandle &sig,
         return status;
 
     const QByteArrayView all(data);
-    const CmsCheck cms = provider.check(QByteArray::fromStdString(contents.getStringValue()),
-                                        { all.first(r[1]), all.sliced(r[2], r[3]) });
+    const QByteArray message = QByteArray::fromStdString(contents.getStringValue());
+    status.timestamp = checkTimestamp(message, provider);
+    const CmsCheck cms = provider.check(message, { all.first(r[1]), all.sliced(r[2], r[3]) },
+                                        status.timestamp.state == SignatureTimestamp::State::Trusted
+                                            ? status.timestamp.time : QDateTime());
     if (!cms.signer.isEmpty()) status.signer = cms.signer;
     status.issuer          = cms.issuer;
     status.validTo         = cms.validTo;
@@ -253,6 +291,7 @@ void collect(const QPDFObjectHandle &field, const QString &parentName, QString t
     const QPDFObjectHandle value = field.getKey("/V");
     if (type == QLatin1String("/Sig") && value.isDictionary()) {
         SignatureStatus status = check(name, value, data, provider, trustOwn);
+        status.locks = status.state != SignatureStatus::State::Invalid && locksDocument(field, value);
         place(status, field, value, pages);
         out << status;
     }

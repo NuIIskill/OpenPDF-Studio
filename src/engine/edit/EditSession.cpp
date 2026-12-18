@@ -5,6 +5,7 @@
 #include <QDebug>
 #include <climits>
 #include <cmath>
+#include <numeric>
 
 void EditSession::addEdit(int page, const QRectF &pdfBounds, const QString &newText,
                           double fontSizePt, const QColor &color, const QRectF &sourceRect,
@@ -21,10 +22,10 @@ void EditSession::addEdit(int page, const QRectF &pdfBounds, const QString &newT
     m_edits.append(std::move(e));
 }
 
-void EditSession::removeEdit(int page, const QRectF &pdfBounds)
+void EditSession::removeEdit(int page, const QRectF &pdfBounds, const QList<int> &layers)
 {
     m_edits.removeIf([&](const Edit &e) {
-        return e.page == page && e.pdfBounds == pdfBounds;
+        return e.page == page && e.pdfBounds == pdfBounds && (e.newText.isNull() || e.layers == layers);
     });
 }
 
@@ -36,14 +37,15 @@ void EditSession::removeAllAt(int page, const QRectF &pdfBounds)
 }
 
 void EditSession::suspendEditsAt(int page, const QRectF &pdfBounds, int blankPage,
-                                 const QRectF &blankBounds)
+                                 const QRectF &blankBounds, const QList<int> &layers)
 {
     m_suspendedEdits.clear();
 
     QList<Edit> remaining;
     for (int i = 0; i < m_edits.size(); ++i) {
         const Edit &e = m_edits.at(i);
-        const bool edit  = e.page == page && e.pdfBounds == pdfBounds;
+        const bool edit  = e.page == page && e.pdfBounds == pdfBounds
+                        && (e.newText.isNull() || e.layers == layers);
         const bool blank = e.newText.isNull() && e.page == blankPage
                         && e.pdfBounds == blankBounds;
         if (edit || blank)
@@ -277,18 +279,39 @@ QColor EditSession::editColorAt(int page, const QRectF &pdfBounds) const
     return QColor();
 }
 
-bool EditSession::findEditAt(int page, const QPointF &pdfPt, Edit *out) const
+// Whether two edits hold copies of the same text, taken apart.
+bool EditSession::copiesOfOne(const Edit &a, const Edit &b)
+{
+    return !a.layers.isEmpty() && !b.layers.isEmpty() && a.page == b.page && a.sourcePage == b.sourcePage
+        && a.sourceRect == b.sourceRect;
+}
+
+// The order the edits are set in: the copies of one text taken apart lie over each other as they did.
+QList<int> EditSession::settingOrder(const QList<Edit> &edits)
+{
+    QList<int> order(edits.size());
+    std::iota(order.begin(), order.end(), 0);
+    for (qsizetype i = 0; i < order.size(); ++i)
+        for (qsizetype j = i + 1; j < order.size() && !edits.at(order.at(i)).layers.isEmpty(); ++j)
+            if (copiesOfOne(edits.at(order.at(i)), edits.at(order.at(j)))
+                    && edits.at(order.at(j)).layers.first() < edits.at(order.at(i)).layers.first())
+                order.swapItemsAt(i, j);
+    return order;
+}
+
+bool EditSession::findEditAt(int page, const QPointF &pdfPt, Edit *out, int layer) const
 {
     // The smallest box at the point is the one meant: a piece taken out of a
     // paragraph lies over the paragraph's box.
     const Edit *best = nullptr;
     for (int i = m_edits.size() - 1; i >= 0; --i) {
         const auto &e = m_edits[i];
-        if (e.page != page || e.newText.isNull()
+        if (e.page != page || e.newText.isNull() || (layer >= 0 && !e.layers.isEmpty() && !e.layers.contains(layer))
                 || !e.pdfBounds.contains(turnOf(e).inverted().map(pdfPt)))
             continue;
-        if (!best || e.pdfBounds.width() * e.pdfBounds.height()
-                         < best->pdfBounds.width() * best->pdfBounds.height())
+        const auto size = [](const Edit &x) { return x.pdfBounds.width() * x.pdfBounds.height(); };
+        // Of copies taken apart that lie over each other the top one is clicked.
+        if (!best || (copiesOfOne(e, *best) ? e.layers.last() > best->layers.last() : size(e) < size(*best)))
             best = &e;
     }
     if (best && out) *out = *best;

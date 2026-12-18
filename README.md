@@ -2,10 +2,10 @@
 
 A native Qt 6 PDF viewer and editor for Linux and Windows. Read PDFs, edit
 existing text, fill in forms, organize pages, annotate, redact, sign and export
-documents in one desktop application. Word, OpenDocument and image files open
-as PDF working copies, converted locally.
+documents in one desktop application. Word, OpenDocument, Excel and image files
+open as PDF working copies, converted locally.
 
-Current version: **0.4.0, beta**. Each save is checked for structural faults
+Current version: **0.4.1, beta**. Each save is checked for structural faults
 before it replaces the file; if saving introduced one, the file stays unchanged.
 The [roadmap](docs/ROADMAP.md) lists the stages up to 1.0.
 
@@ -23,7 +23,7 @@ A [70-second trailer](https://youtu.be/pCZNVfIaFIk) on YouTube shows the main fe
   bookmarks and present pages; an empty tab lists the recently opened files.
 - Edit text in place, also turned text, with font, size, style and colour for a
   whole box or only the selected characters; add text and images, drag images
-  from page to page, draw and highlight.
+  from page to page, take stacked copies of an image apart, draw and highlight.
 - Leave notes on the page or linked to text, in colours of your own, and manage
   them in the notes panel; linked notes move along with their text.
 - Edit scanned pages like text through OCR in up to 12 languages
@@ -38,9 +38,9 @@ A [70-second trailer](https://youtu.be/pCZNVfIaFIk) on YouTube shows the main fe
   what the step changed.
 - Place handwritten or digital signatures, see each signature's status on the page,
   and manage passwords and permissions; restricted PDFs follow their permissions.
-- Export to PDF, PDF/A-2b, Word, OpenDocument, PNG, JPEG, TIFF, WebP, plain
-  text, Markdown or HTML, and print with a preview, several pages per sheet or
-  as a poster over 2, 4 or 9 sheets.
+- Export to PDF, PDF/A-2b, Word, OpenDocument, Excel, PNG, JPEG, TIFF, WebP,
+  plain text, Markdown or HTML, and print with a preview, several pages per
+  sheet or as a poster over 2, 4 or 9 sheets.
 - Play, embed and open video and audio through the separately licensed Rich Media module.
 - Add or remove OCR languages and ffmpeg in Settings > Add-on Packages, through
   the package manager on Linux and as a verified download on Windows.
@@ -65,15 +65,15 @@ or the [website](https://openpdf-studio.com/).
 On Linux, install the RPM or DEB with your package manager, or run the AppImage:
 
 ```bash
-sudo dnf install ./openpdf-studio-0.4.0-1.x86_64.rpm
-sudo apt install ./openpdf-studio_0.4.0_amd64.deb
+sudo dnf install ./openpdf-studio-0.4.1-1.x86_64.rpm
+sudo apt install ./openpdf-studio_0.4.1_amd64.deb
 # Alternatively:
-chmod +x OpenPDF_Studio-0.4.0-x86_64.AppImage
-./OpenPDF_Studio-0.4.0-x86_64.AppImage
+chmod +x OpenPDF_Studio-0.4.1-x86_64.AppImage
+./OpenPDF_Studio-0.4.1-x86_64.AppImage
 ```
 
-On Windows, run `OpenPDF-Studio-0.4.0-Setup.exe`, or extract
-`OpenPDF-Studio-0.4.0-win64-portable.zip` and start `OpenPDFStudio.exe`.
+On Windows, run `OpenPDF-Studio-0.4.1-Setup.exe`, or extract
+`OpenPDF-Studio-0.4.1-win64-portable.zip` and start `OpenPDFStudio.exe`.
 The setup offers ffmpeg as an optional component. See
 [Installation](docs/user/installation.md) for details.
 
@@ -97,7 +97,7 @@ for the terms and component boundaries.
 | [Installation](docs/user/installation.md) | Linux packages, Windows setup and portable mode |
 | [Editing](docs/user/editing.md) | Text, scans, images, annotations, notes, forms, redaction, pages and media |
 | [Signatures](docs/user/signatures.md) | Handwritten and digital signatures, certificates and trust |
-| [Export](docs/user/export.md) | PDF, PDF/A, Word, OpenDocument, images, text, Markdown, HTML and printing |
+| [Export](docs/user/export.md) | PDF, PDF/A, Word, OpenDocument, Excel, images, text, Markdown, HTML and printing |
 | [Licensing](docs/user/licensing.md) | Core, Rich Media, personal use and business licensing |
 | [Troubleshooting](docs/user/troubleshooting.md) | Missing features, rendering, OCR, media and recovery |
 

@@ -13,6 +13,7 @@
 
 namespace {
 
+using Copies = QList<PdfiumTextCopies::Copy>;
 using Statistics::median;
 
 }
@@ -51,6 +52,57 @@ Typeset::Style Typeset::styleOf(FPDF_PAGEOBJECT obj, const PdfiumPageSpace &spac
     return s;
 }
 
+Typeset::Style Typeset::styleOf(const Copies &drawn, const PdfiumPageSpace &space,
+                                PdfiumFormParts *parts)
+{
+    // The copy on top is the text as it shows; the ones beneath it come along.
+    QList<Style> copies;
+    for (const PdfiumTextCopies::Copy &copy : drawn) {
+        Style s = styleOf(copy.object, space);
+        if (parts) s.blend = parts->blendOf(copy.object);
+        s.by = copy.by;
+        copies.append(s);
+    }
+    Style top = copies.takeLast();
+    top.under = copies;
+    return top;
+}
+
+// Text not matched letter by letter, as turned text, shows as its top copy does and takes the others along.
+void Typeset::addCopies(Style &s, FPDF_PAGEOBJECT object)
+{
+    const Copies drawn = PdfiumTextCopies::of(PdfiumTextCopies(m_page, m_textPage).drawnWith(object), m_edit.layers);
+    if (drawn.isEmpty()) return;
+    Style top = styleOf(drawn, PdfiumPageSpace(m_page), m_parts);
+    if (top.mode == FPDF_TEXTRENDERMODE_INVISIBLE) return;
+    const QTransform back = QTransform().rotate(-m_edit.box.rotationDeg);
+    for (Style &copy : top.under) {
+        copy.known = s.known;
+        copy.size  = s.size;
+        copy.by    = back.map(copy.by);
+    }
+    top.by    = back.map(top.by);
+    top.font  = s.font;
+    top.known = s.known;
+    top.size  = s.size;
+    s = top;
+}
+
+// Whether a copy is the text itself, not its shadow beside it or its edge around it.
+bool Typeset::onText(const Style &copy, const Style &text)
+{
+    const auto ink = [](const Style &s) { return s.mode == FPDF_TEXTRENDERMODE_STROKE ? s.stroke : s.fill; };
+    return ink(copy) == ink(text) || (copy.mode == text.mode && (copy.by - text.by).manhattanLength() < 0.1);
+}
+
+// Gives the letters the colour; an edge in a colour of its own around them keeps it.
+void Typeset::paint(Style &s, const QColor &color)
+{
+    const bool outline = s.mode == FPDF_TEXTRENDERMODE_STROKE;
+    if (outline || s.stroke == s.fill) s.stroke = color;
+    if (!outline) s.fill = color;
+}
+
 bool Typeset::sameStyle(const Style &x, const Style &y)
 {
     return x.font == y.font && std::abs(x.size - y.size) < 0.01
@@ -58,7 +110,8 @@ bool Typeset::sameStyle(const Style &x, const Style &y)
         && x.mode == y.mode && (x.mode == 0 || (x.stroke == y.stroke
                                                 && std::abs(x.strokeWidth - y.strokeWidth) < 0.01))
         && std::abs(x.track - y.track) < 0.01 && std::abs(x.rise - y.rise) < 0.05
-        && x.blend == y.blend;
+        && x.blend == y.blend && (x.by - y.by).manhattanLength() < 0.05
+        && std::equal(x.under.cbegin(), x.under.cend(), y.under.cbegin(), y.under.cend(), &Typeset::sameStyle);
 }
 
 int Typeset::addStyle(const Style &s)
@@ -66,6 +119,7 @@ int Typeset::addStyle(const Style &s)
     for (int i = 0; i < m_styles.size(); ++i)
         if (sameStyle(m_styles.at(i), s)) {
             m_styles[i].known += s.known;
+            for (qsizetype k = 0; k < s.under.size(); ++k) m_styles[i].under[k].known += s.under.at(k).known;
             return i;
         }
     m_styles.append(s);
@@ -86,7 +140,7 @@ void Typeset::findStyleSources()
                 continue;
             const Style &s = m_styles.at(style);
             m_styleSources[style] = { page, QPointF(line.charX.at(k) + 0.5,
-                                                    line.baseline - s.rise - s.size * 0.3), s.rise };
+                                                    line.baseline - s.rise - s.size * 0.3), s.rise, m_edit.layers };
         }
         at += int(line.text.size()) + 1;
     }
@@ -112,16 +166,22 @@ void Typeset::addSourceStyles()
         const int index = FPDFText_GetCharIndexAtPos(text, pdf.x(), pdf.y(), 2.0, 2.0);
         FPDF_PAGEOBJECT obj = index >= 0 ? FPDFText_GetTextObject(text, index) : nullptr;
         if (!obj) continue;
-        Style s = styleOf(obj, space);
-        if (m_parts && page == m_page) s.blend = m_parts->blendOf(obj);
+        const Copies drawn = PdfiumTextCopies::of(PdfiumTextCopies(page, text).at(index), source.layers);
+        Style s = styleOf(drawn.isEmpty() ? Copies { { obj, {} } } : drawn, space,
+                          page == m_page ? m_parts : nullptr);
         if (s.mode == FPDF_TEXTRENDERMODE_INVISIBLE) {
             // Text copied from a scan's OCR layer is pasted to be seen, unstretched.
             s.mode = 0;
             s.a    = 1.0;
             s.c    = 0.0;
+            s.under.clear();
         }
         s.known = objectText(obj, text);
         s.rise  = source.rise;
+        for (Style &copy : s.under) {
+            copy.known = s.known;
+            copy.rise  = s.rise;
+        }
         const int style = addStyle(s);
         m_sources.append(source);
         m_sourceStyles.append(style);
@@ -153,14 +213,20 @@ void Typeset::applyMarks()
         QList<int> styles;
         for (int b = 0; b < base; ++b) {
             Style s = m_styles.at(b);
-            if (mark.color.isValid()) s.fill = mark.color;
-            restyle(s, e);
-            if (s.mode == FPDF_TEXTRENDERMODE_FILL_STROKE && mark.color.isValid()) s.stroke = mark.color;
-            if (mark.scale > 0.0) {
-                s.size        *= mark.scale;
-                s.strokeWidth *= mark.scale;
-            }
-            if (e.familyChanged) s.family = mark.family;
+            const auto put = [&](Style &each, bool coloured) {
+                coloured &= mark.color.isValid();
+                if (coloured) paint(each, mark.color);
+                restyle(each, e);
+                if (each.mode == FPDF_TEXTRENDERMODE_FILL_STROKE && coloured) each.stroke = mark.color;
+                if (mark.scale > 0.0) {
+                    each.size        *= mark.scale;
+                    each.strokeWidth *= mark.scale;
+                    each.by          *= mark.scale;
+                }
+                if (e.familyChanged) each.family = mark.family;
+            };
+            put(s, true);
+            for (Style &copy : s.under) put(copy, onText(copy, m_styles.at(b)));
             styles.append(addStyle(s));
         }
         m_markStyles.append(styles);
@@ -178,16 +244,33 @@ bool Typeset::underlinedAt(int position) const
     return mark.underline.value_or(m_edit.underline);
 }
 
-void Typeset::readStyles(const QList<FPDF_PAGEOBJECT> &sources, const QList<double> &rise)
+void Typeset::holdCopiesTogether(const QList<Copies> &drawn)
+{
+    // What a copy draws in one piece is kept or set again in one piece, whatever the others are split into.
+    for (const Copies &copies : drawn) {
+        QList<FPDF_PAGEOBJECT> objects;
+        for (const PdfiumTextCopies::Copy &copy : copies) objects.append(copy.object);
+        m_sourceObjects.append(objects);
+    }
+    qsizetype at = 0;
+    for (TextLayout::OriginalLine &line : m_edit.originalLines) {
+        for (qsizetype k = 1; k < line.text.size() && k < line.objectStart.size(); ++k) {
+            const QList<FPDF_PAGEOBJECT> &before = m_sourceObjects.at(at + k - 1);
+            if (before.size() < 2 && m_sourceObjects.at(at + k).size() < 2) continue;
+            for (FPDF_PAGEOBJECT object : m_sourceObjects.at(at + k))
+                if (before.contains(object)) line.objectStart[k] = false;
+        }
+        at += line.text.size() + 1;
+    }
+}
+
+void Typeset::readStyles(const QList<FPDF_PAGEOBJECT> &sources, const QList<double> &rise,
+                         const QList<Copies> &drawn)
 {
     const PdfiumPageSpace space(m_page);
     QHash<FPDF_PAGEOBJECT, Style> perObject;
     for (FPDF_PAGEOBJECT obj : sources)
-        if (!perObject.contains(obj)) {
-            Style s = styleOf(obj, space);
-            if (m_parts) s.blend = m_parts->blendOf(obj);
-            perObject.insert(obj, s);
-        }
+        if (!perObject.contains(obj)) perObject.insert(obj, styleOf(obj, space));
 
     // Letter spacing is what the writer put between every two glyphs of an
     // object beyond their widths; it is kept for text that flows anew.
@@ -220,14 +303,22 @@ void Typeset::readStyles(const QList<FPDF_PAGEOBJECT> &sources, const QList<doub
         if (std::abs(shift) >= 0.3) perObject[it.key()].rise = shift;
     }
 
-    QHash<FPDF_PAGEOBJECT, int> index;
-    for (FPDF_PAGEOBJECT obj : sources)
-        if (!index.contains(obj)) index.insert(obj, addStyle(perObject[obj]));
+    QHash<QList<FPDF_PAGEOBJECT>, int> index;
     m_originalStyles.reserve(sources.size());
     for (int i = 0; i < sources.size(); ++i) {
-        const int style = index.value(sources.at(i));
+        const QList<FPDF_PAGEOBJECT> &objects = m_sourceObjects.at(i);
+        if (!index.contains(objects)) {
+            Style s = styleOf(drawn.at(i), space, m_parts);
+            s.track = perObject.value(sources.at(i)).track;
+            s.rise  = perObject.value(sources.at(i)).rise;
+            for (Style &copy : s.under) copy.rise = s.rise;
+            index.insert(objects, addStyle(s));
+        }
+        const int style = index.value(objects);
         m_originalStyles.append(style);
-        if (i < m_original.size()) m_styles[style].known += m_original.at(i);
+        if (i >= m_original.size()) continue;
+        m_styles[style].known += m_original.at(i);
+        for (Style &copy : m_styles[style].under) copy.known += m_original.at(i);
     }
 }
 

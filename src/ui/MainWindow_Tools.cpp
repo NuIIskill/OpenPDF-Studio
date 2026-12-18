@@ -33,8 +33,9 @@ void MainWindow::onModeSelected(const QString &mode)
             onToolSelected(QStringLiteral("select"));
         }
     } else if (mode == QLatin1String("sign")) {
-        SignDialog dlg(this);
         DocumentView *dv = currentDocView();
+        if (!PermissionGate::notLocked(dv, this)) return;
+        SignDialog dlg(this);
         if (dlg.exec() == QDialog::Accepted && dv && dv->pageCount() > 0
                 && PermissionGate::request(dv, dlg.isDigital() ? PermissionGate::Action::FillForms
                                                                : PermissionGate::Action::Modify,

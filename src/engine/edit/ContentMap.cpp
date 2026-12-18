@@ -163,7 +163,8 @@ void addWord(Seg &seg, const ContentCluster &c, int index, double lineH)
                 seg.firstIdx  = index;
             }
         }
-        if (gap > lineH * 0.18 && !seg.text.endsWith(u' ') && !c.text.startsWith(u' '))
+        if ((gap > lineH * 0.18 || (c.spaced && gap > lineH * 0.04)) && !seg.text.endsWith(u' ')
+                && !c.text.startsWith(u' '))
             seg.text += u' ';
         // A gap wider than a stretched space was set by position, not typed.
         addRun(seg, c, int(seg.text.size()), gap > lineH * 0.9);

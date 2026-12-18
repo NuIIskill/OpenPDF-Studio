@@ -29,6 +29,7 @@ enum class SignError {
     Encrypted,
     ReadFailed,
     WriteFailed,
+    TimestampFailed,
 };
 
 struct NewCertificate {
@@ -65,7 +66,9 @@ public:
     virtual QList<Certificate> certificates() = 0;
     virtual QByteArray sign(const QString &certificateId, const QList<QByteArrayView> &data,
                             SignError *error) = 0;
-    virtual CmsCheck check(const QByteArray &cms, const QList<QByteArrayView> &data) = 0;
+    virtual CmsCheck check(const QByteArray &cms, const QList<QByteArrayView> &data,
+                           const QDateTime &signedAt = {}) = 0;
+    virtual CmsCheck checkTimestamp(const QByteArray &token, const QByteArray &content) = 0;
     virtual CertificateFacts read(const QByteArray &file) = 0;
     virtual QString create(const NewCertificate &request, SignError *error) = 0;
     virtual bool remove(const QString &certificateId) = 0;
@@ -73,6 +76,7 @@ public:
 
 namespace Cms {
 
+QByteArray item(char tag, const QByteArray &content);
 QByteArray trimmed(const QByteArray &der);
 QByteArray signingCertificateV2(const QByteArray &certificateDer);
 

@@ -511,25 +511,37 @@ void TextBoxFrame::mousePressEvent(QMouseEvent *e)
     if (e->button() == Qt::LeftButton) {
         const Handle h = hitTest(e->pos());
         if (h != Handle::None) {
-            m_drag           = h;
-            m_dragOrigin     = e->globalPosition().toPoint();
-            m_dragAt         = m_dragOrigin;
-            m_dragStartGeo   = geometry();
-            m_dragSized      = false;
-            m_zoomPending    = false;
-            // The spot of the box under the cursor, in points: a moved box
-            // stays held there, also when the zoom changes on the way.
-            m_heldPt = (QPointF(parentWidget()->mapFromGlobal(m_dragAt))
-                        - innerCanvasRect().topLeft()) / m_scale;
-            applyCursor(h);
-            m_editor->setDragMode(true);
-            m_editor->suppressNextFocusOut();
             e->accept();
-            if (h == Handle::Move) Q_EMIT moveStarted();
+            startDrag(h, e->globalPosition().toPoint());
             return;
         }
     }
     e->ignore();
+}
+
+void TextBoxFrame::startDrag(Handle h, const QPoint &globalPos)
+{
+    m_drag           = h;
+    m_dragOrigin     = globalPos;
+    m_dragAt         = m_dragOrigin;
+    m_dragStartGeo   = geometry();
+    m_dragSized      = false;
+    m_zoomPending    = false;
+    // The spot of the box under the cursor, in points: a moved box
+    // stays held there, also when the zoom changes on the way.
+    m_heldPt = (QPointF(parentWidget()->mapFromGlobal(m_dragAt))
+                - innerCanvasRect().topLeft()) / m_scale;
+    applyCursor(h);
+    m_editor->setDragMode(true);
+    m_editor->suppressNextFocusOut();
+    if (h == Handle::Move) Q_EMIT moveStarted();
+}
+
+// Moved by the button already held elsewhere.
+void TextBoxFrame::pickUp(const QPoint &globalPos)
+{
+    startDrag(Handle::Move, globalPos);
+    grabMouse(Qt::SizeAllCursor);
 }
 
 void TextBoxFrame::mouseMoveEvent(QMouseEvent *e)
@@ -598,6 +610,7 @@ void TextBoxFrame::mouseReleaseEvent(QMouseEvent *e)
             if (m_growHorizontal) setGrowHorizontal(false);
         }
         m_drag = Handle::None;
+        releaseMouse();
         unsetCursor();
         e->accept();
         growToFitText();

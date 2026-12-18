@@ -326,6 +326,8 @@ Section *signatureSection(const DocumentInfo &info, const Fold &fold,
             { { InfoCenter::tr("Signed"), dateText(s.time) },
               { InfoCenter::tr("Reason"), s.reason },
               { InfoCenter::tr("Location"), s.location },
+              { InfoCenter::tr("Timestamp"), InfoText::timestampSummary(s.timestamp) },
+              { InfoCenter::tr("Changes"), s.locks ? InfoCenter::tr("Locked by this signature") : QString() },
               { InfoCenter::tr("Field"), s.field } },
             signatures, [remove, s]() { remove(s); }, QStringLiteral("trash-2")));
         if (s.state == S::Untrusted && !s.fingerprint.isEmpty()) {

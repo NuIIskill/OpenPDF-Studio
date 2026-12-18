@@ -1,7 +1,9 @@
 #include "ui/edit/TextToolInput.hpp"
 
 #include "ui/edit/EditController.hpp"
+#include "ui/edit/TextLayers.hpp"
 #include "ui/view/HoverHighlight.hpp"
+#include "ui/view/PageCanvas.hpp"
 
 #include <QPainter>
 #include <QRect>
@@ -36,13 +38,26 @@ private:
 }
 
 TextToolInput::TextToolInput(EditController *edit, HoverHighlight *hover, QRubberBand *band,
-                             QWidget *canvas, QObject *parent)
+                             PageCanvas *canvas, QObject *parent)
     : QObject(parent)
     , m_edit(edit)
     , m_hover(hover)
     , m_band(band)
-    , m_canvas(canvas)
+    , m_layers(new TextLayers(edit, canvas, this))
+    , m_canvas(canvas->canvasWidget())
 {}
+
+void TextToolInput::leave()
+{
+    m_hover->hide();
+    m_layers->pointAt(QPoint(-1, -1));
+}
+
+void TextToolInput::setShift(bool held)
+{
+    if (held) m_hover->hide();
+    m_layers->setShift(held);
+}
 
 void TextToolInput::press(const QPoint &canvasPos, bool shift)
 {
@@ -51,10 +66,8 @@ void TextToolInput::press(const QPoint &canvasPos, bool shift)
     m_tracking = true;
     m_dragging = false;
     m_lines    = shift;
-    if (m_lines) {
-        m_hover->hide();
-        m_edit->startFrame();
-    }
+    leave();
+    if (m_lines) m_edit->startFrame();
 }
 
 void TextToolInput::markTaken(const QList<QRect> &canvasRects)
@@ -83,8 +96,11 @@ bool TextToolInput::move(const QPoint &canvasPos, const QPoint &scroll, bool shi
 {
     m_pointer = canvasPos;
     if (!m_tracking) {
-        if (shift) m_hover->hide();
-        else       m_hover->showAt(canvasPos);
+        // Text lying on itself is marked, with how often it does.
+        m_layers->setShift(shift);
+        m_layers->pointAt(canvasPos);
+        if (shift || !m_layers->pointed()) m_hover->hide();
+        else                               m_hover->showAt(canvasPos);
         return false;
     }
     m_hover->hide();

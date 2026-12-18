@@ -251,7 +251,7 @@ void ExportDialog::updateEstimate()
                || m_selectedFormat == QLatin1String("markdown")) {
         bytes = pages * 2000.0;
     } else if (m_selectedFormat == QLatin1String("excel")) {
-        bytes = 3000.0 + pages * 6000.0;
+        bytes = 2500.0 + pages * 2000.0;
     } else if (m_selectedFormat == QLatin1String("word")
                || m_selectedFormat == QLatin1String("odt")
                || m_selectedFormat == QLatin1String("html")) {

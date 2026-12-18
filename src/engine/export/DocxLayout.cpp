@@ -349,15 +349,33 @@ void dumpItems(const QList<ContentItem> &items)
     }
 }
 
-void keepLooseText(QList<ContentItem> &text, const QList<ContentItem> &cells,
-                   const QList<QRectF> &tableAreas, const QList<bool> &taken)
+bool holds(const RawTable &table, const ContentItem &cell)
 {
-    for (const ContentItem &c : cells) {
-        bool inTable = false;
-        for (const QRectF &area : tableAreas)
-            if (area.contains(c.bounds.center())) { inTable = true; break; }
-        if (!inTable) text.append(c);
+    return std::any_of(table.items.cbegin(), table.items.cend(), [&cell](const ContentItem &item) {
+        return item.bounds == cell.bounds && item.text == cell.text;
+    });
+}
+
+// A row that made no table of its own, as a heading may, belongs to the table it lies in.
+void adoptCells(QList<RawTable> &tables, const QList<ContentItem> &cells)
+{
+    for (const ContentItem &cell : cells) {
+        if (std::any_of(tables.cbegin(), tables.cend(), [&cell](const RawTable &t) { return holds(t, cell); }))
+            continue;
+        for (RawTable &table : tables)
+            if (table.bounds.contains(cell.bounds.center())) {
+                table.items.append(cell);
+                break;
+            }
     }
+}
+
+void keepLooseText(QList<ContentItem> &text, const QList<ContentItem> &cells,
+                   const QList<const RawTable *> &tables, const QList<bool> &taken)
+{
+    for (const ContentItem &c : cells)
+        if (std::none_of(tables.cbegin(), tables.cend(), [&c](const RawTable *t) { return holds(*t, c); }))
+            text.append(c);
 
     {
         QList<ContentItem> rest;
@@ -688,6 +706,7 @@ QList<DocxBlock> buildDocxBlocks(const DocxLayoutInput &in, QMarginsF *marginsOu
 
     QList<bool> taken(text.size(), false);
     for (RawTable &t : raw) absorbRows(t, text, taken);
+    adoptCells(raw, cells);
 
     QList<QRectF>          claimed;
     QList<QRectF>          tableAreas;
@@ -702,7 +721,7 @@ QList<DocxBlock> buildDocxBlocks(const DocxLayoutInput &in, QMarginsF *marginsOu
         tableSources.append(&t);
     }
 
-    keepLooseText(text, cells, tableAreas, taken);
+    keepLooseText(text, cells, tableSources, taken);
     for (const ContentItem &t : text)
         claimed.append(t.bounds.adjusted(-1.0, -1.0, 1.0, 1.0));
 

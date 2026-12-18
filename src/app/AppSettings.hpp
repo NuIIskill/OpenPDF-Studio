@@ -120,6 +120,10 @@ public:
     [[nodiscard]] QString lastCertificate() const;
     void setLastCertificate(const QString &id);
 
+    static QString defaultTimestampServer();
+    [[nodiscard]] QString timestampServer() const;
+    void setTimestampServer(const QString &url);
+
     [[nodiscard]] bool noticeHidden(const QString &key) const;
     void setNoticeHidden(const QString &key, bool hidden);
 

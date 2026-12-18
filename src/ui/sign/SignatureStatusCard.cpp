@@ -60,6 +60,11 @@ SignatureStatusCard::SignatureStatusCard(const SignatureStatus &signature, QWidg
                           : tr("Document unchanged since signing"));
         lines << (signature.state == S::Valid ? tr("Certificate trusted on this computer")
                                               : tr("Certificate not trusted on this computer"));
+        const QString timestamp = InfoText::timestampSummary(signature.timestamp);
+        if (!timestamp.isEmpty()) lines << tr("Timestamp: %1").arg(timestamp);
+        if (signature.locks)
+            lines << (changed ? tr("This signature had locked the document against changes")
+                              : tr("The document is locked against changes"));
     }
 
     auto *root = new QVBoxLayout(this);

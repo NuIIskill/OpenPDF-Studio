@@ -20,16 +20,16 @@ public:
     explicit PdfiumContentProvider(FPDF_DOCUMENT doc, ScanText scanText = {});
     ~PdfiumContentProvider() override;
 
-    QList<ContentItem> pageItemsForExport(int page) override;
+    QList<ContentItem> pageItemsForExport(int page, bool turnedApart) override;
 
 protected:
     QList<ContentItem> buildPage(int page) override;
 
 private:
-    QList<ContentItem> buildPageItems(int page, bool mergeVertical);
+    QList<ContentItem> buildPageItems(int page, bool mergeVertical, bool byTurn);
 
     QMap<int, QList<ContentCluster>> collectWords(FPDF_TEXTPAGE tp, const PdfiumPageSpace &space,
-                                                  bool byTurn, const QList<QRectF> &boxes = {},
+                                                  bool editing, bool byTurn, const QList<QRectF> &boxes = {},
                                                   double *slope = nullptr) const;
 
     void collectAnnotations(FPDF_PAGE pg, const PdfiumPageSpace &space,

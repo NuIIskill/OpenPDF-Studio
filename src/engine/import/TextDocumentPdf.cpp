@@ -11,6 +11,7 @@
 #include <QHash>
 #include <QList>
 #include <QFont>
+#include <QFontDatabase>
 #include <QFontMetricsF>
 #include <QPen>
 #include <QTextBlock>
@@ -20,6 +21,7 @@
 #include <QTextList>
 #include <QTextOption>
 
+#include <algorithm>
 #include <climits>
 #include <memory>
 #include <optional>
@@ -460,14 +462,35 @@ void drawBand(QPainter &painter, QPdfWriter &writer, const DocumentBuilder &band
     painter.restore();
 }
 
+// Qt writes bold text twice where the bold face belongs to a variable font, but not one weight below it.
+QFont::Weight boldOf(const QString &family)
+{
+    static thread_local QHash<QString, QFont::Weight> known;
+    const auto found = known.constFind(family);
+    if (found != known.cend()) return *found;
+    const QStringList styles = QFontDatabase::styles(family);
+    const bool own = std::any_of(styles.cbegin(), styles.cend(),
+                                 [&](const QString &style) { return QFontDatabase::bold(family, style); });
+    return *known.insert(family, own ? QFont::Weight(QFont::Bold - 1) : QFont::Bold);
+}
+
 void drawDecoration(QPainter &painter, const DocumentBuilder::Decoration *decoration, QTextDocument *document,
                     const QPointF &origin, double toPixels)
 {
-    const QRectF area(
-        (decoration->pageRectPt.x() - origin.x()) * toPixels,
-        (decoration->pageRectPt.y() - origin.y()) * toPixels,
-        decoration->pageRectPt.width()  * toPixels,
-        decoration->pageRectPt.height() * toPixels);
+    const auto onPage = [&](const QRectF &rect) {
+        return QRectF((rect.x() - origin.x()) * toPixels, (rect.y() - origin.y()) * toPixels,
+                      rect.width() * toPixels, rect.height() * toPixels);
+    };
+    const QRectF area = onPage(decoration->pageRectPt);
+    const bool placed = decoration->clipPt || decoration->turn != 0.0;
+    if (placed) painter.save();
+    if (decoration->turn != 0.0) {
+        const QPointF pivot = onPage(QRectF(decoration->pivotPt, QSizeF())).topLeft();
+        painter.translate(pivot);
+        painter.rotate(-decoration->turn);
+        painter.translate(-pivot);
+    }
+    if (decoration->clipPt) painter.setClipRect(onPage(*decoration->clipPt));
 
     if (!decoration->image.isNull()) {
         painter.drawImage(area, decoration->image);
@@ -483,7 +506,7 @@ void drawDecoration(QPainter &painter, const DocumentBuilder::Decoration *decora
         QFont font = document->defaultFont();
         if (style.family && !style.family->isEmpty()) font.setFamily(*style.family);
         if (style.sizePt && *style.sizePt > 0.0) font.setPointSizeF(*style.sizePt);
-        font.setBold(style.bold.value_or(false));
+        font.setWeight(style.bold.value_or(false) ? boldOf(font.family()) : QFont::Normal);
         font.setItalic(style.italic.value_or(false));
         font.setUnderline(style.underline.value_or(false));
         font.setStrikeOut(style.strikeOut.value_or(false));
@@ -495,6 +518,31 @@ void drawDecoration(QPainter &painter, const DocumentBuilder::Decoration *decora
         painter.drawText(area, decoration->textAlign | Qt::TextDontClip,
                          decoration->text);
     }
+    if (placed) painter.restore();
+}
+
+// A document of fixed pages: each on its own paper, its decorations and nothing else.
+bool writeFixedPages(const DocumentBuilder &builder, QPdfWriter &writer)
+{
+    const auto paperOf = [](const QSizeF &paper) {
+        return QPageLayout(QPageSize(paper, QPageSize::Point, QString(), QPageSize::ExactMatch),
+                           QPageLayout::Portrait, QMarginsF(), QPageLayout::Point);
+    };
+    const QList<QSizeF> &pages = builder.fixedPages();
+    const QList<DocumentBuilder::Decoration> &decorations = builder.decorations();
+    writer.setPageLayout(paperOf(pages.first()));
+    QPainter painter;
+    if (!painter.begin(&writer)) return false;
+    qsizetype next = 0;
+    for (int page = 0; page < pages.size(); ++page) {
+        if (page > 0) {
+            writer.setPageLayout(paperOf(pages[page]));
+            writer.newPage();
+        }
+        for (; next < decorations.size() && decorations[next].fixedPage == page; ++next)
+            drawDecoration(painter, &decorations[next], builder.document(), QPointF(), writer.resolution() / 72.0);
+    }
+    return painter.end();
 }
 
 }
@@ -512,6 +560,11 @@ bool TextDocumentPdf::write(const DocumentBuilder &builder, const WriteGrant &ou
 
     QPdfWriter writer(outPdf);
     writer.setResolution(builder.resolution());
+    if (!builder.fixedPages().isEmpty()) {
+        const bool written = writeFixedPages(builder, writer) && QFileInfo(outPdf).size() > 0;
+        if (!written && error) *error = tr("The PDF could not be written.");
+        return written;
+    }
     const QPageLayout layout = layoutWithBands(builder, writer);
     writer.setPageLayout(layout);
 

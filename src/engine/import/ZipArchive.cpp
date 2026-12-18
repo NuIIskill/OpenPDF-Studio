@@ -10,7 +10,7 @@
 
 namespace {
 
-// A docx or odt is read whole into memory. These caps keep a crafted or broken
+// A docx, odt or xlsx is read whole into memory. These caps keep a crafted or broken
 // file from taking the process down with it.
 constexpr qint64 MaxArchiveBytes = 256LL * 1024 * 1024;
 constexpr qint64 MaxEntryBytes   = 128LL * 1024 * 1024;
@@ -218,7 +218,7 @@ bool ZipArchive::readCentralDirectory(QString *error)
         const QString key = (entry.flags & 0x0800)
             ? QString::fromUtf8(name) : QString::fromLatin1(name);
         if (!key.isEmpty() && !key.endsWith(QLatin1Char('/')))
-            m_entries.insert(key, entry);
+            m_entries.insert(keyOf(key), entry);
 
         at = next;
     }
@@ -227,7 +227,7 @@ bool ZipArchive::readCentralDirectory(QString *error)
 
 QByteArray ZipArchive::read(const QString &name, QString *error) const
 {
-    const auto it = m_entries.constFind(name);
+    const auto it = m_entries.constFind(keyOf(name));
     if (it == m_entries.constEnd()) {
         if (error) *error = QStringLiteral("no entry \"%1\"").arg(name);
         return {};

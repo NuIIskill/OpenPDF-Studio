@@ -11,7 +11,7 @@
 
 void SignatureRemoval::run(DocumentView *view, const SignatureStatus &signature, QWidget *parent)
 {
-    if (!PermissionGate::request(view, PermissionGate::Action::Modify, parent)) return;
+    if (!PermissionGate::request(view, PermissionGate::Action::RemoveSignature, parent)) return;
     if (!view) return;
     const QString signer = signature.signer.isEmpty() ? tr("Unknown signer") : signature.signer;
 
