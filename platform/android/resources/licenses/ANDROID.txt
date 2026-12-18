@@ -1,0 +1,14 @@
+OpenPDF Studio for Android, version %1
+
+Licensed under the GNU General Public License v3 (GPL-3.0-only). Source code of this version: https://github.com/NuIIskill/OpenPDF-Studio/tree/android-%1
+
+Contained components and their licenses:
+- Qt 6.12.1 (Core, Gui, Widgets, Network, PrintSupport and its Android Java part): LGPL-3.0-only. Source code: https://download.qt.io/official_releases/qt/6.12/6.12.1/
+- PDFium with FreeType, libjpeg-turbo, lcms, OpenJPEG, libpng, ICU and others: BSD-3-Clause and other permissive licenses, see PDFIUM.txt.
+- qpdf 12.4.2: Apache-2.0, text in TESSERACT.txt.
+- Tesseract 5.5.5, Leptonica 1.87.0 and the English, German and French models: Apache-2.0 and BSD-2-Clause, see TESSERACT.txt.
+- AndroidX Core: Apache-2.0.
+- Liberation fonts and Noto Sans: SIL Open Font License 1.1.
+- nanosvg: zlib. Monocypher: CC0-1.0 or BSD-2-Clause.
+
+The full texts follow.

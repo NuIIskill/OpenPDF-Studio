@@ -75,6 +75,9 @@ void SettingsPanel::buildAdvancedUpdates(QVBoxLayout *vl)
     });
     connect(m_updateChecker, &UpdateChecker::finished,
             this, &SettingsPanel::showUpdateResult);
+#ifdef OPENPDF_MOBILE
+    card->hide();  // the download page is the desktop's
+#endif
 }
 
 void SettingsPanel::showUpdateResult(const UpdateCheckResult &result)

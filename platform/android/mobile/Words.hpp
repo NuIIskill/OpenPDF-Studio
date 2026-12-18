@@ -9,7 +9,7 @@ enum Key { Layout, LayoutHelp, Automatic, AutomaticHelp, Phone, PhoneHelp, Deskt
            // What a resting finger does, the part Shift has on the desktop.
            StraightLine, DrawFrame, KeepShape, OneWay, FrameText,
            NoPrintService, Reading, ReadOnly, SelectAll,
-           DefaultHow, DefaultOurs, LastCrash, Count };
+           DefaultHow, DefaultOurs, LastCrash, Licenses, Count };
 
 QString get(Key key);
 

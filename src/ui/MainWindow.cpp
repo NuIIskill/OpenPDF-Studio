@@ -175,6 +175,9 @@ void MainWindow::offerDefaultPdfApp()
 
 void MainWindow::checkForUpdates()
 {
+#ifdef OPENPDF_MOBILE
+    return;  // the download page is the desktop's
+#endif
     if (!m_updateChecker) {
         m_updateChecker = new UpdateChecker(m_appSettings, this);
         connect(m_updateChecker, &UpdateChecker::finished, this,

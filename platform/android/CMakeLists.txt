@@ -7,6 +7,17 @@ string(STRIP "${OPENPDF_VERSION}" OPENPDF_VERSION)
 
 project(OpenPDFStudioAndroid VERSION ${OPENPDF_VERSION} LANGUAGES C CXX)
 
+# Previews of a version count 1 to 98, the version itself is 99, so it installs over them.
+set(OPENPDF_PREVIEW 0 CACHE STRING "Preview number, 0 for a release")
+set(OPENPDF_VERSION_NAME ${PROJECT_VERSION})
+set(step 99)
+if(OPENPDF_PREVIEW GREATER 0)
+    string(APPEND OPENPDF_VERSION_NAME "-preview.${OPENPDF_PREVIEW}")
+    set(step ${OPENPDF_PREVIEW})
+endif()
+math(EXPR OPENPDF_VERSION_CODE
+    "((${PROJECT_VERSION_MAJOR} * 100 + ${PROJECT_VERSION_MINOR}) * 100 + ${PROJECT_VERSION_PATCH}) * 100 + ${step}")
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -20,6 +31,7 @@ qt_add_executable(OpenPDFStudio MANUAL_FINALIZATION
     ${DESKTOP}/resources/openpdf-studio.qrc
     resources/fonts.qrc
     resources/icons.qrc
+    resources/licenses.qrc
 )
 add_subdirectory(${DESKTOP}/src desktop-src)
 add_subdirectory(mobile)
@@ -28,7 +40,7 @@ target_compile_definitions(OpenPDFStudio PRIVATE
     OPENPDF_MOBILE
     QT_DISABLE_DEPRECATED_BEFORE=0x060000
     QT_NO_KEYWORDS
-    APP_VERSION="${PROJECT_VERSION}"
+    APP_VERSION="${OPENPDF_VERSION_NAME}"
     HAVE_QT_PRINT
 )
 target_include_directories(OpenPDFStudio PRIVATE ${DESKTOP}/src ${CMAKE_CURRENT_SOURCE_DIR}/mobile)
@@ -81,6 +93,8 @@ if(ANDROID)
         QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android"
         QT_ANDROID_PACKAGE_NAME "com.openpdfstudio.android"
         QT_ANDROID_APP_NAME "OpenPDF Studio"
+        QT_ANDROID_VERSION_NAME "${OPENPDF_VERSION_NAME}"
+        QT_ANDROID_VERSION_CODE ${OPENPDF_VERSION_CODE}
         QT_ANDROID_TARGET_SDK_VERSION 36
         QT_ANDROID_MIN_SDK_VERSION 28
         # Compressed libraries: about half the size to send around.

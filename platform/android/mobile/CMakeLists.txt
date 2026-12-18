@@ -32,6 +32,8 @@ target_sources(OpenPDFStudio PRIVATE
     Feel.hpp
     LastExit.cpp
     LastExit.hpp
+    Notices.cpp
+    Notices.hpp
     Logo.hpp
     Look.cpp
     Look.hpp

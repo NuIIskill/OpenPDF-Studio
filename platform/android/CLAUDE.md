@@ -8,7 +8,14 @@ for touch and small screens. The rules in `../../CLAUDE.md` apply here too.
 ```bash
 ./build.sh                 # debug APK for the emulator (x86_64) → dist/
 ./build.sh arm64           # for devices; `all` builds both
+./build.sh release arm64 1 # signed preview 1
 ```
+
+Releases are signed with the key from `scripts/make-key.sh`
+(`~/.config/openpdf-android/release.jks`, not versioned). Every later version
+needs the same key. Version codes: 0.4.1-preview.2 is 40102, 0.4.1 itself
+40199, so it installs over its previews. Source tags are
+named `android-<version>`, as the license screen links to them.
 
 Tools and libraries go to `.toolchain/`, which is not versioned:
 `scripts/fetch-tools.sh` (JDK, Gradle, Qt, PDFium), `scripts/fetch-sdk.sh`
@@ -29,6 +36,7 @@ the host.
   copies finished files to and from `content://` URIs.
 - `QDrag` crashes in Qt 6.12.1 on Android (`QtDragManager`), use `PageDrag`
   and `RowDrag`.
+- The desktop's update check is off: its download page has nothing for Android.
 - Qt must not start through an activity alias, it does not load its libraries
   then.
 - `QtActivity.java` and `QtApplication.java` are copies of Qt's template,

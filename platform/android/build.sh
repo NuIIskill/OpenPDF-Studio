@@ -1,10 +1,21 @@
 #!/usr/bin/env bash
-# Builds the debug APK into dist/.
+# Builds the APK into dist/.
 #
-#   ./build.sh                  # x86_64, for the emulator
-#   ./build.sh arm64            # arm64-v8a, for phones and tablets
-#   ./build.sh all              # both, as two APKs
+#   ./build.sh                  # debug, x86_64, for the emulator
+#   ./build.sh arm64            # debug, arm64-v8a, for phones and tablets
+#   ./build.sh all              # debug, both, as two APKs
+#   ./build.sh release arm64 1  # signed preview 1, key from scripts/make-key.sh
 set -euo pipefail
+
+MODE=debug PREVIEW=0
+if [ "${1:-}" = release ]; then
+    MODE=release; shift; PREVIEW="${2:-0}"
+    KEY="${OPENPDF_KEYSTORE:-$HOME/.config/openpdf-android/release.jks}"
+    [ -f "$KEY" ] || { echo "no key at $KEY, make one with scripts/make-key.sh" >&2; exit 1; }
+    [ -n "${OPENPDF_KEY_PASS:-}" ] || { read -rsp "Password of $KEY: " OPENPDF_KEY_PASS; echo; }
+    export QT_ANDROID_KEYSTORE_PATH="$KEY" QT_ANDROID_KEYSTORE_ALIAS="${OPENPDF_KEY_ALIAS:-openpdf}"
+    export QT_ANDROID_KEYSTORE_STORE_PASS="$OPENPDF_KEY_PASS" QT_ANDROID_KEYSTORE_KEY_PASS="$OPENPDF_KEY_PASS"
+fi
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TC="$ROOT/.toolchain"
@@ -18,11 +29,13 @@ export ANDROID_USER_HOME="$TC/android-home" GRADLE_USER_HOME="$TC/gradle-home"
 [ -d "$ANDROID_NDK_ROOT" ] || "$ROOT/scripts/fetch-sdk.sh"
 
 build_one() {  # qt-abi android-abi pdfium
-    local dir="$ROOT/build/android-$2"
+    local dir="$ROOT/build/android-$2-$MODE" type=Debug sign=OFF name
+    [ "$MODE" = release ] && type=Release sign=ON
     "$ROOT/scripts/build-ocr.sh" "$2"
     "$ROOT/scripts/build-qpdf.sh" "$2"
     "$TC/qt/$QT_VERSION/android_$1/bin/qt-cmake" -S "$ROOT" -B "$dir" -G Ninja \
-        -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS_DEBUG="-O2 -g1" -DCMAKE_C_FLAGS_DEBUG="-O2 -g1" \
+        -DCMAKE_BUILD_TYPE=$type -DCMAKE_CXX_FLAGS_DEBUG="-O2 -g1" -DCMAKE_C_FLAGS_DEBUG="-O2 -g1" \
+        -DQT_ANDROID_SIGN_APK=$sign -DOPENPDF_PREVIEW="$PREVIEW" \
         -DQT_HOST_PATH=/usr -DQT_HOST_PATH_CMAKE_DIR=/usr/lib64/cmake \
         -DANDROID_SDK_ROOT="$ANDROID_SDK_ROOT" -DANDROID_NDK_ROOT="$ANDROID_NDK_ROOT" \
         -DQT_NO_GLOBAL_APK_TARGET_PART_OF_ALL=ON \
@@ -33,7 +46,10 @@ build_one() {  # qt-abi android-abi pdfium
     find "$dir" -path '*outputs/apk*' -name '*.apk' -delete
     cmake --build "$dir" --target apk
     mkdir -p "$ROOT/dist"
-    cp "$dir/android-build/OpenPDFStudio.apk" "$ROOT/dist/OpenPDF-Studio-$(cat "$ROOT/../../version.txt")-$2-debug.apk"
+    name="OpenPDF-Studio-$(cat "$ROOT/../../version.txt")"
+    [ "$PREVIEW" -gt 0 ] && name="$name-preview.$PREVIEW"
+    [ "$MODE" = debug ] && name="$name-debug"
+    cp "$dir/android-build/OpenPDFStudio.apk" "$ROOT/dist/$name-$2.apk"
 }
 
 case "${1:-x86_64}" in

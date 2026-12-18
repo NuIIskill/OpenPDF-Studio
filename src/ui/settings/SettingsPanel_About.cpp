@@ -3,6 +3,7 @@
 #include "app/LogFile.hpp"
 #ifdef OPENPDF_MOBILE
 #  include "Logo.hpp"
+#  include "Notices.hpp"
 #endif
 
 #include <QAbstractButton>
@@ -46,6 +47,9 @@ QWidget *SettingsPanel::buildAboutPage()
     tagline->setObjectName(QStringLiteral("SettingsSectionDesc"));
     tagline->setAlignment(Qt::AlignCenter);
     vbox->addWidget(tagline, 0, Qt::AlignHCenter);
+#ifdef OPENPDF_MOBILE
+    Notices::addRow(vbox);
+#endif
     vbox->addSpacing(16);
 
     auto *cfg = new QLabel(AppConfig::isPortable()

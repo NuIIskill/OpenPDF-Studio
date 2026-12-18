@@ -89,6 +89,10 @@ android {
             minifyEnabled true
             proguardFiles 'keep.pro'
         }
+        release {
+            minifyEnabled true
+            proguardFiles 'keep.pro'
+        }
     }
 
     defaultConfig {
