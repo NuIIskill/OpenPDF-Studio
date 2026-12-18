@@ -1,5 +1,6 @@
 #include "Notices.hpp"
 
+#include "BuildCommit.hpp"
 #include "FingerScroll.hpp"
 #include "Words.hpp"
 
@@ -34,7 +35,10 @@ QString flow(const QString &text)
 
 QString html()
 {
-    QString intro = read(QStringLiteral("ANDROID.txt")).arg(QCoreApplication::applicationVersion()).toHtmlEscaped();
+    const QString commit = QLatin1String(BUILD_COMMIT);
+    QString intro = read(QStringLiteral("ANDROID.txt"))
+                        .arg(QCoreApplication::applicationVersion(), commit.isEmpty() ? QStringLiteral("android") : commit)
+                        .toHtmlEscaped();
     intro.replace(QRegularExpression(QStringLiteral("(https://\\S+)")), QStringLiteral("<a href=\"\\1\">\\1</a>"));
     QString out = QStringLiteral("<p style=\"white-space: pre-wrap\">") + intro + QStringLiteral("</p>");
     for (const char *name : { "GPL-3.0.txt", "LGPL-3.0.txt", "PDFIUM.txt", "TESSERACT.txt",

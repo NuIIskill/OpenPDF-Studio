@@ -18,6 +18,12 @@ endif()
 math(EXPR OPENPDF_VERSION_CODE
     "((${PROJECT_VERSION_MAJOR} * 100 + ${PROJECT_VERSION_MINOR}) * 100 + ${PROJECT_VERSION_PATCH}) * 100 + ${step}")
 
+# The license screen links the source of exactly this build. Only Notices.cpp sees it.
+execute_process(COMMAND git rev-parse HEAD WORKING_DIRECTORY "${DESKTOP}"
+    OUTPUT_VARIABLE OPENPDF_COMMIT OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/BuildCommit.hpp"
+    CONTENT "#pragma once\n#define BUILD_COMMIT \"${OPENPDF_COMMIT}\"\n")
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -43,7 +49,7 @@ target_compile_definitions(OpenPDFStudio PRIVATE
     APP_VERSION="${OPENPDF_VERSION_NAME}"
     HAVE_QT_PRINT
 )
-target_include_directories(OpenPDFStudio PRIVATE ${DESKTOP}/src ${CMAKE_CURRENT_SOURCE_DIR}/mobile)
+target_include_directories(OpenPDFStudio PRIVATE ${DESKTOP}/src ${CMAKE_CURRENT_SOURCE_DIR}/mobile ${CMAKE_CURRENT_BINARY_DIR})
 target_include_directories(OpenPDFStudio SYSTEM PRIVATE ${DESKTOP}/src/3rdparty)
 target_compile_options(OpenPDFStudio PRIVATE -Wall -Wextra -Wno-missing-field-initializers)
 target_link_libraries(OpenPDFStudio PRIVATE

@@ -14,8 +14,9 @@ for touch and small screens. The rules in `../../CLAUDE.md` apply here too.
 Releases are signed with the key from `scripts/make-key.sh`
 (`~/.config/openpdf-android/release.jks`, not versioned). Every later version
 needs the same key. Version codes: 0.4.1-preview.2 is 40102, 0.4.1 itself
-40199, so it installs over its previews. Source tags are
-named `android-<version>`, as the license screen links to them.
+40199, so it installs over its previews. The license screen links the source
+as the commit the APK was built from: build releases from a pushed commit and
+keep it on the branch.
 
 Tools and libraries go to `.toolchain/`, which is not versioned:
 `scripts/fetch-tools.sh` (JDK, Gradle, Qt, PDFium), `scripts/fetch-sdk.sh`
