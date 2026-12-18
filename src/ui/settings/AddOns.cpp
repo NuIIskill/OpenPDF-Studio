@@ -26,7 +26,7 @@ const QList<AddOns::Card> &AddOns::cards()
 
 bool AddOns::supported()
 {
-#if defined(Q_OS_LINUX) || defined(Q_OS_WIN)
+#if (defined(Q_OS_LINUX) || defined(Q_OS_WIN)) && !defined(OPENPDF_MOBILE)
     return true;
 #else
     return false;

@@ -107,6 +107,28 @@ void TextSelectionController::updateSelection(const QPoint &canvasTo)
         std::swap(ptA, ptB);
     }
 
+#ifdef OPENPDF_MOBILE
+    selectBetween(pageA, ptA, pageB, ptB);
+}
+
+PdfBackend::Selection TextSelectionController::textOf(int page) const
+{
+    const auto *backend = m_src ? m_src->backend() : nullptr;
+    return backend ? backend->selectPage(page, std::nullopt, std::nullopt) : PdfBackend::Selection();
+}
+
+void TextSelectionController::mark(int fromPage, const QPointF &from, int toPage, const QPointF &to)
+{
+    m_anchorPage = fromPage;
+    m_anchorPt   = from;
+    selectBetween(fromPage, from, toPage, to);
+}
+
+void TextSelectionController::selectBetween(int pageA, const QPointF &ptA, int pageB, const QPointF &ptB)
+{
+    m_parts.clear();
+
+#endif
     const int pageCount = m_canvas->pageCount();
     auto *backend = m_src ? m_src->backend() : nullptr;
     if (!backend) { updateOverlays(); return; }
@@ -162,6 +184,9 @@ void TextSelectionController::updateOverlays()
     }
     for (int i = used; i < m_overlays.size(); ++i)
         m_overlays[i]->hide();
+#ifdef OPENPDF_MOBILE
+    Q_EMIT shown();
+#endif
 }
 
 void TextSelectionController::relayout()
@@ -174,6 +199,9 @@ void TextSelectionController::clear()
     if (m_parts.isEmpty() && m_overlays.isEmpty()) return;
     m_parts.clear();
     for (QWidget *w : m_overlays) w->hide();
+#ifdef OPENPDF_MOBILE
+    Q_EMIT shown();
+#endif
 }
 
 QString TextSelectionController::selectedText() const

@@ -81,6 +81,9 @@ src/
 modules/
   rich-media/     media playback and embedding - separately licensed, see
                   its README; same engine//ui/ split as src/
+platform/
+  android/        the Android app: only what a phone adds, see its CLAUDE.md;
+                  changes it needs in src/ sit behind OPENPDF_MOBILE
 .claude/testing/  unit tests and harnesses for the pure parts of engine/
 ```
 

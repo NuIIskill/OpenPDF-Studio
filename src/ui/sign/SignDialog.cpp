@@ -8,7 +8,11 @@
 
 #include <QAction>
 #include <QButtonGroup>
+#ifdef OPENPDF_MOBILE
+#include "FileAccess.hpp"
+#else
 #include <QFileDialog>
+#endif
 #include <QFileInfo>
 #include <QFontInfo>
 #include <QFrame>
@@ -36,7 +40,7 @@ constexpr int   kMaxImageDim = 1600;
 
 QPixmap colorSwatch(const QColor &color)
 {
-    QPixmap px(40, 20);
+    QPixmap px = Theme::blankPixmap(40, 20);
     px.fill(Qt::transparent);
     QPainter p(&px);
     p.setRenderHint(QPainter::Antialiasing);
@@ -176,6 +180,9 @@ QWidget *SignDialog::buildTabs()
     m_tabBar->addIconTab(QStringLiteral("signature"), tr("Add signature"));
     m_tabBar->addIconTab(QStringLiteral("shield-check"), tr("Sign digitally"));
     if (!SignatureManager::available()) {
+#ifdef OPENPDF_MOBILE
+        m_tabBar->setTabVisible(1, false);
+#endif
         m_tabBar->setTabEnabled(1, false);
         m_tabBar->setTabToolTip(1, tr("Not available in this build"));
     }
@@ -466,7 +473,11 @@ void SignDialog::onChooseImage()
     QStringList patterns;
     for (const QByteArray &fmt : QImageReader::supportedImageFormats())
         patterns << QStringLiteral("*.") + QString::fromLatin1(fmt);
+#ifdef OPENPDF_MOBILE
+    const QString path = FileAccess::openFile(
+#else
     const QString path = QFileDialog::getOpenFileName(
+#endif
         this, tr("Import signature image"), QString(),
         tr("Images (%1)").arg(patterns.join(QLatin1Char(' '))));
     if (path.isEmpty()) return;

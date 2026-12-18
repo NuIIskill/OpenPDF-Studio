@@ -54,6 +54,9 @@ private:
     void activate(int index);
     void updateCounter();
     void updateOverlays();
+#ifdef OPENPDF_MOBILE
+    [[nodiscard]] bool isNear(int page) const;
+#endif
     void positionPanel();
     void startSearch(const QString &needle);
     void addMatches(int search, int page, const QList<QRectF> &rects);

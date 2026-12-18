@@ -53,6 +53,7 @@ public:
     bool isSelected() const { return m_selected; }
     void setSelected(bool v) { m_selected = v; m_check->setVisible(v); applyStyle(v); }
     const QString &iconName() const { return m_iconName; }
+    void setTitleSize(int pixels) { m_titleSize = pixels; applyStyle(m_selected); }
 
 Q_SIGNALS:
     void clicked();
@@ -84,8 +85,8 @@ private:
             m_check->setStyleSheet(QStringLiteral(
                 "background:#2563EB; border-radius:10px; color:white; font-size:12px; font-weight:700;"));
             m_titleLabel->setStyleSheet(dk
-                ? QStringLiteral("font-size:12px; font-weight:600; color:#93C5FD;")
-                : QStringLiteral("font-size:12px; font-weight:600; color:#1D4ED8;"));
+                ? QStringLiteral("font-size:%1px; font-weight:600; color:#93C5FD;").arg(m_titleSize)
+                : QStringLiteral("font-size:%1px; font-weight:600; color:#1D4ED8;").arg(m_titleSize));
             m_descLabel->setStyleSheet(dk
                 ? QStringLiteral("font-size:10px; color:#60A5FA;")
                 : QStringLiteral("font-size:10px; color:#2563EB;"));
@@ -95,8 +96,8 @@ private:
             setStyleSheet(QStringLiteral(
                 "OptionCard { border:1px solid %1; border-radius:8px; background:%2; }").arg(bdr, bg));
             m_titleLabel->setStyleSheet(dk
-                ? QStringLiteral("font-size:12px; font-weight:600; color:#D0D0D0;")
-                : QStringLiteral("font-size:12px; font-weight:600; color:#111827;"));
+                ? QStringLiteral("font-size:%1px; font-weight:600; color:#D0D0D0;").arg(m_titleSize)
+                : QStringLiteral("font-size:%1px; font-weight:600; color:#111827;").arg(m_titleSize));
             m_descLabel->setStyleSheet(dk
                 ? QStringLiteral("font-size:10px; color:#9CA3AF;")
                 : QStringLiteral("font-size:10px; color:#6B7280;"));
@@ -108,5 +109,6 @@ private:
     QLabel *m_descLabel  { nullptr };
     QLabel *m_check      { nullptr };
     QString m_iconName;
+    int     m_titleSize  { 12 };
     bool    m_selected   { false };
 };

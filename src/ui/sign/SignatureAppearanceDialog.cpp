@@ -4,7 +4,11 @@
 #include "ui/widgets/Divider.hpp"
 
 #include <QComboBox>
+#ifdef OPENPDF_MOBILE
+#include "FileAccess.hpp"
+#else
 #include <QFileDialog>
+#endif
 #include <QFileInfo>
 #include <QFrame>
 #include <QGridLayout>
@@ -220,8 +224,13 @@ QString SignatureAppearanceDialog::profileName() const
 
 void SignatureAppearanceDialog::chooseLogo()
 {
+#ifdef OPENPDF_MOBILE
+    const QString path = FileAccess::openFile(this, tr("Choose logo"), QString(),
+                                                      tr("PNG images (*.png)"));
+#else
     const QString path = QFileDialog::getOpenFileName(this, tr("Choose logo"), QString(),
                                                       tr("PNG images (*.png)"));
+#endif
     if (path.isEmpty()) return;
     QImageReader reader(path);
     const QSize size = reader.size();

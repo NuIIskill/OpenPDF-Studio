@@ -1,6 +1,7 @@
 #include "ui/edit/TextBoxFrame.hpp"
 
 #include <cmath>
+#include <utility>
 #include "ui/edit/InlineEditor.hpp"
 
 #include <QDebug>
@@ -462,9 +463,20 @@ void TextBoxFrame::moveEvent(QMoveEvent *e)
 
 int TextBoxFrame::handleSize() const
 {
+#ifdef OPENPDF_MOBILE
+    return kH;
+#endif
     const QRect in = innerRect();
     return qBound(3, qMin(in.width(), in.height()) / 3, kH);
 }
+
+#ifdef OPENPDF_MOBILE
+bool TextBoxFrame::sizesAt(const QPoint &pos) const
+{
+    const Handle h = hitTest(pos);
+    return m_decorations && h != Handle::None && h != Handle::Move;
+}
+#endif
 
 TextBoxFrame::Handle TextBoxFrame::hitTest(const QPoint &p) const
 {
@@ -474,6 +486,30 @@ TextBoxFrame::Handle TextBoxFrame::hitTest(const QPoint &p) const
     if (in.adjusted(grip, grip, -grip, -grip).contains(p))
         return Handle::None;
 
+#ifdef OPENPDF_MOBILE
+    // A finger takes the handle closest to it.
+    constexpr int reach = 18;
+    const struct { Handle handle; QPoint at; } handles[] = {
+        { Handle::NW, in.topLeft() },     { Handle::NE, in.topRight() },
+        { Handle::SW, in.bottomLeft() },  { Handle::SE, in.bottomRight() },
+        { Handle::N, { in.center().x(), in.top() } }, { Handle::S, { in.center().x(), in.bottom() } },
+        { Handle::W, { in.left(), in.center().y() } }, { Handle::E, { in.right(), in.center().y() } },
+    };
+    // The middle of an edge without a handle of its own moves the box.
+    const bool midHandles = qMin(in.width(), in.height()) >= 40;
+    Handle nearest = Handle::Move;
+    int least = reach + 1;
+    for (const auto &h : handles) {
+        if (!midHandles && (h.handle == Handle::N || h.handle == Handle::S
+                            || h.handle == Handle::W || h.handle == Handle::E)) continue;
+        const int away = (h.at - p).manhattanLength();
+        if (away < least) {
+            least = away;
+            nearest = h.handle;
+        }
+    }
+    return nearest;
+#endif
     const int zone = handleSize() + 2;
     const auto nearTo = [zone](int a, int b) { return qAbs(a - b) <= zone; };
     const bool hL  = nearTo(p.x(), in.left()),     hR = nearTo(p.x(), in.right());
@@ -509,7 +545,11 @@ void TextBoxFrame::mousePressEvent(QMouseEvent *e)
 {
     if (!m_decorations) { e->ignore(); return; }
     if (e->button() == Qt::LeftButton) {
+#ifdef OPENPDF_MOBILE
+        const Handle h = std::exchange(m_moveNext, false) ? Handle::Move : hitTest(e->pos());
+#else
         const Handle h = hitTest(e->pos());
+#endif
         if (h != Handle::None) {
             e->accept();
             startDrag(h, e->globalPosition().toPoint());
@@ -645,6 +685,10 @@ bool TextBoxFrame::eventFilter(QObject *watched, QEvent *event)
     auto *me = static_cast<QMouseEvent *>(event);
     const QPoint inFrame = m_editor->viewport()->mapTo(this, me->pos());
 
+#ifdef OPENPDF_MOBILE
+    // A finger on the text means the text, also at its edge.
+    if (m_drag == Handle::None) return QWidget::eventFilter(watched, event);
+#endif
     if (m_drag == Handle::None && hitTest(inFrame) == Handle::None)
         return QWidget::eventFilter(watched, event);
 

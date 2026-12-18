@@ -529,6 +529,17 @@ bool PdfiumBackend::hasSelectableText(int page) const
     FPDF_TEXTPAGE tp = readText(page);
     const int chars = tp ? FPDFText_CountChars(tp) : 0;
 
+#ifdef OPENPDF_MOBILE
+    // A page of a few words or none at all is no scan while nothing else is on it, and
+    // reading it would keep a finger waiting.
+    if (chars < 16) {
+        FPDF_PAGE pg = tp ? readPage(page) : nullptr;
+        const int objects = pg ? FPDFPage_CountObjects(pg) : -1;
+        for (int i = 0; i < objects; ++i)
+            if (FPDFPageObj_GetType(FPDFPage_GetObject(pg, i)) != FPDF_PAGEOBJ_TEXT) return false;
+        return objects >= 0;
+    }
+#endif
     return chars >= 16;
 }
 

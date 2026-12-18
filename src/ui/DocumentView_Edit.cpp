@@ -433,6 +433,15 @@ void DocumentView::setEditMode(bool on)
     else if (m_tool == Tool::Text) m_edit.readScansNear(currentPage());
 }
 
+#ifdef OPENPDF_MOBILE
+bool DocumentView::scanUnread(int page) const
+{
+    const PdfBackend *backend = m_src->backend();
+    return backend && m_src->worker() && m_ocrEngine && m_ocrEngine->isReady() && !backend->hasScanText(page)
+        && (!backend->hasSelectableText(page) || backend->scanBelowText(page));
+}
+#endif
+
 QRectF DocumentView::editBounds() const
 {
     return m_edit.activeEditPage >= 0 ? m_edit.activeEditBounds : QRectF();

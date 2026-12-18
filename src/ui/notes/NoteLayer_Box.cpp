@@ -199,6 +199,14 @@ void NoteLayer::showPopup(const QString &id)
     QPoint pos = marker->geometry().topRight() + QPoint(8, -6);
     if (pos.x() + m_popup->width() > canvasRect.right())
         pos.setX(marker->x() - m_popup->width() - 8);
+#ifdef OPENPDF_MOBILE
+    // Neither side has room for it on a phone, so it lies below the marker.
+    if (pos.x() < canvasRect.left()) {
+        pos = marker->geometry().bottomLeft() + QPoint(0, 8);
+        pos.setX(qBound(canvasRect.left() + 4, pos.x(),
+                        qMax(canvasRect.left() + 4, canvasRect.right() - m_popup->width() - 4)));
+    }
+#endif
     pos.setY(qBound(canvasRect.top(), pos.y(),
                     qMax(canvasRect.top(), canvasRect.bottom() - m_popup->height())));
     m_popup->move(pos);

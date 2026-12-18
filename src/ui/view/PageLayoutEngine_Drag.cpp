@@ -191,6 +191,9 @@ void PageLayoutEngine::stripDragText()
             || m_preview.edits != m_drag.start || !shownMatchesState(page))
         return;
     const bool isTiled = tiled(page);
+#ifdef OPENPDF_MOBILE
+    if (isTiled) m_tiles.dropOlder(page, wantedTile(page, false), m_zoom, it->version);
+#endif
     if (isTiled && !m_tiles.current(page, m_zoom, it->version)) return;
     if (!isTiled && (it->pixmap.size() != fullPixels(page)
                      || !qFuzzyCompare(it->pixmap.devicePixelRatio(), m_canvas->devicePixelRatioF())))

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drawn after resources/icons/logo.svg: its 256 units are the visible 72 of 108 points. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="384" android:viewportHeight="384">
+    <group android:translateX="64" android:translateY="64">
+        <path android:fillType="evenOdd" android:fillColor="#0F172A" android:fillAlpha="0.045"
+            android:pathData="M77.68 130.6 A50.32 59.72 0 1 1 178.32 130.6 A50.32 59.72 0 1 1 77.68 130.6 Z M99.72 130.6 A28.28 41.48 0 1 1 156.28 130.6 A28.28 41.48 0 1 1 99.72 130.6 Z" />
+        <path android:fillType="evenOdd" android:fillColor="#0F172A" android:fillAlpha="0.045"
+            android:pathData="M76.85 130.6 A51.15 60.55 0 1 1 179.15 130.6 A51.15 60.55 0 1 1 76.85 130.6 Z M100.55 130.6 A27.45 40.65 0 1 1 155.45 130.6 A27.45 40.65 0 1 1 100.55 130.6 Z" />
+        <path android:fillType="evenOdd" android:fillColor="#0F172A" android:fillAlpha="0.045"
+            android:pathData="M76.02 130.6 A51.98 61.38 0 1 1 179.98 130.6 A51.98 61.38 0 1 1 76.02 130.6 Z M101.38 130.6 A26.62 39.82 0 1 1 154.62 130.6 A26.62 39.82 0 1 1 101.38 130.6 Z" />
+        <path android:fillType="evenOdd" android:fillColor="#0F172A" android:fillAlpha="0.045"
+            android:pathData="M75.18 130.6 A52.82 62.22 0 1 1 180.82 130.6 A52.82 62.22 0 1 1 75.18 130.6 Z M102.22 130.6 A25.78 38.98 0 1 1 153.78 130.6 A25.78 38.98 0 1 1 102.22 130.6 Z" />
+        <path android:fillType="evenOdd" android:fillColor="#0F172A" android:fillAlpha="0.045"
+            android:pathData="M74.35 130.6 A53.65 63.05 0 1 1 181.65 130.6 A53.65 63.05 0 1 1 74.35 130.6 Z M103.05 130.6 A24.95 38.15 0 1 1 152.95 130.6 A24.95 38.15 0 1 1 103.05 130.6 Z" />
+        <path android:fillType="evenOdd" android:fillColor="#0F172A" android:fillAlpha="0.045"
+            android:pathData="M73.52 130.6 A54.48 63.88 0 1 1 182.48 130.6 A54.48 63.88 0 1 1 73.52 130.6 Z M103.88 130.6 A24.12 37.32 0 1 1 152.12 130.6 A24.12 37.32 0 1 1 103.88 130.6 Z" />
+        <path android:fillType="evenOdd"
+            android:pathData="M75.6 128 A52.4 61.8 0 1 1 180.4 128 A52.4 61.8 0 1 1 75.6 128 Z M101.8 128 A26.2 39.4 0 1 1 154.2 128 A26.2 39.4 0 1 1 101.8 128 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="0" android:startY="66.2" android:endX="0" android:endY="189.8">
+                    <item android:offset="0" android:color="#E2E8F0" />
+                    <item android:offset="1" android:color="#CBD5E1" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:fillType="evenOdd"
+            android:pathData="M75.6 126.7 A52.4 61.15 0 1 1 180.4 126.7 A52.4 61.15 0 1 1 75.6 126.7 Z M101.8 126.7 A26.2 38.75 0 1 1 154.2 126.7 A26.2 38.75 0 1 1 101.8 126.7 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="0" android:startY="65.55" android:endX="0" android:endY="187.85">
+                    <item android:offset="0" android:color="#FFFFFF" />
+                    <item android:offset="1" android:color="#F1F5F9" />
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+</vector>

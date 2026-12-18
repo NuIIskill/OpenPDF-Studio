@@ -6,6 +6,7 @@
 #include "ui/panels/LeftSidebar.hpp"
 #include "ui/panels/RightSidebar.hpp"
 #include "ui/organizer/PdfOrganizerDialog.hpp"
+#include "ui/export/ExportCopy.hpp"
 #include "ui/export/ExportDialog.hpp"
 #include "ui/export/Exporting.hpp"
 #include "ui/export/Printing.hpp"
@@ -20,6 +21,8 @@
 #include "ui/bookmarks/BookmarkPanel.hpp"
 
 #include <QMessageBox>
+
+#include <memory>
 
 void MainWindow::onModeSelected(const QString &mode)
 {
@@ -60,7 +63,23 @@ void MainWindow::onModeSelected(const QString &mode)
         DocumentView *dv = currentDocView();
         if (!PermissionGate::request(dv, PermissionGate::Action::Assemble, this)) return;
 
+#ifdef OPENPDF_MOBILE
+        // The content file lacks unsaved notes and drawings, so organize a staged copy.
+        std::shared_ptr<ExportCopy> staged;
+        if (dv && dv->pageCount() > 0) {
+            staged = std::make_shared<ExportCopy>(dv);
+            if (staged->path().isEmpty()) {
+                const QString refusal = dv->saveRefusal();
+                QMessageBox::warning(this, tr("Save failed"),
+                                     refusal.isEmpty() ? dv->displayName() : refusal);
+                return;
+            }
+        }
+        auto *dlg = new PdfOrganizerDialog(staged ? staged->path() : QString{}, this);
+        connect(dlg, &QObject::destroyed, this, [staged] {});
+#else
         auto *dlg = new PdfOrganizerDialog(dv ? dv->contentFile() : QString{}, this);
+#endif
         if (dv) {
             dlg->setTargetPath(dv->currentFile());
             dlg->setWorkingCopy(dv->newWorkingCopy());

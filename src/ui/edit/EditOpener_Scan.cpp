@@ -480,7 +480,12 @@ void EditOpener::readScansNear(int page)
     // The scans in view are read before the text tool clicks them, the one shown first.
     PdfBackend *backend = m_src->backend();
     if (!backend || !m_src->worker() || !m_ocr || !m_ocr->isReady()) return;
+#ifdef OPENPDF_MOBILE
+    // Read one at a time, a page next to it would only keep the finger waiting.
+    for (const int near : { page }) {
+#else
     for (const int near : { page + 1, page - 1, page }) {
+#endif
         if (near < 0 || near >= m_src->pageCount() || m_scansAsked.contains(near)) continue;
         m_scansAsked.insert(near);
         if ((!backend->hasSelectableText(near) || backend->scanBelowText(near)) && !backend->hasScanText(near))

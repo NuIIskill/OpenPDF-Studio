@@ -321,6 +321,19 @@ bool PageTiles::current(int page, int zoom, int version) const
     return true;
 }
 
+#ifdef OPENPDF_MOBILE
+void PageTiles::dropOlder(int page, const QRect &shown, int zoom, int version)
+{
+    const auto tiles = m_tiles.find(page);
+    if (tiles == m_tiles.end()) return;
+    for (auto it = tiles->begin(); it != tiles->end(); ) {
+        if ((it->zoom == zoom && it->version == version) || it->pixels.intersects(shown)) { ++it; continue; }
+        release(it->widget.data());
+        it = tiles->erase(it);
+    }
+}
+#endif
+
 void PageTiles::keepOnly(int page, const QRect &pixels)
 {
     const auto tiles = m_tiles.find(page);

@@ -5,6 +5,11 @@
 #include "ui/settings/SettingCheckBox.hpp"
 #include "ui/settings/ShortcutRow.hpp"
 
+#ifdef OPENPDF_MOBILE
+#  include "DefaultApp.hpp"
+#  include "LastExit.hpp"
+#endif
+
 #include <QAbstractButton>
 #include <QComboBox>
 #include <QDateTime>
@@ -133,6 +138,9 @@ void SettingsPanel::buildAdvancedDiagnostics(QVBoxLayout *vl)
     m_logLevelCombo->setEnabled(m_debugLogCheck->isChecked());
     connect(m_debugLogCheck, &QAbstractButton::toggled,
             m_logLevelCombo, &QWidget::setEnabled);
+#ifdef OPENPDF_MOBILE
+    LastExit::addRow(cl);
+#endif
 }
 
 void SettingsPanel::buildAdvancedReset(QVBoxLayout *vl)
@@ -191,6 +199,9 @@ QWidget *SettingsPanel::buildAdvancedPage()
     QWidget *page = nullptr;
     QVBoxLayout *vl = buildScrollPage(page, tr("Advanced"), tr("Advanced settings for OpenPDF Studio."));
 
+#ifdef OPENPDF_MOBILE
+    DefaultApp::addRow(addSettingsCard(vl, QCoreApplication::translate("MainWindow", "Default PDF Application")));
+#endif
     buildAdvancedUpdates(vl);
     buildAdvancedInterface(vl);
     buildAdvancedDiagnostics(vl);

@@ -19,13 +19,22 @@
 #include "app/AppSettings.hpp"
 #include "app/SessionStore.hpp"
 
+#ifdef OPENPDF_MOBILE
+#include "FileAccess.hpp"
+#else
 #include <QFileDialog>
+#endif
+#include <QDir>
 #include <QFileInfo>
 #include <QMessageBox>
 
 void MainWindow::onOpenFile(OpenMode mode)
 {
+#ifdef OPENPDF_MOBILE
+    const QString path = FileAccess::openFile(
+#else
     const QString path = QFileDialog::getOpenFileName(
+#endif
         this, tr("Open Document"), {}, Importing::openFilter());
     if (path.isEmpty()) return;
     openPath(path, mode);
@@ -54,6 +63,9 @@ void MainWindow::openPath(const QString &path, OpenMode mode)
         appendPages(path, QFileInfo(path).fileName());
         return;
     }
+#ifdef OPENPDF_MOBILE
+    if (const int open = tabOf(path); open >= 0) return onTabActivated(open);
+#endif
 
     // A new tab is only made when the current one already holds a document.
     DocumentView *dv = currentDocView();
@@ -76,6 +88,15 @@ void MainWindow::openPath(const QString &path, OpenMode mode)
     m_appSettings->addRecentFile(path);
     m_appSettings->sync();
 }
+
+#ifdef OPENPDF_MOBILE
+int MainWindow::tabOf(const QString &path) const
+{
+    for (int i = 0; i < m_docViews.size(); ++i)
+        if (m_docViews.at(i)->pageCount() > 0 && m_docViews.at(i)->currentFile() == path) return i;
+    return -1;
+}
+#endif
 
 bool MainWindow::appendPages(const QString &pdf, const QString &shownName)
 {
@@ -158,7 +179,17 @@ void MainWindow::restoreSession()
     const QList<SessionStore::OpenDocument> documents =
         m_recovery->offerAbandonedDocuments();
     int first = -1;
+#ifdef OPENPDF_MOBILE
+    // A document the app was started with is the one to look at.
+    DocumentView *const asked = currentDocView() && currentDocView()->pageCount() > 0 ? currentDocView() : nullptr;
+#endif
     for (const SessionStore::OpenDocument &doc : documents) {
+#ifdef OPENPDF_MOBILE
+        if (!doc.dirty && tabOf(doc.target) >= 0) {
+            SessionRecovery::discard(doc);
+            continue;
+        }
+#endif
         DocumentView *dv = currentDocView();
         if (!dv || dv->pageCount() > 0) dv = addDocView();
 
@@ -176,10 +207,20 @@ void MainWindow::restoreSession()
         }
 
         const int page = doc.page;
+#ifdef OPENPDF_MOBILE
+        dv->setProperty("resumePage", page);
+#else
         QMetaObject::invokeMethod(dv, [dv, page] { dv->goToPage(page); },
                                   Qt::QueuedConnection);
+#endif
         if (first < 0) first = m_docViews.indexOf(dv);
+#ifdef OPENPDF_MOBILE
+        if (doc.front) first = m_docViews.indexOf(dv);
+#endif
     }
+#ifdef OPENPDF_MOBILE
+    if (asked) first = m_docViews.indexOf(asked);
+#endif
     if (first >= 0) onTabActivated(first);
 
     m_recovery->begin();
@@ -188,7 +229,18 @@ void MainWindow::restoreSession()
 bool MainWindow::saveDocument(DocumentView *dv, const QString &path)
 {
     if (!dv || path.isEmpty()) return false;
+#ifdef OPENPDF_MOBILE
+    // Asked for another place before anything is written and counts as saved.
+    if (!FileAccess::writableOrTell(path)) return saveDocument(dv, askSavePath(dv));
+#endif
     if (dv->saveToFile(path)) {
+#ifdef OPENPDF_MOBILE
+        const bool sent = FileAccess::publish(path);
+        dv->setUnsent(!sent);
+        if (!sent) return saveElsewhere(dv, path);
+        // A copy made because the original could only be read is the one to come back to.
+        m_appSettings->addRecentFile(path);
+#endif
         const int i = m_docViews.indexOf(dv);
         if (i >= 0) m_topToolbar->setTabLabel(i, dv->displayName());
         m_saveIndicator->flash(QFileInfo(path).fileName());
@@ -214,10 +266,36 @@ bool MainWindow::saveDocument(DocumentView *dv, const QString &path)
     return false;
 }
 
+#ifdef OPENPDF_MOBILE
+bool MainWindow::saveElsewhere(DocumentView *dv, const QString &path)
+{
+    QMessageBox::warning(
+        this, tr("Save failed"),
+        tr("Could not write \"%1\".\n\nThe file may be write-protected or "
+           "open in another program. The document is unchanged. Try saving "
+           "it under a different name.")
+            .arg(QFileInfo(path).fileName()));
+    const QString other = askSavePath(dv);
+    return saveDocument(dv, other);
+}
+#endif
+
 QString MainWindow::askSavePath(DocumentView *dv)
 {
+#ifdef OPENPDF_MOBILE
+    // Android makes the file as soon as a place is chosen, it would stay empty.
+    if (dv->pageCount() <= 0) return {};
+#endif
+#ifdef OPENPDF_MOBILE
+    QString suggested = dv->suggestedSavePath();
+    if (suggested.isEmpty()) suggested = dv->currentFile();
+    if (suggested.isEmpty()) suggested = QStringLiteral("Dokument.pdf");
+    return FileAccess::saveFile(this, tr("Save PDF As"), suggested,
+                                        tr("PDF files (*.pdf)"));
+#else
     return QFileDialog::getSaveFileName(this, tr("Save PDF As"), dv->suggestedSavePath(),
                                         tr("PDF files (*.pdf)"));
+#endif
 }
 
 void MainWindow::onSave()

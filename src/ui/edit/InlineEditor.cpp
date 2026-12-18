@@ -629,9 +629,21 @@ void InlineEditor::setTextFont(const QString &family, bool bold, bool italic,
 
 void InlineEditor::mousePressEvent(QMouseEvent *e)
 {
+#ifdef OPENPDF_MOBILE
+    // On selected text Qt would begin its own drag, which fails on Android.
+    QTextCursor selected = textCursor();
+    const int anchor = selected.anchor();
+    if (usesEngineLayout() && selected.hasSelection()) {
+        selected.clearSelection();
+        setTextCursor(selected);
+    }
+#endif
     QTextEdit::mousePressEvent(e);
     if (!usesEngineLayout() || e->button() != Qt::LeftButton) return;
     m_goalXPt = -1.0;
+#ifdef OPENPDF_MOBILE
+    if (e->modifiers() & Qt::ShiftModifier) moveCursorTo(anchor, false);
+#endif
     moveCursorTo(positionAt(e->position().toPoint()),
                  e->modifiers() & Qt::ShiftModifier);
 }
@@ -660,8 +672,26 @@ QVariant InlineEditor::inputMethodQuery(Qt::InputMethodQuery query) const
 {
     if (usesEngineLayout() && query == Qt::ImCursorRectangle)
         return caretRectPx(textCursor().position()).translated(viewport()->pos());
+#ifdef OPENPDF_MOBILE
+    if (usesEngineLayout() && query == Qt::ImAnchorRectangle)
+        return caretRectPx(textCursor().anchor()).translated(viewport()->pos());
+#endif
     return QTextEdit::inputMethodQuery(query);
 }
+
+#ifdef OPENPDF_MOBILE
+QVariant InlineEditor::inputMethodQuery(Qt::InputMethodQuery query, QVariant argument) const
+{
+    const bool place = argument.userType() == QMetaType::QPointF || argument.userType() == QMetaType::QPoint;
+    if (usesEngineLayout() && place
+            && (query == Qt::ImCursorPosition || query == Qt::ImAbsolutePosition)) {
+        const int position = positionAt(argument.toPointF().toPoint() - viewport()->pos());
+        return query == Qt::ImAbsolutePosition ? position : position - textCursor().block().position();
+    }
+    if (!argument.isValid()) return inputMethodQuery(query);
+    return QTextEdit::inputMethodQuery(query, argument);
+}
+#endif
 
 void InlineEditor::keyPressEvent(QKeyEvent *e)
 {
@@ -754,6 +784,11 @@ void InlineEditor::focusOutEvent(QFocusEvent *e)
         return;
     }
     QTextEdit::focusOutEvent(e);
+#ifdef OPENPDF_MOBILE
+    // A list to pick from is a window of its own here, and when it goes, so does
+    // the focus for a moment. Leaving the app ends the edit elsewhere.
+    if (e->reason() == Qt::ActiveWindowFocusReason) return;
+#endif
 
     if (focusInFormatting()) return;
     if (!m_committing) {

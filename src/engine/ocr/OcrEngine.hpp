@@ -85,11 +85,17 @@ public:
 
 private:
     void release();
+    bool usable() const;
     QTransform setPage(const QImage &pageImage, qreal renderScale, QImage *straight = nullptr) const;
     void readMissedRows(QList<Line> &lines, const QImage &straight, qreal renderScale, int &paragraph,
                         const std::function<bool()> &cancelled) const;
 
+#ifdef OPENPDF_MOBILE
+    void load() const;
+    mutable void *m_api { nullptr };  // a hundred MB, so loaded with the first scan only
+#else
     void   *m_api   { nullptr };
+#endif
     bool    m_ready { false };
     bool    m_tried { false };
     QString m_languages;

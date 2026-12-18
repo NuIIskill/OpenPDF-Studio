@@ -36,6 +36,9 @@ OcrSearch::~OcrSearch()
 
 int OcrSearch::threads()
 {
+#ifdef OPENPDF_MOBILE
+    return 1;
+#endif
     // Each reader holds its own Tesseract of about 100 MB.
     return std::clamp(QThread::idealThreadCount() / 4, 1, 3);
 }
@@ -44,7 +47,11 @@ qreal OcrSearch::scaleFor(const QSizeF &pageSizePts)
 {
     // Tesseract reads best at 300 dpi; a poster is read at what stays affordable.
     constexpr qreal kScale     = 300.0 / 72.0;
+#ifdef OPENPDF_MOBILE
+    constexpr qreal kMaxPixels = 12e6;  // 300 dpi up to a page a little over A4, about 150 MB less memory
+#else
     constexpr qreal kMaxPixels = 36e6;
+#endif
     const qreal area = pageSizePts.width() * pageSizePts.height();
     return area > 0.0 ? std::min(kScale, std::sqrt(kMaxPixels / area)) : kScale;
 }

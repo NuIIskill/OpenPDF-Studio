@@ -114,7 +114,7 @@ QFrame *DrawBar::makeSeparator(QWidget *parent)
 
 QIcon DrawBar::makeDotIcon(qreal diameter, const QColor &color)
 {
-    QPixmap pixmap(20, 20);
+    QPixmap pixmap = Theme::blankPixmap(20, 20);
     pixmap.fill(Qt::transparent);
     QPainter painter(&pixmap);
     painter.setRenderHint(QPainter::Antialiasing);
@@ -128,7 +128,7 @@ QIcon DrawBar::makeDotIcon(qreal diameter, const QColor &color)
 
 QIcon DrawBar::makeColorIcon(const QColor &color, bool dark)
 {
-    QPixmap pixmap(26, 26);
+    QPixmap pixmap = Theme::blankPixmap(26, 26);
     pixmap.fill(Qt::transparent);
     QPainter painter(&pixmap);
     painter.setRenderHint(QPainter::Antialiasing);

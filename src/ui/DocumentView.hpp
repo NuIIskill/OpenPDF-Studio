@@ -84,6 +84,7 @@ public:
     bool   removeSignature(const QString &field);
     void   clearDocument();
     void   setZoom(int percent);
+    void   zoomAt(int percent, const QPoint &viewportAnchor);
     void   zoomSharply(int percent);
     int    zoomPercent() const;
     void   setZoomSettings(int step, bool ctrlWheel, bool toPointer,
@@ -91,6 +92,7 @@ public:
     void   setTool(Tool tool);
 
     void   setActiveToolId(const QString &toolId);
+    QString activeToolId() const { return m_activeToolId; }
     void   setEditMode(bool on);
     void   setViewMode(ViewMode mode);
     bool   saveToFile(const QString &path);
@@ -166,7 +168,13 @@ public:
     bool        writeTimeline(const QString &path);
     bool        adoptTimeline(const QString &path);
     bool        resumeTimeline(const QString &archive, const QString &target);
+#ifdef OPENPDF_MOBILE
+    bool        hasUnsavedEdits()  const { return m_unsent || m_journal.hasUnsavedEdits(); }
+    // Saved here, but the document it came from did not take it.
+    void        setUnsent(bool on) { m_unsent = on; }
+#else
     bool        hasUnsavedEdits()  const { return m_journal.hasUnsavedEdits(); }
+#endif
     bool        pdfRenderingAvailable() const;
     QList<DocxPage> allPageContent(const QList<int> &pages, const DocxExportOptions &options,
                                    const std::function<bool(int, int)> &progress = {});
@@ -180,6 +188,12 @@ public:
     QString     selectedText() const;
     void        linkSelection();
     void        copySelectedText();
+#ifdef OPENPDF_MOBILE
+    bool        hasTextAt(const QPoint &canvasPos) const { return m_edit.hasTextAt(canvasPos); }
+    DocumentWorker *worker() const { return m_src->worker(); }
+    bool        scanUnread(int page) const;
+    void        finishTyping() { if (m_editorFrame->isVisible()) commitCurrentEdit(m_editorFrame->currentText()); }
+#endif
     void        openFind();
     QList<NoteData> notes() const;
     NoteLayer *noteLayer() const { return m_noteLayer; }
@@ -329,6 +343,7 @@ private:
 
     int     m_lastReportedPage { -1 };
     Tool    m_tool      { Tool::Select };
+    QString m_activeToolId;
     bool    m_editMode  { false };
 
     ZoomController *m_zoomCtl { nullptr };
@@ -351,6 +366,9 @@ private:
     QUndoStack *m_undoStack      { nullptr };
 
     OcrEngine *m_ocrEngine { nullptr };
+#ifdef OPENPDF_MOBILE
+    bool m_unsent { false };
+#endif
 
     void discardEditHistory();
 

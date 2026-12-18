@@ -74,6 +74,12 @@ public:
     bool   movingBox() const { return m_drag == Handle::Move; }
     void   holdDragForZoom();
     void   pickUp(const QPoint &globalPos);
+#ifdef OPENPDF_MOBILE
+    bool   sizesAt(const QPoint &pos) const;
+    void   moveNext() { m_moveNext = true; }
+    // Closed only to open over other text, it stays the one that is typed into.
+    void   keepFocusHidden(bool on) { m_keepsFocus = on; }
+#endif
     void   setPaintHidden(bool on);
     bool   paintHidden() const { return m_paintHidden; }
     bool   renderingTurned() const { return m_renderingTurned; }
@@ -95,6 +101,9 @@ Q_SIGNALS:
 
 protected:
 
+#ifdef OPENPDF_MOBILE
+    bool focusNextPrevChild(bool next) override { return m_keepsFocus || QWidget::focusNextPrevChild(next); }
+#endif
     bool eventFilter(QObject *watched, QEvent *event) override;
     void paintEvent(QPaintEvent *) override;
     void mousePressEvent(QMouseEvent *) override;
@@ -104,8 +113,13 @@ protected:
     void moveEvent(QMoveEvent *e) override;
 
 private:
+#ifdef OPENPDF_MOBILE
+    static constexpr int kH   = 10;
+    static constexpr int kPad = 22;
+#else
     static constexpr int kH   = 8;
     static constexpr int kPad = 14;
+#endif
 
     enum class Handle { None, Move, NE, E, SE, S, SW, W, NW, N };
 
@@ -151,6 +165,10 @@ private:
     QPointF       m_innerTopLeft;
     bool          m_hasInnerTopLeft { false };
 
+#ifdef OPENPDF_MOBILE
+    bool          m_moveNext { false };
+    bool          m_keepsFocus { false };
+#endif
     bool          m_userSized { false };
     bool          m_dragSized { false };
     bool          m_paintHidden { false };

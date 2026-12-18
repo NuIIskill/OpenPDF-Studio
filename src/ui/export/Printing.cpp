@@ -1,9 +1,13 @@
 #include "ui/export/Printing.hpp"
 
+#ifdef OPENPDF_MOBILE
+#include "FileAccess.hpp"
+#endif
 #include "ui/DocumentView.hpp"
 #include "ui/protect/PermissionGate.hpp"
 
 #ifdef HAVE_QT_PRINT
+#include "ui/edit/TextBoxFrame.hpp"
 #include "ui/export/ExportCopy.hpp"
 #include "ui/export/PrintDialog.hpp"
 
@@ -17,6 +21,18 @@ void Printing::run(QWidget *parent, DocumentView *view)
 {
 #ifdef HAVE_QT_PRINT
     if (!view || view->contentFile().isEmpty() || view->pageCount() <= 0) return;
+
+#ifdef Q_OS_ANDROID
+    // No dialog of this app takes the focus from an open text box, so it is taken here.
+    if (auto *box = view->findChild<TextBoxFrame *>(); box && box->isVisible())
+        Q_EMIT box->committed(box->currentText());
+    ExportCopy staged(view);
+    if (staged.path().isEmpty()
+            || !FileAccess::print(staged.path(), QFileInfo(view->currentFile()).completeBaseName(),
+                                  view->pageCount()))
+        QMessageBox::warning(parent, tr("Print"), tr("The document could not be printed."));
+    return;
+#endif
 
     QApplication::setOverrideCursor(Qt::WaitCursor);
     ExportCopy copy(view);

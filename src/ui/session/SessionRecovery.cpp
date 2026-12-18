@@ -7,11 +7,14 @@
 #include <QDateTime>
 #include <QDebug>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QMessageBox>
 #include <QPointer>
 #include <QPushButton>
 #include <QStringList>
 #include <QTimer>
+
+#include <algorithm>
 
 namespace {
 
@@ -41,6 +44,12 @@ SessionRecovery::SessionRecovery(QWidget *parent)
     m_archiveTimer->setSingleShot(true);
     m_archiveTimer->setInterval(kArchiveMs);
     connect(m_archiveTimer, &QTimer::timeout, this, &SessionRecovery::writeArchives);
+#ifdef OPENPDF_MOBILE
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+        SessionStore::setAway(state != Qt::ApplicationActive);
+        syncManifest();
+    });
+#endif
 }
 
 SessionRecovery::~SessionRecovery()
@@ -52,7 +61,16 @@ QList<SessionStore::OpenDocument> SessionRecovery::offerAbandonedDocuments()
 {
     const QList<SessionStore::OpenDocument> abandoned =
         SessionStore::takeAbandonedDocuments();
+#ifdef OPENPDF_MOBILE
+    // Ended by Android in the background it goes on where the user left it. After a
+    // crash it asks, so that a document that is to blame can be left out.
+    if (abandoned.isEmpty() || !SessionStore::lastCrashed()) {
+        SessionStore::forgetAbandonedDocuments();
+        return abandoned;
+    }
+#else
     if (abandoned.isEmpty()) return {};
+#endif
 
     QStringList names;
     for (const SessionStore::OpenDocument &doc : abandoned) {
@@ -65,12 +83,20 @@ QList<SessionStore::OpenDocument> SessionRecovery::offerAbandonedDocuments()
     box.setWindowTitle(tr("Restore Session"));
     box.setText(tr("OpenPDF Studio did not shut down properly last time."));
     box.setInformativeText(tr("Restore the documents that were open?"));
+#ifdef OPENPDF_MOBILE
+    box.setInformativeText(names.join(QLatin1Char('\n')) + QStringLiteral("\n\n")
+                           + box.informativeText());
+#else
     box.setDetailedText(names.join(QLatin1Char('\n')));
+#endif
     QPushButton *restore = box.addButton(tr("Restore"), QMessageBox::AcceptRole);
     box.addButton(tr("Discard"), QMessageBox::DestructiveRole);
     box.setDefaultButton(restore);
     box.setEscapeButton(restore);
     box.exec();
+#ifdef OPENPDF_MOBILE
+    SessionStore::forgetAbandonedDocuments();
+#endif
 
     if (box.clickedButton() != restore) {
         for (const SessionStore::OpenDocument &doc : abandoned) discard(doc);
@@ -106,6 +132,9 @@ void SessionRecovery::watch(DocumentView *view)
             [this, view] { noteChange(view); });
     connect(view, &DocumentView::fileOpened, this,
             [this, view] { dropCopy(view); });
+#ifdef OPENPDF_MOBILE
+    connect(view, &DocumentView::fileOpened, this, &SessionRecovery::syncManifest, Qt::QueuedConnection);
+#endif
     connect(view, &QObject::destroyed, this, [this, view] {
         m_views.removeAll(view);
         dropCopy(view);
@@ -276,6 +305,11 @@ void SessionRecovery::syncManifest()
         doc.history = m_copies.value(view).archive;
         doc.page    = view->currentPage();
         doc.dirty   = view->hasUnsavedEdits();
+#ifdef OPENPDF_MOBILE
+        doc.front   = view->isVisibleTo(view->window());
+        // Not looked at since it was restored, it still has to go there.
+        if (const QVariant page = view->property("resumePage"); page.isValid()) doc.page = page.toInt();
+#endif
         if (doc.target.isEmpty() && doc.content.isEmpty() && doc.history.isEmpty()) continue;
         documents.append(doc);
     }

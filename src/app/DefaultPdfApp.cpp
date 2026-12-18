@@ -10,6 +10,10 @@
 
 #include <iterator>
 
+#ifdef OPENPDF_MOBILE
+#  include "DefaultApp.hpp"
+#endif
+
 #ifdef Q_OS_WIN
 #  ifndef NOMINMAX
 #    define NOMINMAX
@@ -48,7 +52,7 @@ State currentState()
                                                          : State::NotDefault;
 }
 
-#else
+#elif !defined(OPENPDF_MOBILE)
 
 constexpr auto kDesktopId = "openpdf-studio.desktop";
 constexpr auto kPdfMime   = "application/pdf";
@@ -67,7 +71,11 @@ QString xdgMime()
 
 void query(QObject *context, std::function<void(State)> done)
 {
-#ifdef Q_OS_WIN
+#if defined(OPENPDF_MOBILE)
+    const DefaultApp::State now = DefaultApp::state();
+    answerLater(context, std::move(done), now == DefaultApp::State::Unknown ? State::Unknown
+                                        : now == DefaultApp::State::Ours ? State::Default : State::NotDefault);
+#elif defined(Q_OS_WIN)
     answerLater(context, std::move(done), currentState());
 #else
     const QString tool = xdgMime();
@@ -101,7 +109,9 @@ void query(QObject *context, std::function<void(State)> done)
 
 bool makeDefault()
 {
-#ifdef Q_OS_WIN
+#if defined(OPENPDF_MOBILE)
+    return DefaultApp::choose();
+#elif defined(Q_OS_WIN)
     const QString exe = QDir::toNativeSeparators(QCoreApplication::applicationFilePath());
     const QString progId = QLatin1String(kProgId);
 

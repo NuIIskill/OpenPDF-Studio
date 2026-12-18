@@ -35,6 +35,10 @@ public:
     bool current(int page, int zoom, int version) const;
 
     void keepOnly(int page, const QRect &pixels);
+#ifdef OPENPDF_MOBILE
+    // Lets go of tiles out of sight that missed a change, so they do not hold up the ones shown.
+    void dropOlder(int page, const QRect &shown, int zoom, int version);
+#endif
     void rescale(qreal ratio);
     void adopt(QLabel *pageLabel, int page, const QRect &area, const QImage &image, qreal dpr,
                int zoom, int version, const QSize &pageSize);

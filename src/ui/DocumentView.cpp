@@ -68,6 +68,11 @@ void DocumentView::setZoom(int percent)
     m_zoomCtl->setZoom(percent);
 }
 
+void DocumentView::zoomAt(int percent, const QPoint &viewportAnchor)
+{
+    m_zoomCtl->zoomAt(percent, viewportAnchor);
+}
+
 void DocumentView::zoomSharply(int percent)
 {
     m_zoomCtl->zoomSharply(percent);
@@ -173,6 +178,7 @@ void DocumentView::setTool(Tool tool)
 
 void DocumentView::setActiveToolId(const QString &toolId)
 {
+    m_activeToolId = toolId;
     for (PageOverlay *overlay : std::as_const(m_overlays))
         overlay->setActiveTool(toolId);
     // An overlay's tool runs on the select tool and takes the page's clicks and pointer.
@@ -255,8 +261,14 @@ int DocumentView::currentPage() const
     int best = 0;
     int bestVisible = -1;
     for (int i = 0; i < pageLabelCount(); ++i) {
-        const int y0 = pageLabel(i)->pos().y();
-        const int y1 = y0 + pageLabel(i)->height();
+#ifdef OPENPDF_MOBILE
+        const QRect place = m_viewMode == ViewMode::Grid ? m_layoutEngine->gridCard(i)
+                                                         : pageLabel(i)->geometry();
+#else
+        const QRect place = pageLabel(i)->geometry();
+#endif
+        const int y0 = place.y();
+        const int y1 = y0 + place.height();
         if (y0 >= bottom) break;
 
         const int visible = qMin(y1, bottom) - qMax(y0, top);
@@ -591,7 +603,13 @@ bool DocumentView::pressOnPage(QMouseEvent *me, const QPoint &cvsPos, bool textT
     const bool   shift  = me->modifiers() & Qt::ShiftModifier;
 
     if (textTool) {
-        if (m_editorFrame->isVisible() && m_editorFrame->geometry().contains(cvsPos))
+#ifdef OPENPDF_MOBILE
+        // The room for fingers around the open box may lie over other text.
+        const QRect box = m_editorFrame->innerCanvasRect().toAlignedRect();
+#else
+        const QRect box = m_editorFrame->geometry();
+#endif
+        if (m_editorFrame->isVisible() && box.contains(cvsPos))
             return false;
 
         if (!m_editorFrame->isVisible()) m_edit.lastCommittedPage = -1;

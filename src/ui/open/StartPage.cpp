@@ -3,6 +3,7 @@
 #include "app/AppSettings.hpp"
 #include "ui/theme/Theme.hpp"
 
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QDesktopServices>
 #include <QDir>
@@ -76,6 +77,7 @@ void showInFolder(const QString &path)
 #endif
 }
 
+#ifndef OPENPDF_MOBILE
 QString folderText(const QFileInfo &info)
 {
     const QString dir = info.absolutePath();
@@ -86,6 +88,7 @@ QString folderText(const QFileInfo &info)
         return QDir::toNativeSeparators(dir);
     return inHome.split(u'/').join(QStringLiteral(" / "));
 }
+#endif
 
 }
 
@@ -169,8 +172,13 @@ void StartPage::changeEvent(QEvent *e)
 
 void StartPage::retranslateUi()
 {
+#ifdef OPENPDF_MOBILE
+    m_title->setText(QCoreApplication::translate("MainWindow", "Open Document"));
+    m_hint->hide();
+#else
     m_title->setText(tr("Drop a document here"));
     m_hint->setText(tr("or click a tab above to open"));
+#endif
     m_emptyNote->setText(tr("Recently opened files will appear here."));
     m_recentHeading->setText(tr("Recently Opened"));
     m_clear->setText(tr("Clear List"));
@@ -224,7 +232,9 @@ void StartPage::rebuild()
         auto *text = new QVBoxLayout();
         text->setSpacing(2);
         text->addWidget(new ElidedLabel(info.fileName(), "RecentName", row));
+#ifndef OPENPDF_MOBILE
         text->addWidget(new ElidedLabel(folderText(info), "RecentFolder", row));
+#endif
 
         QLabel *opened = passiveLabel("RecentTime", row);
         opened->setText(openedText(recent.opened));
@@ -242,9 +252,14 @@ void StartPage::rebuild()
         connect(row, &QWidget::customContextMenuRequested, this,
                 [this, row, path = recent.path](const QPoint &at) {
             QMenu menu(this);
+#ifdef OPENPDF_MOBILE
+            QAction *location = nullptr;
+#else
             QAction *location = menu.addAction(tr("Open File Location"));
+#endif
             QAction *remove   = menu.addAction(tr("Remove from List"));
             QAction *chosen   = menu.exec(row->mapToGlobal(at));
+            if (!chosen) return;
             if (chosen == location) showInFolder(path);
             else if (chosen == remove) m_settings->removeRecentFile(path);
         });

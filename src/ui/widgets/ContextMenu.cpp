@@ -9,6 +9,9 @@ ContextMenu::ContextMenu(QWidget *parent)
     : QMenu(parent)
 {
     setObjectName(QStringLiteral("ImageMenu"));
+#ifdef OPENPDF_MOBILE
+    setAttribute(Qt::WA_TranslucentBackground);  // no system here cuts the corners off
+#endif
 }
 
 QAction *ContextMenu::addAction(const char *icon, const QString &text)
@@ -26,6 +29,9 @@ QAction *ContextMenu::addDangerAction(const char *icon, const QString &text)
 void ContextMenu::initStyleOption(QStyleOptionMenuItem *option, const QAction *action) const
 {
     QMenu::initStyleOption(option, action);
+#ifdef OPENPDF_MOBILE
+    option->text = option->text.section(u'\t', 0, 0);  // fingers have no use for the keys
+#endif
     if (!action->isEnabled()) return;
     const QColor text = action == m_danger ? Theme::dangerColor()
                                            : option->palette.color(QPalette::ButtonText);

@@ -21,13 +21,18 @@ public:
 
     void offer(Kind kind);
     void forgetShown() { m_shown.clear(); }
+#ifdef OPENPDF_MOBILE
+    void reposition();  // clear of the open text box
+#endif
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
     static QString keyOf(Kind kind);
+#ifndef OPENPDF_MOBILE
     void reposition();
+#endif
 
     QLabel *m_icon { nullptr };
     QLabel *m_text { nullptr };

@@ -7,7 +7,11 @@
 
 #include <QDialog>
 #include <QFile>
+#ifdef OPENPDF_MOBILE
+#include "FileAccess.hpp"
+#else
 #include <QFileDialog>
+#endif
 #include <QFontDatabase>
 #include <QFrame>
 #include <QGridLayout>
@@ -155,7 +159,11 @@ public:
 private:
     void addFromFile()
     {
+#ifdef OPENPDF_MOBILE
+        const QString path = FileAccess::openFile(
+#else
         const QString path = QFileDialog::getOpenFileName(
+#endif
             this, SignerTrust::tr("Choose a certificate"), QString(),
             SignerTrust::tr("Certificates (*.cer *.crt *.pem *.der);;All files (*)"));
         if (path.isEmpty()) return;

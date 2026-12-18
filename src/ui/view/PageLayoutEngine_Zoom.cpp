@@ -139,6 +139,10 @@ PageLayoutEngine::ZoomRenders PageLayoutEngine::planZoomRenders(
                 askLevel(page, zoom, wantedArea(page, view, scale), wantedArea(page, roomy, scale),
                          out.wanted);
     }
+#ifdef OPENPDF_MOBILE
+    // Two fingers stop between the wheel's steps; pictures for those would only fill the memory.
+    return out;
+#endif
     if (m_worker) {
         // One step out and three in the direction the zoom went last are asked
         // for once the view is done; while idle up to twenty steps in and ten out

@@ -6,6 +6,10 @@
 #include "ui/organizer/OrganizerThumbnails.hpp"
 #include "ui/organizer/PageCard.hpp"
 
+#ifdef OPENPDF_MOBILE
+#  include "PageDrag.hpp"
+#endif
+
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QScrollArea>
@@ -13,7 +17,11 @@
 #include <QToolButton>
 #include <QLabel>
 #include <QFrame>
+#ifdef OPENPDF_MOBILE
+#include "FileAccess.hpp"
+#else
 #include <QFileDialog>
+#endif
 #include <QMessageBox>
 #include <QPixmap>
 #include <QPainter>
@@ -112,13 +120,21 @@ QWidget *PdfOrganizerDialog::buildToolbar()
     m_addPdfBtn->setPopupMode(QToolButton::MenuButtonPopup);
     auto *addMenu = new QMenu(m_addPdfBtn);
     addMenu->addAction(tr("Open PDF file…"), this, [this]() {
+#ifdef OPENPDF_MOBILE
+        const QString p = FileAccess::openFile(
+#else
         const QString p = QFileDialog::getOpenFileName(
+#endif
             this, tr("Open PDF"), {}, tr("PDF files (*.pdf)"));
         if (!p.isEmpty()) addPdfPages(p);
     });
     m_addPdfBtn->setMenu(addMenu);
     connect(m_addPdfBtn, &QToolButton::clicked, this, [this]() {
+#ifdef OPENPDF_MOBILE
+        const QString p = FileAccess::openFile(
+#else
         const QString p = QFileDialog::getOpenFileName(
+#endif
             this, tr("Open PDF"), {}, tr("PDF files (*.pdf)"));
         if (!p.isEmpty()) addPdfPages(p);
     });
@@ -211,6 +227,10 @@ QWidget *PdfOrganizerDialog::buildInfoBar()
     close->setFixedSize(24, 24);
     close->setObjectName(QStringLiteral("OrgInfoClose"));
     connect(close, &QPushButton::clicked, m_infoBar, &QWidget::hide);
+#ifdef OPENPDF_MOBILE
+    // A finger on a card scrolls, pages move with the buttons above.
+    m_infoBar->hide();
+#endif
     h->addWidget(close);
 
     return m_infoBar;
@@ -528,6 +548,15 @@ void PdfOrganizerDialog::startDrag(int fromIndex)
     m_pages[fromIndex].selected = false;
     m_cards[fromIndex]->setSelected(false);
     updateSelectionButtons();
+
+#ifdef OPENPDF_MOBILE
+    // Qt's own drag fails on Android.
+    new PageDrag(m_cards[fromIndex], m_scroll,
+                 { [this](const QPoint &at) { return dropIndexAt(at); },
+                   [this](int index) { return m_cards[index]->geometry(); },
+                   [this, fromIndex](int to) { moveCardTo(fromIndex, to); } });
+    return;
+#endif
 
     auto *mime = new QMimeData;
     mime->setData(QStringLiteral("application/x-page-index"),

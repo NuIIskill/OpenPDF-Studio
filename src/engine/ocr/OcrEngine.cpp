@@ -12,6 +12,7 @@
 #endif
 
 #include <QDebug>
+#include <QFile>
 #include <QStringList>
 #include <QtMath>
 #include <algorithm>
@@ -111,6 +112,10 @@ void OcrEngine::refresh()
     m_tried     = true;
     m_languages = wanted;
     release();
+#ifdef OPENPDF_MOBILE
+    m_ready = !wanted.isEmpty();
+    return;
+#endif
 
     auto *api = new tesseract::TessBaseAPI();
 
@@ -148,6 +153,39 @@ void OcrEngine::refresh()
     delete api;
 #endif
 }
+
+bool OcrEngine::usable() const
+{
+#if defined(HAVE_TESSERACT) && defined(OPENPDF_MOBILE)
+    if (m_ready && !m_api) load();
+    return m_api;
+#else
+    return m_ready;
+#endif
+}
+
+#if defined(HAVE_TESSERACT) && defined(OPENPDF_MOBILE)
+void OcrEngine::load() const
+{
+    // The models stay in the package, where only Qt can read them.
+    const auto read = [](const char *name, std::vector<char> *data) {
+        QFile file(QString::fromUtf8(name));
+        if (!file.open(QIODevice::ReadOnly)) return false;
+        data->resize(size_t(file.size()));
+        return file.read(data->data(), file.size()) == file.size();
+    };
+    auto *api = new tesseract::TessBaseAPI();
+    const QByteArray dir = OcrLanguages::dataDir().toUtf8() + '/';
+    if (api->Init(dir.constData(), 0, m_languages.toLatin1().constData(), tesseract::OEM_DEFAULT,
+                  nullptr, 0, nullptr, nullptr, false, read) != 0) {
+        qWarning() << "[OCR] Tesseract init failed" << dir << m_languages;
+        delete api;
+        return;
+    }
+    api->SetVariable("thresholding_method", "2");
+    m_api = api;
+}
+#endif
 
 void OcrEngine::release()
 {
@@ -383,7 +421,7 @@ QList<OcrEngine::Line> OcrEngine::recognizeLines(const QImage &pageImage,
     QList<Line> lines;
 
 #ifdef HAVE_TESSERACT
-    if (!m_ready || pageImage.isNull() || renderScale <= 0.0) return lines;
+    if (!usable() || pageImage.isNull() || renderScale <= 0.0) return lines;
 
     auto *api = static_cast<tesseract::TessBaseAPI *>(m_api);
     QImage straight;
@@ -657,7 +695,7 @@ QList<OcrEngine::Table> OcrEngine::recognizeTables(const QImage &pageImage,
     QList<Table> result;
 
 #ifdef HAVE_TESSERACT
-    if (!m_ready || pageImage.isNull() || renderScale <= 0.0) return result;
+    if (!usable() || pageImage.isNull() || renderScale <= 0.0) return result;
 
     auto *api = static_cast<tesseract::TessBaseAPI *>(m_api);
 
@@ -715,7 +753,7 @@ QList<OcrEngine::Table> OcrEngine::recognizeTables(const QImage &pageImage,
 QString OcrEngine::recognizeImage(const QImage &image) const
 {
 #ifdef HAVE_TESSERACT
-    if (!m_ready || image.isNull()) return {};
+    if (!usable() || image.isNull()) return {};
 
     auto *api = static_cast<tesseract::TessBaseAPI *>(m_api);
 
@@ -740,7 +778,7 @@ QString OcrEngine::recognizeImage(const QImage &image) const
 QString OcrEngine::recognizeLine(const QImage &image, int dpi) const
 {
 #ifdef HAVE_TESSERACT
-    if (!m_ready || image.isNull()) return {};
+    if (!usable() || image.isNull()) return {};
     auto *api = static_cast<tesseract::TessBaseAPI *>(m_api);
     const QImage img = image.convertToFormat(QImage::Format_RGB888);
     api->SetImage(img.bits(), img.width(), img.height(),

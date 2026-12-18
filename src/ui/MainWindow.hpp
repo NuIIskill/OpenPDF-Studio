@@ -40,6 +40,10 @@ public:
     [[nodiscard]] TopToolbar   *topToolbar()   const { return m_topToolbar;   }
     [[nodiscard]] LeftSidebar  *leftSidebar()  const { return m_leftSidebar;  }
     [[nodiscard]] RightSidebar *rightSidebar() const { return m_rightSidebar; }
+#ifdef OPENPDF_MOBILE
+    void saveAs() { onSaveAs(); }
+    int  tabOf(const QString &path) const;
+#endif
     [[nodiscard]] StatusBar    *statusBar()    const { return m_statusBar;    }
 
     enum class OpenMode { NewTab, Replace, Append };
@@ -107,6 +111,9 @@ private:
     bool appendPages(const QString &pdf, const QString &shownName);
     QString askSavePath(DocumentView *dv);
     bool saveDocument(DocumentView *dv, const QString &path);
+#ifdef OPENPDF_MOBILE
+    bool saveElsewhere(DocumentView *dv, const QString &path);
+#endif
     bool confirmAndSave(DocumentView *dv);
     void setEditMode(bool on);
     void openTextPanel();

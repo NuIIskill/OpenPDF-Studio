@@ -23,7 +23,13 @@ QString loadStyleSheet();
 void apply(const QString &mode);
 
 QPixmap renderSvg(const QString &name, const QColor &color,
+#ifdef OPENPDF_MOBILE
+                  int size, qreal dpr = 0.0);  // 0: the screen's
+#else
                   int size, qreal dpr = 1.0);
+#endif
+
+QPixmap blankPixmap(int width, int height);
 
 QIcon makeIcon(const QString &name,
                const QColor &normal   = IconNormal,

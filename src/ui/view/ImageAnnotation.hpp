@@ -18,6 +18,9 @@ public:
     explicit ImageAnnotation(const QString &imagePath, QWidget *parent = nullptr);
 
     void setEditActive(bool on);
+#ifdef OPENPDF_MOBILE
+    bool isEditActive() const { return m_editActive; }
+#endif
     void setOriginalPixmap(const QPixmap &px);
 
     void setDragArea(const QRect &allPages) { m_dragArea = allPages; }
@@ -59,13 +62,23 @@ private:
     void updateScaledPixmap();
     void followPointer();
     void take();
+#ifdef OPENPDF_MOBILE
+    static constexpr int RESIZE_SZ = 18;  // for a finger
+#else
     static constexpr int RESIZE_SZ = 12;
+#endif
     static constexpr int GRIP_SZ   = 9;
     static constexpr int DELETE_SZ = 22;
     static constexpr int MIN_W = 40;
     static constexpr int MIN_H = 30;
 
+#ifdef OPENPDF_MOBILE
+public:
+#endif
     bool isInResizeHandle(const QPoint &p) const;
+#ifdef OPENPDF_MOBILE
+private:
+#endif
 
     QPixmap      m_shown;
     bool         m_showing   { false };

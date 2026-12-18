@@ -1,6 +1,9 @@
 #include "ui/settings/SettingsPanel.hpp"
 #include "app/AppConfig.hpp"
 #include "app/LogFile.hpp"
+#ifdef OPENPDF_MOBILE
+#  include "Logo.hpp"
+#endif
 
 #include <QAbstractButton>
 #include <QLabel>
@@ -15,7 +18,11 @@ QWidget *SettingsPanel::buildAboutPage()
     vbox->setSpacing(10);
     vbox->setAlignment(Qt::AlignCenter);
 
+#ifdef OPENPDF_MOBILE
+    auto *logo = new Logo(page);
+#else
     auto *logo = new QLabel(QStringLiteral("O"), page);
+#endif
     logo->setObjectName(QStringLiteral("AppLogo"));
     logo->setFixedSize(56, 56);
     logo->setAlignment(Qt::AlignCenter);

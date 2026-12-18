@@ -14,6 +14,28 @@
 
 /// Card and grid geometry of the page organizer.
 namespace OrgConst {
+#ifdef OPENPDF_MOBILE
+    inline int CARD_W    = 220;
+    inline int CARD_H    = 265;
+    inline int THUMB_W   = 172;
+    inline int THUMB_H   = 210;
+    inline int RENDER_DPI = 96;
+    inline int COL_GAP   = 16;
+    inline int ROW_GAP   = 16;
+    inline int GRID_PAD  = 20;
+
+    // As on the desktop, or as narrow as two cards beside each other need.
+    inline void fit(int width)
+    {
+        const bool narrow = width < 2 * 220 + 3 * 20;
+        GRID_PAD = narrow ? 12 : 20;
+        COL_GAP  = narrow ? 12 : 16;
+        CARD_W   = narrow ? (width - 2 * GRID_PAD - COL_GAP) / 2 : 220;
+        THUMB_W  = narrow ? CARD_W - 20 : 172;
+        THUMB_H  = THUMB_W * 210 / 172;
+        CARD_H   = THUMB_H + 55;
+    }
+#else
     constexpr int CARD_W    = 220;
     constexpr int CARD_H    = 265;
     constexpr int THUMB_W   = 172;
@@ -22,6 +44,7 @@ namespace OrgConst {
     constexpr int COL_GAP   = 16;
     constexpr int ROW_GAP   = 16;
     constexpr int GRID_PAD  = 20;
+#endif
 }
 
 /// 2-column × 3-row dot-grid grip icon, painted directly.
@@ -130,10 +153,22 @@ protected:
         if (e->button() == Qt::LeftButton) {
             m_dragStart = e->pos();
             m_dragArmed = true;
+#ifndef OPENPDF_MOBILE
             Q_EMIT clicked(m_index, e->modifiers());
+#endif
         }
         QFrame::mousePressEvent(e);
     }
+
+#ifdef OPENPDF_MOBILE
+    // A finger that slides the pages must not change what is selected.
+    void mouseReleaseEvent(QMouseEvent *e) override
+    {
+        if (m_dragArmed && rect().contains(e->pos())) Q_EMIT clicked(m_index, e->modifiers());
+        m_dragArmed = false;
+        QFrame::mouseReleaseEvent(e);
+    }
+#endif
 
     void mouseMoveEvent(QMouseEvent *e) override
     {

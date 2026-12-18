@@ -177,6 +177,9 @@ void FormFieldPanel::buildKinds(QVBoxLayout *root)
 void FormFieldPanel::buildProperties(QVBoxLayout *root)
 {
     auto *scroll = new QScrollArea(this);
+#ifdef OPENPDF_MOBILE
+    scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+#endif
     scroll->setObjectName(QStringLiteral("FormFieldScroll"));
     scroll->setWidgetResizable(true);
     scroll->setFrameShape(QFrame::NoFrame);
@@ -444,6 +447,10 @@ void FormFieldPanel::showRows()
     else
         m_hint->setText(tr("Drag a field onto the page, or draw one on the page. Click a field "
                            "to change it, drag it to move it, drag a corner to resize it, Delete removes it."));
+#ifdef OPENPDF_MOBILE
+    // On a phone there is room for the kinds or for what the field is, not for both.
+    m_kindList->setVisible(!picked || window()->width() >= 700);
+#endif
     m_hint->setVisible(!picked);
     m_props->setVisible(picked);
     m_remove->setVisible(picked);

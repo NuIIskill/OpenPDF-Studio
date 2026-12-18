@@ -1,5 +1,9 @@
 #include "ui/MainWindow.hpp"
 
+#ifdef OPENPDF_MOBILE
+#include "FileAccess.hpp"
+#endif
+
 #include "ui/DocumentView.hpp"
 #include "ui/bars/FormatBar.hpp"
 #include "ui/bars/StatusBar.hpp"
@@ -19,6 +23,7 @@
 #include <QDragEnterEvent>
 #include <QFileInfo>
 #include <QStackedWidget>
+#include <QTimer>
 
 QList<MainWindow *> MainWindow::s_windows;
 
@@ -133,7 +138,11 @@ void MainWindow::attachView(DocumentView *dv, int index)
                     onTabActivated(i);
                     return;
                 }
+#ifdef OPENPDF_MOBILE
+            openPath(FileAccess::refreshed(path));
+#else
             openPath(path);
+#endif
         });
 
     m_topToolbar->insertTab(index, dv->pageCount() > 0 ? dv->displayName() : QString());
@@ -214,6 +223,9 @@ void MainWindow::sendTab(int index, MainWindow *target, int targetIndex)
 
 void MainWindow::pullOutTab(int index, const QPoint &windowPos)
 {
+#ifdef OPENPDF_MOBILE
+    return;
+#endif
     if (index < 0 || index >= m_docViews.size() || m_docViews.size() < 2) return;
 
     auto *window = new MainWindow(m_appSettings, this);
@@ -250,6 +262,14 @@ void MainWindow::onTabActivated(int index)
     m_topToolbar->setCurrentTab(index);
 
     const DocumentView *dv = m_docViews[index];
+#ifdef OPENPDF_MOBILE
+    // Once the page has been fitted to the screen, which starts at the top.
+    if (const QVariant page = dv->property("resumePage"); page.isValid())
+        QTimer::singleShot(300, m_docViews[index], [view = m_docViews[index], page]() {
+            view->goToPage(page.toInt());
+            view->setProperty("resumePage", QVariant());
+        });
+#endif
 
     m_statusBar->setPageInfo(dv->currentPage() + 1,
                              dv->pageCount() > 0 ? dv->pageCount() : 1);

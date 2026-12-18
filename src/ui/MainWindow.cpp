@@ -30,6 +30,9 @@
 #include "ui/theme/Theme.hpp"
 #include "app/AppSettings.hpp"
 #include "app/DefaultPdfApp.hpp"
+#ifdef OPENPDF_MOBILE
+#  include "DefaultApp.hpp"
+#endif
 #include "app/UpdateChecker.hpp"
 #include "drm/LicenseNotice.hpp"
 
@@ -52,7 +55,9 @@ MainWindow::MainWindow(AppSettings *settings, MainWindow *origin)
     : m_appSettings(settings)
 {
     setWindowTitle(QStringLiteral("OpenPDF Studio"));
+#ifndef OPENPDF_MOBILE
     setMinimumSize(1280, 800);
+#endif
     setAcceptDrops(true);
     s_windows.append(this);
     m_recovery = origin ? origin->m_recovery : new SessionRecovery(this);
@@ -71,7 +76,9 @@ MainWindow::MainWindow(AppSettings *settings, MainWindow *origin)
 
     if (!m_first) return;
     QTimer::singleShot(0, this, &MainWindow::showLicenseNotices);
+#ifndef OPENPDF_MOBILE
     QTimer::singleShot(0, this, &MainWindow::checkForUpdates);
+#endif
 }
 
 MainWindow::~MainWindow()
@@ -144,6 +151,9 @@ void MainWindow::offerDefaultPdfApp()
         box->setWindowTitle(tr("Default PDF Application"));
         box->setText(tr("OpenPDF Studio is not your default application for PDF files. "
                         "Would you like to make it the default?"));
+#ifdef OPENPDF_MOBILE
+        box->setInformativeText(DefaultApp::how());
+#endif
         if (DefaultPdfApp::needsSystemSettings())
             box->setInformativeText(tr("Windows then opens its settings for default apps, "
                                        "where you choose OpenPDF Studio for PDF files."));
@@ -498,6 +508,10 @@ void MainWindow::setEditMode(bool on)
 void MainWindow::setRightSidebarCollapsed(bool collapsed)
 {
     m_rightSidebarCollapsed = collapsed;
+#ifdef OPENPDF_MOBILE
+    m_rightSidebar->setVisible(!collapsed);
+    return;
+#endif
     if (collapsed) {
         m_rightSidebar->hide();
         m_rightSidebar->setFixedWidth(0);

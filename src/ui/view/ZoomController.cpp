@@ -109,6 +109,12 @@ void ZoomController::setZoom(int percent)
     applyZoom(percent, QPoint(vp->width() / 2, vp->height() / 2));
 }
 
+void ZoomController::zoomAt(int percent, const QPoint &viewportAnchor)
+{
+    finishWaiting();
+    applyZoom(percent, viewportAnchor);
+}
+
 void ZoomController::updateScrollRange()
 {
     if (m_layout) m_layout->activate();

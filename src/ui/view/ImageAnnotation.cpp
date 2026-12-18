@@ -161,6 +161,11 @@ void ImageAnnotation::paintEvent(QPaintEvent *)
 
 bool ImageAnnotation::isInResizeHandle(const QPoint &pt) const
 {
+#ifdef OPENPDF_MOBILE
+    // Up to 36 points for a finger, but never more than a quarter of the picture.
+    const int reach = qMin(36, qMin(width(), height()) / 2);
+    return QRect(width() - reach, height() - reach, reach, reach).contains(pt);
+#endif
     return QRect(width() - RESIZE_SZ - 6, height() - RESIZE_SZ - 6,
                  RESIZE_SZ + 6, RESIZE_SZ + 6).contains(pt);
 }

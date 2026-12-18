@@ -134,6 +134,9 @@ FindController::FindController(PageCanvas *canvas, QWidget *viewport,
     m_overlayTimer->setSingleShot(true);
     m_overlayTimer->setInterval(60);
     connect(m_overlayTimer, &QTimer::timeout, this, &FindController::updateOverlays);
+#ifdef OPENPDF_MOBILE
+    canvas->canvasWidget()->installEventFilter(this);
+#endif
 
     connectWorker();
 
@@ -282,6 +285,9 @@ void FindController::updateOverlays()
         const Match &match = m_matches[index];
         const QLabel *label = m_canvas->pageLabel(match.page);
         if (!label) return;
+#ifdef OPENPDF_MOBILE
+        if (index != m_active && !isNear(match.page)) return;
+#endif
 
         for (const QRectF &rect : match.rects) {
             if (used >= kMaxOverlays) break;
@@ -312,6 +318,15 @@ void FindController::updateOverlays()
     for (int i = used; i < m_overlays.size(); ++i)
         m_overlays[i]->hide();
 }
+
+#ifdef OPENPDF_MOBILE
+// Placing every match of a long document again, with each page that gets drawn, stutters on a phone.
+bool FindController::isNear(int page) const
+{
+    const QRect seen(-m_canvas->canvasWidget()->pos(), m_viewport->size());
+    return m_canvas->pageLabel(page)->geometry().intersects(seen.adjusted(0, -seen.height(), 0, seen.height()));
+}
+#endif
 
 void FindController::positionPanel()
 {
@@ -356,6 +371,11 @@ bool FindController::eventFilter(QObject *watched, QEvent *event)
 {
     if (watched == m_bar && event->type() == QEvent::Resize)
         placeProgress();
+#ifdef OPENPDF_MOBILE
+    if (event->type() == QEvent::Move && watched == m_canvas->canvasWidget()
+        && !m_matches.isEmpty() && !m_overlayTimer->isActive())
+        m_overlayTimer->start();
+#endif
     if (watched == m_edit && event->type() == QEvent::KeyPress) {
         auto *key = static_cast<QKeyEvent *>(event);
         if (key->key() == Qt::Key_Escape) {

@@ -24,7 +24,7 @@ static QIcon makeAlignIcon(std::initializer_list<float> widths,
                            const QColor &color = QColor(0x37, 0x41, 0x51))
 {
     const int S = 16, pad = 2, barH = 2, gap = 3;
-    QPixmap px(S, S);
+    QPixmap px = Theme::blankPixmap(S, S);
     px.fill(Qt::transparent);
     QPainter p(&px);
     p.setRenderHint(QPainter::Antialiasing, false);
@@ -48,7 +48,7 @@ static QIcon makeAlignIcon(std::initializer_list<float> widths,
 static QIcon makeListIcon(bool ordered, const QColor &color = QColor(0x37, 0x41, 0x51))
 {
     const int S = 16, pad = 2;
-    QPixmap px(S, S);
+    QPixmap px = Theme::blankPixmap(S, S);
     px.fill(Qt::transparent);
     QPainter p(&px);
     p.setRenderHint(QPainter::Antialiasing);
@@ -76,7 +76,7 @@ static QIcon makeListIcon(bool ordered, const QColor &color = QColor(0x37, 0x41,
 static QIcon makeIndentIcon(const QColor &color = QColor(0x37, 0x41, 0x51))
 {
     const int S = 16, pad = 2, barH = 2, gap = 3;
-    QPixmap px(S, S);
+    QPixmap px = Theme::blankPixmap(S, S);
     px.fill(Qt::transparent);
     QPainter p(&px);
     p.setBrush(color);
@@ -97,7 +97,7 @@ static QIcon makeIndentIcon(const QColor &color = QColor(0x37, 0x41, 0x51))
 static QIcon makeBoldIcon(const QColor &color = QColor(0x37, 0x41, 0x51))
 {
     const int S = 16;
-    QPixmap px(S, S);
+    QPixmap px = Theme::blankPixmap(S, S);
     px.fill(Qt::transparent);
     QPainter p(&px);
     p.setRenderHint(QPainter::Antialiasing);
@@ -134,7 +134,7 @@ static QIcon makeBoldIcon(const QColor &color = QColor(0x37, 0x41, 0x51))
 static QIcon makeItalicIcon(const QColor &color = QColor(0x37, 0x41, 0x51))
 {
     const int S = 16;
-    QPixmap px(S, S);
+    QPixmap px = Theme::blankPixmap(S, S);
     px.fill(Qt::transparent);
     QPainter p(&px);
     p.setRenderHint(QPainter::Antialiasing);
@@ -155,7 +155,7 @@ static QIcon makeItalicIcon(const QColor &color = QColor(0x37, 0x41, 0x51))
 static QIcon makeUnderlineIcon(const QColor &color = QColor(0x37, 0x41, 0x51))
 {
     const int S = 16;
-    QPixmap px(S, S);
+    QPixmap px = Theme::blankPixmap(S, S);
     px.fill(Qt::transparent);
     QPainter p(&px);
     p.setRenderHint(QPainter::Antialiasing);
@@ -602,7 +602,7 @@ void FormatBar::updateColorSwatch(const QColor &c)
 
     const int swatchW = 14, chevW = 10, gap = 4;
     const int totalW = swatchW + gap + chevW;
-    QPixmap px(totalW, 14);
+    QPixmap px = Theme::blankPixmap(totalW, 14);
     px.fill(Qt::transparent);
     QPainter p(&px);
 

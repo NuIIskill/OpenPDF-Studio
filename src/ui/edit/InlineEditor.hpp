@@ -79,6 +79,11 @@ public:
     TextLayout::Mark lookMark() const;
     void setDocumentKey(const QString &key) { m_documentKey = key; }
 
+#ifdef OPENPDF_MOBILE
+    // Android's handles ask which letter is under them.
+    Q_INVOKABLE QVariant inputMethodQuery(Qt::InputMethodQuery query, QVariant argument) const;
+#endif
+
     void copyAll();
     int charAt(const QPoint &viewportPos) const;
     void setLookAt(int index);

@@ -161,6 +161,10 @@ void SettingsPanel::buildNav(QWidget *, QVBoxLayout *layout)
         m_navItems.append({ btn, iconLbl, textLbl,
                             QLatin1String(items[i].icon), items[i].label });
 
+#ifdef OPENPDF_MOBILE
+        // What only a computer has: a player of one's own, a keyboard, a mouse wheel.
+        btn->setProperty("computerOnly", QByteArrayList{ "play-circle", "keyboard", "zoom-in" }.contains(items[i].icon));
+#endif
         const int navIdx = i;
         connect(btn, &QPushButton::clicked, this, [this, navIdx]() { selectPage(navIdx); });
         layout->addWidget(btn);
@@ -265,6 +269,9 @@ void SettingsPanel::refreshThemeColors()
         if (auto *c = qobject_cast<OptionCard*>(w)) c->setSelected(c->isSelected());
     for (auto *w : m_mediaCards)
         if (auto *c = qobject_cast<OptionCard*>(w)) c->setSelected(c->isSelected());
+#ifdef OPENPDF_MOBILE
+    for (OptionCard *c : findChildren<OptionCard *>()) c->setSelected(c->isSelected());
+#endif
     for (auto *w : m_langRows)
         if (auto *r = qobject_cast<LangRow*>(w)) r->setSelected(r->isSelected());
     if (m_licensePage) m_licensePage->applyTheme();

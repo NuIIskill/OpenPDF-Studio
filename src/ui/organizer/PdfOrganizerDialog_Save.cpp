@@ -2,7 +2,11 @@
 #include "app/PdfPwStore.hpp"
 #include "engine/document/OrganizerWriter.hpp"
 
+#ifdef OPENPDF_MOBILE
+#include "FileAccess.hpp"
+#else
 #include <QFileDialog>
+#endif
 #include <QMessageBox>
 #include <QFileInfo>
 #include <QSet>
@@ -45,12 +49,14 @@ bool PdfOrganizerDialog::writePdf(const WriteGrant &output)
 QList<const PageEntry *> PdfOrganizerDialog::pagesToSave() const
 {
     QList<const PageEntry *> pages;
+#ifndef OPENPDF_MOBILE  // here the selection only says which pages the buttons move or turn
     for (const PageEntry &e : m_pages) {
         if (e.selected)
             pages.append(&e);
     }
     if (!pages.isEmpty())
         return pages;
+#endif
 
     pages.reserve(m_pages.size());
     for (const PageEntry &e : m_pages)
@@ -86,7 +92,11 @@ void PdfOrganizerDialog::saveAs()
         return;
     }
 
+#ifdef OPENPDF_MOBILE
+    const QString outPath = FileAccess::saveFile(
+#else
     const QString outPath = QFileDialog::getSaveFileName(
+#endif
         this, tr("Save PDF As"), m_targetPath, tr("PDF files (*.pdf)"));
     if (outPath.isEmpty() || !m_workingCopy || !writePdf(*m_workingCopy)) return;
     m_resultPath = m_workingCopy->path();

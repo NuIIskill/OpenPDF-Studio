@@ -3,6 +3,9 @@
 #include "ui/DocumentView.hpp"
 #include "ui/widgets/SaveIndicator.hpp"
 #include "ui/export/ExportCopy.hpp"
+#ifdef OPENPDF_MOBILE
+#include "FileAccess.hpp"
+#endif
 #include "app/SafeWrite.hpp"
 #include "engine/export/DocxExporter.hpp"
 #include "engine/export/MarkupExporter.hpp"
@@ -287,5 +290,11 @@ void Exporting::run(QWidget *parent, DocumentView *view, const ExportRequest &re
         return;
     }
 
+#ifdef OPENPDF_MOBILE
+    if (!FileAccess::handOverOutbox(parent)) {
+        indicator->hide();
+        return;
+    }
+#endif
     reportDone(parent, request, indicator, shownName, changes, image, imageName);
 }

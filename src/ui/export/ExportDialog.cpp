@@ -1,4 +1,8 @@
 #include "ui/export/ExportDialog.hpp"
+
+#ifdef OPENPDF_MOBILE
+#include "FileAccess.hpp"
+#endif
 #include "ui/export/ExportFormatList.hpp"
 #include "ui/export/PageRange.hpp"
 #include "ui/theme/Theme.hpp"
@@ -188,7 +192,11 @@ void ExportDialog::updateOptionAvailability()
     m_settingsCard->setVisible(m_selectedFormat != QLatin1String("txt")
                                && m_selectedFormat != QLatin1String("markdown")
                                && m_selectedFormat != QLatin1String("excel"));
+#ifdef OPENPDF_MOBILE
+    m_contentColumn->setVisible(pdf && pdfExportAvailable());
+#else
     m_contentColumn->setVisible(pdf);
+#endif
     m_compressRow->setVisible(!image);
     m_qualityCombo->setEnabled(image || m_compressChk->isChecked());
 
@@ -337,6 +345,9 @@ void ExportDialog::onFormatSelected(const QString &id)
     if (!name.isEmpty())
         name += extensionFor(id);
     m_filenameEdit->setText(name);
+#ifdef OPENPDF_MOBILE
+    m_filenameEdit->setCursorPosition(0);
+#endif
     updateOptionAvailability();
     updateEstimate();
 }
@@ -519,6 +530,9 @@ QWidget *ExportDialog::buildFormatList()
                         open.contains(QLatin1String("documents")));
     m_formats->addFormat(QStringLiteral("pdf"), documentIcon,
                          QStringLiteral("PDF"), tr("Best for sharing and printing"), true);
+#ifdef OPENPDF_MOBILE
+    if (pdfExportAvailable())
+#endif
     m_formats->addFormat(QStringLiteral("pdfa"),
                          Theme::renderSvg(QStringLiteral("export-pdfa"), Qt::transparent, 32, dpr),
                          QStringLiteral("PDF/A"), tr("Long-term archiving"),
@@ -610,22 +624,40 @@ QFrame *ExportDialog::buildFileSection()
     m_locationEdit = new QLineEdit;
     m_locationEdit->setObjectName(QStringLiteral("XInput"));
     if (!m_currentFile.isEmpty())
+#ifdef OPENPDF_MOBILE
+        m_locationEdit->setText(FileAccess::emptyOutbox());
+#else
         m_locationEdit->setText(QFileInfo(m_currentFile).absolutePath());
+#endif
     auto *browse = new QPushButton(tr("Browse…"));
     browse->setObjectName(QStringLiteral("XCancel"));
     browse->setFixedHeight(36);
     browse->setCursor(Qt::PointingHandCursor);
     connect(browse, &QPushButton::clicked, this, &ExportDialog::onBrowse);
+#ifdef OPENPDF_MOBILE
+    // The section already says what it is, so the name gets the whole width, from its start.
+    m_filenameEdit->setAccessibleName(tr("Filename"));
+    m_filenameEdit->setCursorPosition(0);
+    grid->addWidget(m_filenameEdit, 0, 0, 1, 3);
+    // Android asks for the place once the file is written.
+    m_locationEdit->setParent(card);
+    m_locationEdit->hide();
+    browse->setParent(card);
+    browse->hide();
+#else
     grid->addWidget(label(tr("Filename"), "XField"), 0, 0);
     grid->addWidget(m_filenameEdit, 0, 1, 1, 2);
     grid->addWidget(label(tr("Save location"), "XField"), 1, 0);
     grid->addWidget(m_locationEdit, 1, 1);
     grid->addWidget(browse, 1, 2);
+#endif
     grid->setColumnStretch(1, 1);
     body->addLayout(grid);
+#ifndef OPENPDF_MOBILE
     m_openAfterChk = new QCheckBox(tr("Open file after export"));
     body->addWidget(option(m_openAfterChk,
         tr("Automatically open the exported file when the process completes.")));
+#endif
     return card;
 }
 
@@ -697,7 +729,12 @@ QFrame *ExportDialog::buildSettingsSection()
     m_qualityCombo->addItem(tr("Medium"),   60);
     m_qualityCombo->addItem(tr("Low"),      40);
     m_qualityCombo->setCurrentIndex(1);
+#ifdef OPENPDF_MOBILE
+    m_qualityCombo->setMinimumWidth(130);
+    m_qualityCombo->setMaximumWidth(200);
+#else
     m_qualityCombo->setFixedWidth(200);
+#endif
     qRow->addWidget(m_qualityCombo);
     qRow->addStretch(1);
     left->addLayout(qRow);

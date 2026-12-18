@@ -13,6 +13,9 @@ struct OpenDocument {
     QString history;
     int     page  { 0 };
     bool    dirty { false };
+#ifdef OPENPDF_MOBILE
+    bool    front { false };  // the one the user was looking at
+#endif
 };
 
 QString directory();
@@ -42,5 +45,10 @@ void updateSession(const QList<OpenDocument> &documents);
 void endSession();
 
 QList<OpenDocument> takeAbandonedDocuments();
+#ifdef OPENPDF_MOBILE
+void forgetAbandonedDocuments();
+void setAway(bool away);
+bool lastCrashed();
+#endif
 
 }

@@ -75,6 +75,9 @@ public:
     void clearGrid();
     bool gridActive() const { return m_gridActive; }
     void setGridVisibleRect(const QRect &rect);
+#ifdef OPENPDF_MOBILE
+    [[nodiscard]] QRect gridCard(int page) const;
+#endif
 
 Q_SIGNALS:
 
@@ -201,6 +204,9 @@ private:
     void trimLevels(const QList<int> &path, int first, int last);
     QHash<int, int>      m_wholeRenderMs;
     QSet<int>            m_slowToPatch;
+#ifdef OPENPDF_MOBILE
+    int                  m_slowPatches { 0 };  // in a row
+#endif
 
     static constexpr int kSlowPatchMs = 40;
     // A page rendered on every key on the window's thread must take less than a frame.

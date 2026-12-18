@@ -2,6 +2,10 @@
 #include "ui/bars/DocTabBar.hpp"
 #include "ui/widgets/IconButton.hpp"
 #include "ui/theme/Theme.hpp"
+#ifdef OPENPDF_MOBILE
+#  include "Feel.hpp"
+#  include "Logo.hpp"
+#endif
 
 #include <QHBoxLayout>
 #include <QLabel>
@@ -44,6 +48,9 @@ void TopToolbar::flashSaved()
 {
     m_saveBtn->setIconName(QStringLiteral("save"), Theme::Success);
     m_saveFlash->start();
+#ifdef OPENPDF_MOBILE
+    Feel::pulse(Feel::Done);
+#endif
 }
 
 void TopToolbar::refreshTheme()
@@ -205,7 +212,11 @@ void TopToolbar::buildLayout()
     layout->setContentsMargins(12, 0, 12, 0);
     layout->setSpacing(2);
 
+#ifdef OPENPDF_MOBILE
+    auto *logo = new Logo(this);
+#else
     auto *logo = new QLabel(QStringLiteral("O"), this);
+#endif
     logo->setObjectName(QStringLiteral("AppLogo"));
     logo->setFixedSize(32, 32);
     logo->setAlignment(Qt::AlignCenter);

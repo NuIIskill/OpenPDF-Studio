@@ -9,6 +9,7 @@
 
 #include <QApplication>
 #include <QDebug>
+#include <QStyleHints>
 
 App::App(QObject *parent)
     : QObject(parent)
@@ -30,6 +31,10 @@ void App::startup()
     m_mainWindow->show();
 
     m_mainWindow->applyTheme(m_settings->theme());
+#ifdef OPENPDF_MOBILE
+    connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this,
+            [this]() { m_mainWindow->applyTheme(m_settings->theme()); });
+#endif
 }
 
 void App::shutdown()
@@ -49,6 +54,9 @@ AppSettings *App::settings() const
 
 void App::loadSettings()
 {
+#ifdef OPENPDF_MOBILE
+    return;
+#endif
     if (!m_mainWindow || !m_settings->preservePanelLayout())
         return;
 

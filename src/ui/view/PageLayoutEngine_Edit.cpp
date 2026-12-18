@@ -249,6 +249,9 @@ bool PageLayoutEngine::patchPage(int page)
             || it->version != version || known->version != version)
         return false;
     const bool isTiled = tiled(page);
+#ifdef OPENPDF_MOBILE
+    if (isTiled) m_tiles.dropOlder(page, wantedTile(page, false), m_zoom, version);
+#endif
     if (isTiled && !m_tiles.current(page, m_zoom, version)) return false;
     if (!isTiled && !qFuzzyCompare(it->pixmap.devicePixelRatio(), m_canvas->devicePixelRatioF()))
         return false;
@@ -263,7 +266,11 @@ bool PageLayoutEngine::patchPage(int page)
     }
     // A light page, or one where most of it changes, is rendered whole:
     // that is cheaper there and exact.
+#ifdef OPENPDF_MOBILE
+    constexpr int kWorthPatchingMs = kSyncRenderMs;
+#else
     constexpr int kWorthPatchingMs = 60;
+#endif
     const QSize full = fullPixels(page);
     if (!isTiled && m_wholeRenderMs.value(page, kWorthPatchingMs) < kWorthPatchingMs)
         return false;
@@ -383,6 +390,19 @@ void PageLayoutEngine::refreshPage(int page)
         scheduleRender(0);
         return;
     }
+#ifdef OPENPDF_MOBILE
+    // A letter has to show together with its caret, so on a phone too what
+    // changed is drawn at once as long as that stays quick.
+    if (m_worker && !m_slowToPatch.contains(page)) {
+        QElapsedTimer clock;
+        clock.start();
+        const bool patched = patchPage(page);
+        // The first one after a pause is slow anywhere and says little.
+        m_slowPatches = clock.elapsed() >= kSlowPatchMs ? m_slowPatches + 1 : 0;
+        if (m_slowPatches >= 3) m_slowToPatch.insert(page);
+        if (patched) { Q_EMIT pageShown(page); return; }
+    }
+#endif
     if (m_worker && (m_slowToPatch.contains(page)
                      || (!tiled(page) && m_wholeRenderMs.value(page) >= kSyncRenderMs))) {
         const int version = m_pageVersions.value(page);
@@ -452,8 +472,16 @@ void PageLayoutEngine::refreshSoon(int page)
 {
     // Changes of one event round, such as the blank and the first preview
     // of an edit or keys typed quickly, are rendered together.
+#ifdef OPENPDF_MOBILE
+    // Posted events come before the next repaint and timers after it, and a
+    // letter belongs in the same picture as its caret.
+    if (m_refreshQueue.isEmpty())
+        QMetaObject::invokeMethod(this, &PageLayoutEngine::refreshQueued, Qt::QueuedConnection);
+    m_refreshQueue.insert(page);
+#else
     m_refreshQueue.insert(page);
     if (!m_refreshTimer->isActive()) m_refreshTimer->start(0);
+#endif
 }
 
 void PageLayoutEngine::refreshQueued()

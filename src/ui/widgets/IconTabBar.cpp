@@ -48,6 +48,21 @@ void IconTabBar::paintEvent(QPaintEvent *)
     QColor tint = accent;
     tint.setAlphaF(0.12);
 
+#ifdef OPENPDF_MOBILE
+    // Where a name does not fit beside its icon, all of them go below theirs.
+    const auto fits = [this](int size, int beside) {
+        QFont f = font();
+        f.setPixelSize(size);
+        f.setWeight(QFont::DemiBold);
+        for (int i = 0; i < count(); ++i)
+            if (QFontMetrics(f).horizontalAdvance(tabText(i)) + beside > tabRect(i).width() - 8) return false;
+        return true;
+    };
+    const bool below = !fits(17, kIconSize + kGap);
+    int small = 14;
+    while (small > 10 && !fits(small, 0)) --small;
+#endif
+
     for (int i = 0; i < count(); ++i) {
         const QRect r = tabRect(i);
         const bool selected = i == currentIndex();
@@ -70,6 +85,20 @@ void IconTabBar::paintEvent(QPaintEvent *)
         p.setFont(f);
         const QColor fg = selected ? accent
                         : palette().color(enabled ? QPalette::Text : QPalette::PlaceholderText);
+#ifdef OPENPDF_MOBILE
+        if (below) {
+            constexpr int icon = 20;
+            p.drawPixmap(r.center().x() - icon / 2, r.top() + 7,
+                         Theme::renderSvg(tabData(i).toString(),
+                                          selected ? accent : enabled ? Theme::IconNormal : Theme::IconDisabled,
+                                          icon, devicePixelRatioF()));
+            f.setPixelSize(small);
+            p.setFont(f);
+            p.setPen(fg);
+            p.drawText(r.adjusted(0, icon + 9, 0, -kUnderline - 2), Qt::AlignCenter, tabText(i));
+            continue;
+        }
+#endif
         const int textW = QFontMetrics(f).horizontalAdvance(tabText(i));
         const int left  = r.center().x() - (kIconSize + kGap + textW) / 2;
         const int midY  = r.center().y() - kUnderline / 2;

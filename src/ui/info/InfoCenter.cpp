@@ -31,6 +31,16 @@ constexpr int kKeyWidth  = 140;
 
 QPointer<InfoCenter> s_open;
 
+int cardWidth(const QWidget *host)
+{
+#ifdef OPENPDF_MOBILE
+    return host ? qMin(kCardWidth, host->width() - 16) : kCardWidth;
+#else
+    Q_UNUSED(host)
+    return kCardWidth;
+#endif
+}
+
 QLabel *iconLabel(const QString &name, const QColor &tint, int size, QWidget *parent)
 {
     auto *label = new QLabel(parent);
@@ -240,7 +250,7 @@ QWidget *fileRow(const QString &name, const QString &path, QWidget *parent)
     names->addWidget(textLabel(name, "InfoFileName", file));
     QLabel *where = textLabel(QString(), "InfoFilePath", file);
     where->setWordWrap(false);
-    where->setText(where->fontMetrics().elidedText(path, Qt::ElideMiddle, kCardWidth - 90));
+    where->setText(where->fontMetrics().elidedText(path, Qt::ElideMiddle, cardWidth(parent->window()) - 90));
     where->setToolTip(path);
     names->addWidget(where);
     row->addLayout(names, 1);
@@ -393,7 +403,7 @@ InfoCenter::InfoCenter(DocumentView *view, QWidget *host, QWidget *anchor,
     setAttribute(Qt::WA_DeleteOnClose);
     setAttribute(Qt::WA_StyledBackground, true);
     setFocusPolicy(Qt::StrongFocus);
-    setFixedWidth(kCardWidth);
+    setFixedWidth(cardWidth(host));
 
     auto *root = new QVBoxLayout(this);
     root->setContentsMargins(10, 12, 10, 10);
@@ -493,18 +503,28 @@ void InfoCenter::place()
     QWidget *host = parentWidget();
     if (!host) return;
 
+    const int width = cardWidth(host);
     const QMargins margins = layout()->contentsMargins();
     const int chrome = margins.top() + margins.bottom()
                      + layout()->itemAt(0)->sizeHint().height() + layout()->spacing();
-    const int content = m_rows->totalHeightForWidth(kCardWidth - margins.left() - margins.right());
+    const int content = m_rows->totalHeightForWidth(width - margins.left() - margins.right());
     const int bottom = m_anchor
         ? host->mapFromGlobal(m_anchor->mapToGlobal(QPoint(0, 0))).y() - 6
         : host->height() - 8;
     const int height = qMin(chrome + content + 2, bottom - 8);
     const int left = m_anchor ? host->mapFromGlobal(m_anchor->mapToGlobal(QPoint(0, 0))).x() : 8;
 
-    setGeometry(qBound(8, left, qMax(8, host->width() - kCardWidth - 8)),
-                bottom - height, kCardWidth, height);
+#ifdef OPENPDF_MOBILE
+    // Stacked, the button lies in the bar above the page and the card opens below it.
+    if (bottom < host->height() / 2) {
+        const int top = bottom + 12 + m_anchor->height();
+        setGeometry(qBound(8, left, qMax(8, host->width() - width - 8)), top, width,
+                    qMin(chrome + content + 2, host->height() - top - 8));
+        return;
+    }
+#endif
+    setGeometry(qBound(8, left, qMax(8, host->width() - width - 8)),
+                bottom - height, width, height);
 }
 
 void InfoCenter::scrollToUnfolded()

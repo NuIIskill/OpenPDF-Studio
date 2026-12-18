@@ -37,11 +37,22 @@ QString loadStyleSheet()
         qWarning() << "Theme: could not open" << path;
         return {};
     }
+#ifdef OPENPDF_MOBILE
+    // A finger has no hover, so a mode button shows the press instead.
+    return QString::fromUtf8(file.readAll())
+         + (DarkMode ? QStringLiteral("#ModeButton:pressed { background-color: #484848; }")
+                     : QStringLiteral("#ModeButton:pressed { background-color: #F3F4F6; }"));
+#else
     return QString::fromUtf8(file.readAll());
+#endif
 }
 
 QPixmap renderSvg(const QString &name, const QColor &color, int size, qreal dpr)
 {
+#ifdef OPENPDF_MOBILE
+    if (dpr <= 0.0) dpr = qGuiApp->devicePixelRatio();
+#endif
+
     QFile f(QStringLiteral(":/icons/") + name + QStringLiteral(".svg"));
     if (!f.open(QIODevice::ReadOnly)) {
         qWarning() << "Theme: icon not found:" << name;
@@ -81,6 +92,18 @@ QPixmap renderSvg(const QString &name, const QColor &color, int size, qreal dpr)
     img.setDevicePixelRatio(dpr);
 
     return QPixmap::fromImage(img.copy());
+}
+
+QPixmap blankPixmap(int width, int height)
+{
+#ifdef OPENPDF_MOBILE
+    const qreal dpr = qGuiApp->devicePixelRatio();
+    QPixmap pixmap((QSizeF(width, height) * dpr).toSize());
+    pixmap.setDevicePixelRatio(dpr);
+    return pixmap;
+#else
+    return QPixmap(width, height);
+#endif
 }
 
 QIcon makeIcon(const QString &name,

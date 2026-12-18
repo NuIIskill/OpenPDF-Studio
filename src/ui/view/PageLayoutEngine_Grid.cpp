@@ -15,12 +15,31 @@
 
 namespace GridConst {
     constexpr int RENDER_W  = 400;
+#ifdef OPENPDF_MOBILE
+    constexpr int MIN_CARD_W = 150;
+#else
     constexpr int MIN_CARD_W = 180;
+#endif
     constexpr int LABEL_H   = 24;
     constexpr int V_PAD     = 10;
     constexpr int COL_GAP   = 16;
     constexpr int ROW_GAP   = 20;
+#ifdef OPENPDF_MOBILE
+    constexpr int MARGIN    = 16;
+#else
     constexpr int MARGIN    = 24;
+#endif
+}
+
+// On Android in the screen's own pixels.
+static QSize thumbPixels(const QPixmap &original, const QSize &area)
+{
+#ifdef OPENPDF_MOBILE
+    return area * original.devicePixelRatio();
+#else
+    Q_UNUSED(original)
+    return area;
+#endif
 }
 
 void PageLayoutEngine::clearGrid()
@@ -76,6 +95,13 @@ void PageLayoutEngine::buildGridItems()
     if (!m_gridItems.isEmpty()) scheduleRender(0);
 }
 
+#ifdef OPENPDF_MOBILE
+QRect PageLayoutEngine::gridCard(int page) const
+{
+    return page < m_gridItems.size() ? m_gridItems[page].card->geometry() : QRect();
+}
+#endif
+
 void PageLayoutEngine::setGridVisibleRect(const QRect &rect)
 {
     if (rect == m_gridVisible) return;
@@ -119,7 +145,7 @@ void PageLayoutEngine::showThumbnail(int index, int generation, const QImage &im
     const QSize area = item.thumb ? item.thumb->size() : QSize();
     if (item.thumb)
         item.thumb->setPixmap(area.width() >= 20 && area.height() >= 20
-            ? item.original.scaled(area, Qt::KeepAspectRatio, Qt::SmoothTransformation)
+            ? item.original.scaled(thumbPixels(item.original, area), Qt::KeepAspectRatio, Qt::SmoothTransformation)
             : item.original);
 }
 
@@ -158,7 +184,7 @@ void PageLayoutEngine::relayoutGrid(int availableWidth)
 
         if (!m_gridItems[i].original.isNull())
             m_gridItems[i].thumb->setPixmap(
-                m_gridItems[i].original.scaled(thumbW, thumbH,
+                m_gridItems[i].original.scaled(thumbPixels(m_gridItems[i].original, QSize(thumbW, thumbH)),
                     Qt::KeepAspectRatio, Qt::SmoothTransformation));
     }
     scheduleRender(0);

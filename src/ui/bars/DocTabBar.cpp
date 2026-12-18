@@ -454,6 +454,11 @@ void DocTabBar::mouseMoveEvent(QMouseEvent *event)
         setCursor(Qt::ClosedHandCursor);
     }
 
+#ifdef OPENPDF_MOBILE
+    // There is no second window to pull a tab out to.
+    dragWithin(pos);
+    return;
+#endif
     const int inWindow = mapTo(window(), pos).x();
     if (pos.y() < -kPullAway || pos.y() > height() + kPullAway
             || inWindow < 0 || inWindow >= window()->width())

@@ -34,6 +34,8 @@ QString OcrLanguages::dataDir()
     // Once the user changed the languages, their own folder holds all of them.
     const QString own = userDir();
     return QFileInfo(own).isDir() ? own : bundledDir();
+#elif defined(Q_OS_ANDROID)
+    return QStringLiteral("assets:/tessdata");
 #else
     QStringList candidates;
     const QString prefix = qEnvironmentVariable("TESSDATA_PREFIX");

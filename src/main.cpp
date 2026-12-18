@@ -9,6 +9,10 @@
 #include "engine/document/RenderPool.hpp"
 #include "engine/document/RenderServer.hpp"
 
+#ifdef OPENPDF_MOBILE
+#  include "Mobile.hpp"
+#endif
+
 #include <QApplication>
 #include <QFileInfo>
 #include <QFontDatabase>
@@ -67,6 +71,10 @@ int main(int argc, char *argv[])
     } ole;
 #endif
 
+#ifdef OPENPDF_MOBILE
+    Mobile::prepare();
+#endif
+
     QApplication::setHighDpiScaleFactorRoundingPolicy(
         Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
 
@@ -80,6 +88,10 @@ int main(int argc, char *argv[])
         const AppSettings settings;
         LogFile::configure(settings.debugLogging(), settings.logLevel());
     }
+
+#ifdef OPENPDF_MOBILE
+    Mobile::setUp();
+#endif
 
     QApplication::setStyle(QStringLiteral("Fusion"));
     {
@@ -125,11 +137,16 @@ int main(int argc, char *argv[])
 
     const QStringList args = qapp.arguments();
 
+#ifndef OPENPDF_MOBILE
     // The window renders with helper processes; command-line modes do not need them.
     RenderPool::setHelper(QCoreApplication::applicationFilePath());
+#endif
 
     App app;
     app.startup();
+#ifdef OPENPDF_MOBILE
+    Mobile::attach(app.mainWindow());
+#endif
 
     if (args.size() > 1 && QFileInfo::exists(args.at(1)))
         app.mainWindow()->openPath(args.at(1));

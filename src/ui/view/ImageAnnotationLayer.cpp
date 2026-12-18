@@ -13,7 +13,11 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QCoreApplication>
+#ifdef OPENPDF_MOBILE
+#include "FileAccess.hpp"
+#else
 #include <QFileDialog>
+#endif
 #include <QFrame>
 #include <QGuiApplication>
 #include <QIcon>
@@ -563,7 +567,11 @@ void ImageAnnotationLayer::rotateImage(ImageAnnotation *ann, int degrees)
 void ImageAnnotationLayer::replaceImage(ImageAnnotation *ann)
 {
     const QPointer<ImageAnnotation> guard(ann);
+#ifdef OPENPDF_MOBILE
+    const QString path = FileAccess::openFile(m_canvas->canvasWidget(),
+#else
     const QString path = QFileDialog::getOpenFileName(m_canvas->canvasWidget(),
+#endif
         tr("Replace image"), {},
         ImageImport::nameFilter() + QStringLiteral(";;") + tr("All files (*)"));
     if (path.isEmpty() || !guard) return;
@@ -652,7 +660,11 @@ bool ImageAnnotationLayer::handleRelease(const QPoint &scroll)
     const QRect band = m_band->geometry();
     m_band->hide();
     if (band.width() <= 20 || band.height() <= 20) return true;
+#ifdef OPENPDF_MOBILE
+    const QString path = FileAccess::openFile(m_canvas->canvasWidget(),
+#else
     const QString path = QFileDialog::getOpenFileName(m_canvas->canvasWidget(),
+#endif
         tr("Insert image"), {},
         ImageImport::nameFilter() + QStringLiteral(";;") + tr("All files (*)"));
     if (path.isEmpty()) return true;

@@ -31,6 +31,10 @@ qint64 availableMb()
 
 qint64 cacheBytes()
 {
+#ifdef OPENPDF_MOBILE
+    // Android ends large apps first once another one, such as its print dialog, is in front.
+    return 128 * 1024 * 1024;
+#else
     // A quarter of what is free when first asked, between 192 MB and 2 GB.
     static const qint64 bytes = [] {
         constexpr qint64 kMb = 1024 * 1024;
@@ -39,6 +43,7 @@ qint64 cacheBytes()
         return qBound(192 * kMb, freeMb / 4 * kMb, 2048 * kMb);
     }();
     return bytes;
+#endif
 }
 
 }

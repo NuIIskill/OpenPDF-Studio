@@ -1,5 +1,8 @@
 #include "ui/settings/SettingsPanel.hpp"
 #include "ui/settings/OptionCard.hpp"
+#ifdef OPENPDF_MOBILE
+#  include "LookSettings.hpp"
+#endif
 
 #include <QHBoxLayout>
 #include <QLabel>
@@ -39,6 +42,9 @@ QWidget *SettingsPanel::buildAppearancePage()
             QLatin1String(t.id), m_themeCards, m_themeIds, true));
     row->addStretch(1);
     vbox->addLayout(row);
+#ifdef OPENPDF_MOBILE
+    LookSettings::add(this, vbox);
+#endif
     vbox->addStretch(1);
     return page;
 }

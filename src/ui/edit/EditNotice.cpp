@@ -3,6 +3,9 @@
 #include "app/AppSettings.hpp"
 #include "ui/settings/AddOns.hpp"
 #include "ui/theme/Theme.hpp"
+#ifdef OPENPDF_MOBILE
+#  include "ui/edit/TextBoxFrame.hpp"
+#endif
 
 #include <QEvent>
 #include <QHBoxLayout>
@@ -25,8 +28,21 @@ EditNotice::EditNotice(QWidget *host)
     setObjectName(QStringLiteral("EditNotice"));
     setAttribute(Qt::WA_StyledBackground, true);
 
+#ifdef OPENPDF_MOBILE
+    // A phone is narrower than the text beside its buttons, so they go below it.
+    auto *rows = new QVBoxLayout(this);
+    rows->setContentsMargins(14, 10, 8, 6);
+    rows->setSpacing(2);
+    auto *row = new QHBoxLayout;
+    auto *buttons = new QHBoxLayout;
+    rows->addLayout(row);
+    rows->addLayout(buttons);
+    buttons->addStretch();
+#else
     auto *row = new QHBoxLayout(this);
     row->setContentsMargins(14, 10, 8, 10);
+    auto *buttons = row;
+#endif
     row->setSpacing(10);
 
     m_icon = new QLabel(this);
@@ -35,14 +51,16 @@ EditNotice::EditNotice(QWidget *host)
     m_text = new QLabel(this);
     m_text->setObjectName(QStringLiteral("EditNoticeText"));
     m_text->setWordWrap(true);
+#ifndef OPENPDF_MOBILE
     m_text->setFixedWidth(TextWidthPx);
+#endif
     row->addWidget(m_text, 1);
 
     m_action = new QPushButton(tr("Add-on Packages"), this);
     m_action->setObjectName(QStringLiteral("EditNoticeNever"));
     m_action->setCursor(Qt::PointingHandCursor);
     m_action->setFlat(true);
-    row->addWidget(m_action, 0, Qt::AlignVCenter);
+    buttons->addWidget(m_action, 0, Qt::AlignVCenter);
     connect(m_action, &QPushButton::clicked, this, [this]() {
         hide();
         AddOns::open(this);
@@ -52,7 +70,7 @@ EditNotice::EditNotice(QWidget *host)
     never->setObjectName(QStringLiteral("EditNoticeNever"));
     never->setCursor(Qt::PointingHandCursor);
     never->setFlat(true);
-    row->addWidget(never, 0, Qt::AlignVCenter);
+    buttons->addWidget(never, 0, Qt::AlignVCenter);
     connect(never, &QPushButton::clicked, this, [this]() {
         AppSettings().setNoticeHidden(keyOf(m_kind), true);
         hide();
@@ -121,6 +139,16 @@ void EditNotice::reposition()
 {
     QWidget *host = parentWidget();
     if (!host) return;
+#ifdef OPENPDF_MOBILE
+    const int wide = qMin(host->width() - MarginPx, TextWidthPx + 80);
+    resize(wide, layout()->heightForWidth(wide));
+    const QPoint low((host->width() - width()) / 2, host->height() - height() - MarginPx / 2);
+    const auto *box = host->findChild<TextBoxFrame *>();
+    const bool hides = box && box->isVisible()
+        && QRect(low, size()).intersects(QRect(box->mapTo(host, QPoint()), box->size()));
+    move(low.x(), hides ? MarginPx / 2 : low.y());
+    return;
+#endif
     move((host->width() - width()) / 2, host->height() - height() - MarginPx);
 }
 

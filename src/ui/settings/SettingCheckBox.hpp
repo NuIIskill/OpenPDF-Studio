@@ -40,11 +40,26 @@ public:
     [[nodiscard]] QSize sizeHint() const override
     {
         const QFontMetrics fm(labelFont());
+#ifdef OPENPDF_MOBILE
+        return { kBox + kSpacing + fm.horizontalAdvance(text()) + 2,
+#else
         return { kBox + kSpacing + fm.horizontalAdvance(text()),
+#endif
                  qMax(kBox, fm.height()) };
     }
 
 protected:
+#ifdef OPENPDF_MOBILE
+    // A phone is narrower than some of the texts.
+    void resizeEvent(QResizeEvent *event) override
+    {
+        QAbstractButton::resizeEvent(event);
+        const int needed = qMax(kBox, QFontMetrics(labelFont())
+            .boundingRect(QRect(0, 0, qMax(1, width() - kBox - kSpacing), 1000), Qt::TextWordWrap, text())
+            .height());
+        if (minimumHeight() != needed) setFixedHeight(needed);
+    }
+#endif
     void nextCheckState() override
     {
         if (!m_tristate) {
@@ -62,7 +77,12 @@ protected:
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
 
+#ifdef OPENPDF_MOBILE
+        const int line = qMin(height(), qMax(kBox, QFontMetrics(labelFont()).height()));
+        const QRectF box(0.5, (line - kBox) / 2.0 + 0.5, kBox - 1, kBox - 1);
+#else
         const QRectF box(0.5, (height() - kBox) / 2.0 + 0.5, kBox - 1, kBox - 1);
+#endif
         if (on) {
             p.setPen(Qt::NoPen);
             p.setBrush(QColor(QStringLiteral("#2563EB")));
@@ -95,7 +115,11 @@ protected:
         p.setFont(labelFont());
         p.setPen(QColor(dk ? QStringLiteral("#E5E7EB") : QStringLiteral("#111827")));
         p.drawText(QRect(kBox + kSpacing, 0, width() - kBox - kSpacing, height()),
+#ifdef OPENPDF_MOBILE
+                   Qt::AlignLeft | Qt::AlignVCenter | Qt::TextWordWrap, text());
+#else
                    Qt::AlignLeft | Qt::AlignVCenter, text());
+#endif
     }
 
 private:

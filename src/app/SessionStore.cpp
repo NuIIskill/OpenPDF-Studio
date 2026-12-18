@@ -21,6 +21,10 @@ namespace {
 std::unique_ptr<QLockFile> g_lock;
 QString    g_manifest;
 QByteArray g_written;
+#ifdef OPENPDF_MOBILE
+bool       g_away    { false };
+bool       g_crashed { false };
+#endif
 
 QString liveDirectory()
 {
@@ -40,6 +44,9 @@ QJsonObject toJson(const OpenDocument &doc)
     o[QStringLiteral("history")] = doc.history;
     o[QStringLiteral("page")]    = doc.page;
     o[QStringLiteral("dirty")]   = doc.dirty;
+#ifdef OPENPDF_MOBILE
+    o[QStringLiteral("front")]   = doc.front;
+#endif
     return o;
 }
 
@@ -51,6 +58,9 @@ OpenDocument fromJson(const QJsonObject &o)
     doc.history = o.value(QStringLiteral("history")).toString();
     doc.page    = o.value(QStringLiteral("page")).toInt();
     doc.dirty   = o.value(QStringLiteral("dirty")).toBool();
+#ifdef OPENPDF_MOBILE
+    doc.front   = o.value(QStringLiteral("front")).toBool();
+#endif
     return doc;
 }
 
@@ -186,6 +196,9 @@ void updateSession(const QList<OpenDocument> &documents)
 
     QJsonObject root;
     root[QStringLiteral("documents")] = array;
+#ifdef OPENPDF_MOBILE
+    root[QStringLiteral("away")] = g_away;
+#endif
 
     const QByteArray json =
         QJsonDocument(root).toJson(QJsonDocument::Compact);
@@ -205,6 +218,20 @@ void endSession()
     g_written.clear();
     g_lock.reset();
 }
+
+#ifdef OPENPDF_MOBILE
+// Android may end the app while it still asks what to do with the documents.
+static QStringList g_offered;
+
+void setAway(bool away) { g_away = away; }
+bool lastCrashed() { return g_crashed; }
+
+void forgetAbandonedDocuments()
+{
+    for (const QString &manifest : std::as_const(g_offered)) QFile::remove(manifest);
+    g_offered.clear();
+}
+#endif
 
 QList<OpenDocument> takeAbandonedDocuments()
 {
@@ -226,11 +253,17 @@ QList<OpenDocument> takeAbandonedDocuments()
 
         QFile file(fi.absoluteFilePath());
         if (file.open(QIODevice::ReadOnly)) {
+#ifdef OPENPDF_MOBILE
+            const QJsonObject root = QJsonDocument::fromJson(file.readAll()).object();
+            if (!root.value(QStringLiteral("away")).toBool()) g_crashed = true;
+            const QJsonArray documents = root.value(QStringLiteral("documents")).toArray();
+#else
             const QJsonArray documents =
                 QJsonDocument::fromJson(file.readAll())
                     .object()
                     .value(QStringLiteral("documents"))
                     .toArray();
+#endif
             file.close();
 
             for (const QJsonValue &value : documents) {
@@ -252,7 +285,11 @@ QList<OpenDocument> takeAbandonedDocuments()
             }
         }
 
+#ifdef OPENPDF_MOBILE
+        g_offered.append(fi.absoluteFilePath());
+#else
         QFile::remove(fi.absoluteFilePath());
+#endif
         lock.unlock();
     }
 
