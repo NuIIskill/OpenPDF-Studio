@@ -1,9 +1,9 @@
 # OpenPDF Studio
 
-A native Qt 6 PDF viewer and editor for Linux and Windows. Read PDFs, edit
-existing text, fill in forms, organize pages, annotate, redact, sign and export
-documents in one desktop application. Word, OpenDocument, Excel and image files
-open as PDF working copies, converted locally.
+A native Qt 6 PDF viewer and editor for Linux, Windows and Android (preview).
+Read PDFs, edit existing text, fill in forms, organize pages, annotate, redact,
+sign and export documents in one application. Word, OpenDocument, Excel and
+image files open as PDF working copies, converted locally.
 
 Current version: **0.4.1, beta**. Each save is checked for structural faults
 before it replaces the file; if saving introduced one, the file stays unchanged.
@@ -56,6 +56,7 @@ Feature availability depends on the components included in a build. The
 | --- | --- |
 | Linux, x86_64 | RPM, DEB and AppImage; the AppImage requires a Wayland session |
 | Windows, x86_64 | Installer and portable ZIP |
+| Android 9 or newer, ARM64 | APK (preview) |
 
 ## Installation
 
@@ -77,6 +78,10 @@ On Windows, run `OpenPDF-Studio-0.4.1-Setup.exe`, or extract
 The setup offers ffmpeg as an optional component. See
 [Installation](docs/user/installation.md) for details.
 
+On Android, open `OpenPDF-Studio-0.4.1-preview.1-arm64-v8a.apk` and allow the
+installation when Android asks. See [Android](docs/user/android.md) for what
+differs on a phone.
+
 ## Licensing
 
 The **Core** is dual-licensed under **GPL-3.0-only** or the **OpenPDF Studio
@@ -95,6 +100,7 @@ for the terms and component boundaries.
 | --- | --- |
 | [Getting started](docs/user/getting-started.md) | First document, navigation, settings and saving |
 | [Installation](docs/user/installation.md) | Linux packages, Windows setup and portable mode |
+| [Android](docs/user/android.md) | The preview: installation, touch, what is not included |
 | [Editing](docs/user/editing.md) | Text, scans, images, annotations, notes, forms, redaction, pages and media |
 | [Signatures](docs/user/signatures.md) | Handwritten and digital signatures, certificates and trust |
 | [Export](docs/user/export.md) | PDF, PDF/A, Word, OpenDocument, Excel, images, text, Markdown, HTML and printing |
