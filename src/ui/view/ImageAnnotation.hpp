@@ -5,6 +5,7 @@
 #include <QPixmap>
 
 #include <functional>
+#include <optional>
 
 QT_BEGIN_NAMESPACE
 class QPushButton;
@@ -26,6 +27,7 @@ public:
     bool isPointedAt() const { return m_hovered; }
     void showLook(const QPixmap &look);
     void pickUp(const QPoint &globalPointer);
+    std::optional<QPoint> gripNear(const QPoint &pos, int reach) const;
     void setPluck(std::function<bool(const QPoint &globalPos)> pluck) { m_pluck = std::move(pluck); }
 
 Q_SIGNALS:

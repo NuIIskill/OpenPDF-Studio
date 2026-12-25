@@ -1,6 +1,7 @@
 #include "ui/bars/FormatBar.hpp"
 
 #include "ui/theme/Theme.hpp"
+#include "ui/widgets/Finger.hpp"
 
 #include <QButtonGroup>
 #include <QColorDialog>
@@ -286,6 +287,14 @@ FormatBar::FormatBar(QWidget *parent) : QFrame(parent)
     h->addStretch(1);
 
     refreshTheme();
+
+    // A tap here leaves the text its on-screen keyboard, which goes with the focus.
+    const auto keepFocus = [this](bool finger) {
+        for (QPushButton *button : findChildren<QPushButton *>())
+            button->setFocusPolicy(finger ? Qt::TabFocus : Qt::StrongFocus);
+    };
+    keepFocus(Finger::lately());
+    connect(Finger::instance(), &Finger::changed, this, keepFocus);
 }
 
 void FormatBar::addFontGroup(QHBoxLayout *h)
@@ -638,6 +647,11 @@ void FormatBar::retranslateUi()
     m_italic->setToolTip(tr("Italic"));
     m_underline->setToolTip(tr("Underline"));
     m_color->setToolTip(tr("Color"));
+    m_list->setToolTip(tr("List"));
+    m_indent->setToolTip(tr("Indent"));
+    const QStringList alignTips { tr("Align Left"), tr("Center"), tr("Align Right"), tr("Justify") };
+    for (int i = 0; i < m_alignButtons.size(); ++i)
+        m_alignButtons.at(i)->setToolTip(alignTips.value(i));
     m_advanced->setText(QStringLiteral(" ") + tr("Advanced"));
     m_advanced->setToolTip(tr("All text box options"));
 }

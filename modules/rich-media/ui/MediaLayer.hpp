@@ -37,7 +37,9 @@ public:
     void setDocument(const QString &path) override;
     void setActiveTool(const QString &toolId) override;
     void relayout() override;
+    void present(const PageOverlay *shownInView) override;
     bool writeTo(const WriteGrant &staging) override;
+    QString writeProblem() const override;
     bool acceptsDroppedFile(const QString &path) const override;
     bool handleDroppedFile(const QString &path, int page,
                            const QPoint &canvasPosition,
@@ -56,6 +58,7 @@ private:
         MediaAsset  asset;
         MediaSpec   spec;
         bool        pending { false };
+        bool        own { false };
 
         bool        removed { false };
         int         page { -1 };
@@ -89,15 +92,19 @@ private:
     void saveMediaAs(const Placed &placed);
 
     QImage pageExcerpt(int page, const QRectF &pdfBounds) const;
+    QImage posterOnPage(const MediaAsset &asset) const;
+    QWidget *dialogParent() const;
 
     bool confirmPlayback(const Placed &placed);
 
-    void reportPlaybackFailure(const QString &filePath, const QString &message);
+    void reportPlaybackFailure(const QString &filePath, const QString &message,
+                               const Placed &placed);
 
     QString playbackDiagnostics(const QString &filePath,
                                 const QString &message) const;
 
-    void playSmallerCopy(const QString &filePath);
+    void playSmallerCopy(const QString &filePath, const Placed &placed);
+    void startPageMedia();
     void playPlaced(const Placed &placed);
     void playFile(const QString &filePath, const Placed &placed);
     void closePlayer();
@@ -124,6 +131,11 @@ private:
 
     bool m_playbackTrusted { false };
 
+    bool m_presenting    { false };
+    bool m_startsAlone   { false };
+    bool m_sharesCache   { false };
+    int  m_presentedPage { -1 };
+
     bool m_reportingFailure { false };
 
     QRubberBand *m_band      { nullptr };
@@ -136,4 +148,5 @@ private:
     QPointer<RichMediaPanel> m_panel;
 
     QPointer<MediaPlayerFrame> m_player;
+    QPointer<QWidget>          m_focusBefore;
 };

@@ -2,6 +2,8 @@
 #include "rich-media/engine/MediaScanner.hpp"
 
 #ifdef HAVE_QPDF
+#  include "rich-media/engine/MediaPageSpace.hpp"
+
 #  include "app/PdfPwStore.hpp"
 
 #  include <qpdf/QPDF.hh>
@@ -12,8 +14,11 @@
 
 #  include <QDebug>
 #  include <QFileInfo>
+#  include <QStringList>
+#  include <QUrl>
 
 #  include <algorithm>
+#  include <optional>
 #  include <string>
 #  include <vector>
 #endif
@@ -95,37 +100,75 @@ qint64 declaredSize(QPDFObjectHandle stream)
     return size.isInteger() ? static_cast<qint64>(size.getIntValue()) : 0;
 }
 
+QString instanceVariable(QPDFObjectHandle instance, QLatin1String name)
+{
+    QPDFObjectHandle params = instance.getKey("/Params");
+    if (!params.isDictionary()) return QString();
+    const QString flashVars = stringOf(params, "/FlashVars");
+    for (const QString &part : flashVars.split(QLatin1Char('&')))
+        if (part.startsWith(name + QLatin1Char('=')))
+            return QUrl::fromPercentEncoding(part.mid(name.size() + 1).toUtf8());
+    return QString();
+}
+
+bool isMedia(QPDFObjectHandle filespec)
+{
+    const QString mime = mimeFromStream(embeddedStream(filespec));
+    return mime.startsWith(QLatin1String("video/")) || mime.startsWith(QLatin1String("audio/"))
+        || !mimeFromName(filespecName(filespec)).isEmpty();
+}
+
+// A Flash player or a 3D model, neither of which plays as a medium.
+bool isPlayerOrModel(QPDFObjectHandle filespec)
+{
+    static const QStringList kSuffixes { QStringLiteral("swf"), QStringLiteral("u3d"),
+                                         QStringLiteral("prc") };
+    return kSuffixes.contains(QFileInfo(filespecName(filespec)).suffix().toLower());
+}
+
 QPDFObjectHandle richMediaAsset(QPDFObjectHandle annot, QPDF &pdf)
 {
     QPDFObjectHandle content = annot.getKey("/RichMediaContent");
     if (!content.isDictionary()) return QPDFObjectHandle::newNull();
 
+    std::vector<QPDFObjectHandle> files;
+    QString source;
+    const auto add = [&files](QPDFObjectHandle file) {
+        if (!embeddedStream(file).isNull()) files.push_back(file);
+    };
+
     QPDFObjectHandle configs = content.getKey("/Configurations");
-    if (configs.isArray()) {
-        for (int i = 0; i < configs.getArrayNItems(); ++i) {
-            QPDFObjectHandle cfg = configs.getArrayItem(i);
-            if (!cfg.isDictionary()) continue;
-            QPDFObjectHandle instances = cfg.getKey("/Instances");
-            if (!instances.isArray()) continue;
-            for (int j = 0; j < instances.getArrayNItems(); ++j) {
-                QPDFObjectHandle inst = instances.getArrayItem(j);
-                if (!inst.isDictionary()) continue;
-                QPDFObjectHandle asset = inst.getKey("/Asset");
-                if (!embeddedStream(asset).isNull()) return asset;
-            }
+    for (int i = 0; configs.isArray() && i < configs.getArrayNItems(); ++i) {
+        QPDFObjectHandle cfg = configs.getArrayItem(i);
+        if (!cfg.isDictionary()) continue;
+        QPDFObjectHandle instances = cfg.getKey("/Instances");
+        for (int j = 0; instances.isArray() && j < instances.getArrayNItems(); ++j) {
+            QPDFObjectHandle inst = instances.getArrayItem(j);
+            if (!inst.isDictionary()) continue;
+            add(inst.getKey("/Asset"));
+            if (source.isEmpty()) source = instanceVariable(inst, QLatin1String("source"));
         }
     }
 
     QPDFObjectHandle assets = content.getKey("/Assets");
-    if (!assets.isDictionary()) return QPDFObjectHandle::newNull();
-    try {
-        QPDFNameTreeObjectHelper tree(assets, pdf,  false);
-        for (auto it = tree.begin(); it != tree.end(); ++it)
-            if (!embeddedStream(it->second).isNull()) return it->second;
-    } catch (const std::exception &) {
+    if (assets.isDictionary()) {
+        try {
+            QPDFNameTreeObjectHelper tree(assets, pdf,  false);
+            for (auto it = tree.begin(); it != tree.end(); ++it) add(it->second);
+        } catch (const std::exception &) {
 
+        }
     }
-    return QPDFObjectHandle::newNull();
+
+    const auto first = [&files](const auto &fits) {
+        const auto it = std::find_if(files.begin(), files.end(), fits);
+        return it == files.end() ? QPDFObjectHandle::newNull() : *it;
+    };
+    QPDFObjectHandle found = first([&source](QPDFObjectHandle file) {
+        return isMedia(file) && filespecName(file) == source; });
+    if (found.isNull()) found = first(isMedia);
+    if (found.isNull()) found = first([](QPDFObjectHandle file) { return !isPlayerOrModel(file); });
+    return found;
 }
 
 void readRichMediaOptions(QPDFObjectHandle annot, MediaAsset *asset)
@@ -158,63 +201,97 @@ void readRichMediaOptions(QPDFObjectHandle annot, MediaAsset *asset)
     const QString flashVars = stringOf(params, "/FlashVars");
     for (const QString &part : flashVars.split(QLatin1Char('&'))) {
         if (part == QLatin1String("loop=true")) asset->loop = true;
+        if (part == QLatin1String("autoPlay=true")) asset->autoPlay = true;
         if (part.startsWith(QLatin1String("volume=")))
             asset->muted = part.mid(7).toDouble() <= 0.0;
     }
 }
 
-void screenClip(QPDFObjectHandle annot, QPDFObjectHandle *filespec,
-                QPDFObjectHandle *stream, QString *mime)
+/// The clip a screen annotation plays, and whether its page starts it.
+struct ScreenClip
 {
-    *filespec = QPDFObjectHandle::newNull();
-    *stream   = QPDFObjectHandle::newNull();
+    QPDFObjectHandle filespec { QPDFObjectHandle::newNull() };
+    QPDFObjectHandle stream   { QPDFObjectHandle::newNull() };
+    QString          mime;
 
-    QPDFObjectHandle action = annot.getKey("/A");
-    if (!action.isDictionary()) return;
-    QPDFObjectHandle rendition = action.getKey("/R");
-    if (!rendition.isDictionary()) return;
-    QPDFObjectHandle clip = rendition.getKey("/C");
-    if (!clip.isDictionary()) return;
+    bool isEmpty() const { return filespec.isNull() && stream.isNull(); }
+};
 
-    *mime = stringOf(clip, "/CT");
-    QPDFObjectHandle data = clip.getKey("/D");
-    if (data.isStream())          *stream   = data;
-    else if (data.isDictionary()) *filespec = data;
-}
+constexpr int kMaxNesting = 8;
 
-struct PageBox { double left { 0 }, top { 0 }; bool valid { false }; };
-
-bool readRect(QPDFObjectHandle rect, double out[4])
+ScreenClip clipOfRendition(QPDFObjectHandle rendition, int depth = 0)
 {
-    if (!rect.isArray() || rect.getArrayNItems() != 4) return false;
-    for (int i = 0; i < 4; ++i) {
-        QPDFObjectHandle n = rect.getArrayItem(i);
-        if (!n.isNumber()) return false;
-        out[i] = n.getNumericValue();
+    ScreenClip found;
+    if (!rendition.isDictionary() || depth > kMaxNesting) return found;
+
+    // A selector lists the renditions to choose from.
+    QPDFObjectHandle choices = rendition.getKey("/R");
+    for (int i = 0; choices.isArray() && i < choices.getArrayNItems(); ++i) {
+        const ScreenClip clip = clipOfRendition(choices.getArrayItem(i), depth + 1);
+        if (!clip.stream.isNull() || !embeddedStream(clip.filespec).isNull()) return clip;
+        if (found.isEmpty()) found = clip;
     }
-    return true;
+    if (!found.isEmpty()) return found;
+
+    QPDFObjectHandle clip = rendition.getKey("/C");
+    // A clip section names the clip it is cut from.
+    for (int i = 0; i < kMaxNesting && clip.isDictionary()
+                    && nameOf(clip, "/S") == QLatin1String("/MCS"); ++i)
+        clip = clip.getKey("/D");
+    if (!clip.isDictionary()) return found;
+
+    found.mime = stringOf(clip, "/CT");
+    QPDFObjectHandle data = clip.getKey("/D");
+    if (data.isStream())                              found.stream   = data;
+    else if (data.isDictionary() || data.isString())  found.filespec = data;
+    return found;
 }
 
-PageBox pageBox(QPDFPageObjectHelper &page)
+ScreenClip clipOfAction(QPDFObjectHandle action, int depth = 0)
 {
-    PageBox box;
-    double v[4];
-    if (!readRect(page.getCropBox(false, true), v)) return box;
-    box.left  = std::min(v[0], v[2]);
-    box.top   = std::max(v[1], v[3]);
-    box.valid = true;
-    return box;
+    ScreenClip found;
+    if (!action.isDictionary() || depth > kMaxNesting) return found;
+    if (nameOf(action, "/S") == QLatin1String("/Rendition"))
+        found = clipOfRendition(action.getKey("/R"));
+
+    QPDFObjectHandle next = action.getKey("/Next");
+    if (found.isEmpty() && next.isDictionary()) found = clipOfAction(next, depth + 1);
+    for (int i = 0; found.isEmpty() && next.isArray() && i < next.getArrayNItems(); ++i)
+        found = clipOfAction(next.getArrayItem(i), depth + 1);
+    return found;
 }
 
-QRectF toTopLeft(QPDFObjectHandle rect, const PageBox &box)
+ScreenClip screenClip(QPDFObjectHandle annot, bool *startsWithPage)
 {
-    double v[4];
-    if (!box.valid || !readRect(rect, v)) return {};
-    const double x0 = std::min(v[0], v[2]);
-    const double x1 = std::max(v[0], v[2]);
-    const double y0 = std::min(v[1], v[3]);
-    const double y1 = std::max(v[1], v[3]);
-    return QRectF(x0 - box.left, box.top - y1, x1 - x0, y1 - y0);
+    ScreenClip found = clipOfAction(annot.getKey("/A"));
+    QPDFObjectHandle triggers = annot.getKey("/AA");
+    if (!triggers.isDictionary()) return found;
+
+    for (const char *key : { "/PO", "/PV", "/U", "/D", "/E", "/Fo", "/X", "/Bl", "/PC", "/PI" }) {
+        QPDFObjectHandle action = triggers.getKey(key);
+        const ScreenClip clip = clipOfAction(action);
+        if (clip.isEmpty()) continue;
+        if (found.isEmpty()) found = clip;
+        QPDFObjectHandle operation = action.getKey("/OP");
+        const bool plays = !operation.isInteger() || operation.getIntValue() == 0
+                        || operation.getIntValue() == 4;
+        if (plays && (key == QLatin1String("/PO") || key == QLatin1String("/PV")))
+            *startsWithPage = true;
+    }
+    return found;
+}
+
+QRectF boundsOf(QPDFObjectHandle rect, const QTransform &pageSpace)
+{
+    if (!rect.isRectangle()) return {};
+    const auto r = rect.getArrayAsRectangle();
+    return pageSpace.mapRect(QRectF(QPointF(r.llx, r.lly), QPointF(r.urx, r.ury)).normalized());
+}
+
+bool hasPicture(QPDFObjectHandle annot)
+{
+    QPDFObjectHandle appearance = annot.getKey("/AP");
+    return appearance.isDictionary() && appearance.getKey("/N").isStream();
 }
 
 }
@@ -235,8 +312,8 @@ QList<MediaAsset> MediaScanner::scan(const QString &pdfPath)
 
         for (size_t index = 0; index < pages.size(); ++index) {
             QPDFPageObjectHelper &page = pages[index];
-            const PageBox box = pageBox(page);
-            if (!box.valid) continue;
+            const std::optional<QTransform> pageSpace = MediaPageSpace::fromUserSpace(page);
+            if (!pageSpace) continue;
 
             QPDFObjectHandle annots = page.getObjectHandle().getKey("/Annots");
             if (!annots.isArray()) continue;
@@ -253,12 +330,18 @@ QList<MediaAsset> MediaScanner::scan(const QString &pdfPath)
                 if (subtype == QLatin1String("/RichMedia")) {
                     asset.kind = MediaAsset::Kind::RichMedia;
                     filespec   = richMediaAsset(annot, pdf);
+                    if (filespec.isNull()) continue;
                     stream     = embeddedStream(filespec);
                     readRichMediaOptions(annot, &asset);
                 } else if (subtype == QLatin1String("/Screen")) {
                     asset.kind = MediaAsset::Kind::Screen;
-                    screenClip(annot, &filespec, &stream, &asset.mimeType);
-                    if (stream.isNull()) stream = embeddedStream(filespec);
+                    const ScreenClip clip = screenClip(annot, &asset.activateOnPageOpen);
+                    if (clip.isEmpty()) continue;
+                    filespec       = clip.filespec;
+                    stream         = clip.stream.isNull() ? embeddedStream(filespec) : clip.stream;
+                    asset.mimeType = clip.mime;
+                    if (filespec.isString())
+                        asset.name = QString::fromStdString(filespec.getUTF8Value());
                 } else if (subtype == QLatin1String("/Movie")) {
                     asset.kind = MediaAsset::Kind::Movie;
                     QPDFObjectHandle movie = annot.getKey("/Movie");
@@ -273,8 +356,9 @@ QList<MediaAsset> MediaScanner::scan(const QString &pdfPath)
                     continue;
                 }
 
-                asset.page   = static_cast<int>(index);
-                asset.bounds = toTopLeft(annot.getKey("/Rect"), box);
+                asset.page      = static_cast<int>(index);
+                asset.hasPoster = hasPicture(annot);
+                asset.bounds    = boundsOf(annot.getKey("/Rect"), *pageSpace);
                 if (!asset.isValid()) continue;
 
                 if (asset.name.isEmpty()) asset.name = filespecName(filespec);

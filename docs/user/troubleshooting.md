@@ -82,7 +82,8 @@ without a timestamp.
 
 The module plays only embedded assets and asks before first playback of
 existing media in each document. A reference to an external file or URL is
-refused. Presentation mode currently displays only the poster.
+refused. In presentation mode, media that is set to start with its page starts
+by itself only when Settings → **Media Playback** is set to OpenPDF Studio.
 
 For a decoder failure, use the offered 1080p playback copy or explicitly
 choose an external player. In-app playback settings do not silently fall back

@@ -84,6 +84,7 @@ public:
     bool   removeSignature(const QString &field);
     void   clearDocument();
     void   setZoom(int percent);
+    void   zoomAt(int percent, const QPoint &viewportAnchor);
     void   zoomSharply(int percent);
     int    zoomPercent() const;
     void   setZoomSettings(int step, bool ctrlWheel, bool toPointer,
@@ -91,6 +92,7 @@ public:
     void   setTool(Tool tool);
 
     void   setActiveToolId(const QString &toolId);
+    QString activeToolId() const { return m_activeToolId; }
     void   setEditMode(bool on);
     void   setViewMode(ViewMode mode);
     bool   saveToFile(const QString &path);
@@ -124,7 +126,7 @@ public:
                                std::function<void(int page, const QRectF &pdfBounds)> onPlaced);
     void   addDigitalSignature(const SignRequest &request, const SignatureAppearance &appearance);
     SignError signatureError() const;
-    QString   saveRefusal() const { return m_writeGate.refusal(); }
+    QString   saveRefusal() const;
 
     QString     currentFile()      const { return m_journal.currentFile(); }
 
@@ -167,6 +169,8 @@ public:
     bool        adoptTimeline(const QString &path);
     bool        resumeTimeline(const QString &archive, const QString &target);
     bool        hasUnsavedEdits()  const { return m_journal.hasUnsavedEdits(); }
+    bool        hasEditsBesideSignatures() const;
+    const QList<PageOverlay *> &overlays() const { return m_overlays; }
     bool        pdfRenderingAvailable() const;
     QList<DocxPage> allPageContent(const QList<int> &pages, const DocxExportOptions &options,
                                    const std::function<bool(int, int)> &progress = {});
@@ -178,6 +182,11 @@ public:
     void        rerenderPage(int page);
 
     QString     selectedText() const;
+    bool        hasTextAt(const QPoint &canvasPos) const { return m_edit.hasTextAt(canvasPos); }
+    bool        scanUnread(int page) const;
+    DocumentWorker *worker() const { return m_src->worker(); }
+    std::optional<QPoint> gripNear(const QPoint &canvasPos, int reach) const;
+    void        keepClear(int belowHeight);
     void        linkSelection();
     void        copySelectedText();
     void        openFind();
@@ -329,6 +338,7 @@ private:
 
     int     m_lastReportedPage { -1 };
     Tool    m_tool      { Tool::Select };
+    QString m_activeToolId;
     bool    m_editMode  { false };
 
     ZoomController *m_zoomCtl { nullptr };
@@ -359,7 +369,6 @@ private:
     bool    finishStaging(const QString &staging, bool conform);
 
     bool detachSourceFrom(const QString &saveTarget);
-    bool hasEditsBesideSignatures() const;
     QString copyContent(const QString &path) const;
 
     EditSession  *m_session     { nullptr };

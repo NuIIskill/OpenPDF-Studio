@@ -3,6 +3,10 @@ target_sources(OpenPDFStudio PRIVATE
     DocTabBar.hpp
     FormatBar.cpp
     FormatBar.hpp
+    HeldClick.cpp
+    HeldClick.hpp
+    HeldStep.cpp
+    HeldStep.hpp
     StatusBar.cpp
     StatusBar.hpp
     TopToolbar.cpp

@@ -1,5 +1,7 @@
 #include "ui/sign/SignaturePad.hpp"
 
+#include "ui/widgets/FingerScroll.hpp"
+
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
@@ -9,6 +11,7 @@ SignaturePad::SignaturePad(QWidget *parent)
 {
     setAttribute(Qt::WA_StaticContents);
     setCursor(Qt::CrossCursor);
+    FingerScroll::setDrags(this, FingerScroll::Drags::AtOnce);
 }
 
 void SignaturePad::setPenColor(const QColor &color)

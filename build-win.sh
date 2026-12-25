@@ -123,7 +123,7 @@ if [[ -d "$QT_BIN" ]]; then
                 [[ -n "${seen[$low]:-}" ]] && continue
                 [[ -f "${BUILD_DIR}/${dep}" ]] && continue
                 if [[ -f "${QT_BIN}/${dep}" ]]; then
-                    cp -u "${QT_BIN}/${dep}" "${BUILD_DIR}/"
+                    cp "${QT_BIN}/${dep}" "${BUILD_DIR}/"
                     queue+=("${BUILD_DIR}/${dep}")
                     added=$((added + 1))
                 fi
@@ -137,19 +137,19 @@ if [[ -d "$QT_BIN" ]]; then
     # lies outside the sysroot.
     PDFIUM_BIN="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/third_party/pdfium/win-x64/bin"
     if [[ -f "${PDFIUM_BIN}/pdfium.dll" ]]; then
-        cp -u "${PDFIUM_BIN}/pdfium.dll" "${BUILD_DIR}/"
+        cp "${PDFIUM_BIN}/pdfium.dll" "${BUILD_DIR}/"
         echo "  pdfium: pdfium.dll deployed"
     fi
 
     # qpdf is not in the Qt sysroot but in the project-local prefix.
     if [[ -d "${QPDF_PREFIX}/bin" ]]; then
-        cp -u "${QPDF_PREFIX}"/bin/qpdf*.dll "${BUILD_DIR}/" 2>/dev/null && \
+        cp "${QPDF_PREFIX}"/bin/qpdf*.dll "${BUILD_DIR}/" 2>/dev/null && \
             echo "  qpdf: $(basename "$(ls "${QPDF_PREFIX}"/bin/qpdf*.dll | head -1)") deployed"
     fi
 
     # ffmpeg.exe sits next to the program, where MediaConvert looks first.
     if [[ -f "${QPDF_PREFIX}/bin/ffmpeg.exe" ]]; then
-        cp -u "${QPDF_PREFIX}/bin/ffmpeg.exe" "${BUILD_DIR}/"
+        cp "${QPDF_PREFIX}/bin/ffmpeg.exe" "${BUILD_DIR}/"
         echo "  ffmpeg: ffmpeg.exe deployed"
     else
         echo "  ffmpeg: not built, video Windows cannot decode is not converted"
@@ -159,13 +159,13 @@ if [[ -d "$QT_BIN" ]]; then
     # Platform plugin
     if [[ -d "${PLUGIN_DIR}/platforms" ]]; then
         mkdir -p "${BUILD_DIR}/platforms"
-        cp -u "${PLUGIN_DIR}/platforms/qwindows.dll" "${BUILD_DIR}/platforms/" 2>/dev/null || true
+        cp "${PLUGIN_DIR}/platforms/qwindows.dll" "${BUILD_DIR}/platforms/" 2>/dev/null || true
     fi
 
     # Image format plugins (JPEG, GIF, ICO, SVG; TIFF and WebP from qtimageformats)
     if [[ -d "${PLUGIN_DIR}/imageformats" ]]; then
         mkdir -p "${BUILD_DIR}/imageformats"
-        cp -u "${PLUGIN_DIR}/imageformats/"*.dll "${BUILD_DIR}/imageformats/" 2>/dev/null || true
+        cp "${PLUGIN_DIR}/imageformats/"*.dll "${BUILD_DIR}/imageformats/" 2>/dev/null || true
     fi
     for plugin in qtiff qwebp; do
         [[ -f "${PLUGIN_DIR}/imageformats/${plugin}.dll" ]] \
@@ -175,13 +175,13 @@ if [[ -d "$QT_BIN" ]]; then
     # Icon engine for SVG icons
     if [[ -d "${PLUGIN_DIR}/iconengines" ]]; then
         mkdir -p "${BUILD_DIR}/iconengines"
-        cp -u "${PLUGIN_DIR}/iconengines/"*.dll "${BUILD_DIR}/iconengines/" 2>/dev/null || true
+        cp "${PLUGIN_DIR}/iconengines/"*.dll "${BUILD_DIR}/iconengines/" 2>/dev/null || true
     fi
 
     # Windows style plugin
     if [[ -d "${PLUGIN_DIR}/styles" ]]; then
         mkdir -p "${BUILD_DIR}/styles"
-        cp -u "${PLUGIN_DIR}/styles/"*.dll "${BUILD_DIR}/styles/" 2>/dev/null || true
+        cp "${PLUGIN_DIR}/styles/"*.dll "${BUILD_DIR}/styles/" 2>/dev/null || true
     fi
 
     # TLS backend: without the plugin every https request fails, and the
@@ -192,13 +192,13 @@ if [[ -d "$QT_BIN" ]]; then
     # it statically, without it the .exe does not start at all.)
     if [[ -d "${PLUGIN_DIR}/tls" ]]; then
         mkdir -p "${BUILD_DIR}/tls"
-        cp -u "${PLUGIN_DIR}/tls/qschannelbackend.dll" "${BUILD_DIR}/tls/" 2>/dev/null || true
+        cp "${PLUGIN_DIR}/tls/qschannelbackend.dll" "${BUILD_DIR}/tls/" 2>/dev/null || true
     fi
 
     # Reports whether there is a network at all.
     if [[ -d "${PLUGIN_DIR}/networkinformation" ]]; then
         mkdir -p "${BUILD_DIR}/networkinformation"
-        cp -u "${PLUGIN_DIR}/networkinformation/"*.dll "${BUILD_DIR}/networkinformation/" 2>/dev/null || true
+        cp "${PLUGIN_DIR}/networkinformation/"*.dll "${BUILD_DIR}/networkinformation/" 2>/dev/null || true
     fi
 
     # OCR language data, read from share/tessdata next to the .exe
@@ -209,7 +209,7 @@ if [[ -d "$QT_BIN" ]]; then
         mkdir -p "${BUILD_DIR}/share/tessdata"
         for lang in deu eng fra; do
             if [[ -f "${TESSDATA_SRC}/${lang}.traineddata" ]]; then
-                cp -u "${TESSDATA_SRC}/${lang}.traineddata" "${BUILD_DIR}/share/tessdata/"
+                cp "${TESSDATA_SRC}/${lang}.traineddata" "${BUILD_DIR}/share/tessdata/"
             else
                 echo "  WARNING: ${lang}.traineddata is missing (sudo dnf install tesseract-langpack-${lang})"
             fi
@@ -224,7 +224,7 @@ if [[ -d "$QT_BIN" ]]; then
     FC_SHARE="/usr/x86_64-w64-mingw32/sys-root/mingw/share/fontconfig"
     if [[ -f "${FC_ETC}/fonts.conf" ]]; then
         mkdir -p "${BUILD_DIR}/etc/fonts/conf.d"
-        cp -u "${FC_ETC}/fonts.conf" "${BUILD_DIR}/etc/fonts/"
+        cp "${FC_ETC}/fonts.conf" "${BUILD_DIR}/etc/fonts/"
         [[ -d "${FC_ETC}/conf.d" ]] && cp -ru "${FC_ETC}/conf.d/." "${BUILD_DIR}/etc/fonts/conf.d/"
         echo "  fontconfig: fonts.conf deployed"
     fi
@@ -233,6 +233,14 @@ if [[ -d "$QT_BIN" ]]; then
         cp -ru "${FC_SHARE}/." "${BUILD_DIR}/share/fontconfig/"
         echo "  fontconfig: conf.avail deployed"
     fi
+
+    # After a Qt update the DLLs an earlier run copied would otherwise stay
+    # next to an exe built against the new ones.
+    for dll in "${BUILD_DIR}"/*.dll; do
+        if [[ -f "${QT_BIN}/${dll##*/}" ]]; then
+            cp "${QT_BIN}/${dll##*/}" "${BUILD_DIR}/"
+        fi
+    done
 
     # Last, so the closure sees the plugins as well.
     deploy_dependencies

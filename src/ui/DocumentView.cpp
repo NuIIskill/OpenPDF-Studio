@@ -25,6 +25,7 @@
 #include "ui/view/ZoomController.hpp"
 #include "ui/view/TextSelectionController.hpp"
 #include "ui/widgets/ContextMenu.hpp"
+#include "ui/widgets/Finger.hpp"
 #include "ui/widgets/PasswordDialog.hpp"
 
 #include <QFileInfo>
@@ -173,6 +174,7 @@ void DocumentView::setTool(Tool tool)
 
 void DocumentView::setActiveToolId(const QString &toolId)
 {
+    m_activeToolId = toolId;
     for (PageOverlay *overlay : std::as_const(m_overlays))
         overlay->setActiveTool(toolId);
     // An overlay's tool runs on the select tool and takes the page's clicks and pointer.
@@ -317,6 +319,7 @@ void DocumentView::retranslateUi()
 {
     m_dropHint->setText(tr("Drop a document here or click a tab to open"));
     if (m_find) m_find->retranslateUi();
+    if (m_editNotice) m_editNotice->retranslateUi();
 }
 
 void DocumentView::refreshTheme()
@@ -591,7 +594,9 @@ bool DocumentView::pressOnPage(QMouseEvent *me, const QPoint &cvsPos, bool textT
     const bool   shift  = me->modifiers() & Qt::ShiftModifier;
 
     if (textTool) {
-        if (m_editorFrame->isVisible() && m_editorFrame->geometry().contains(cvsPos))
+        // A finger beside the text of the open box may mean the text below it.
+        const QRect box = Finger::is(me) ? m_editorFrame->innerCanvasRect().toAlignedRect() : m_editorFrame->geometry();
+        if (m_editorFrame->isVisible() && box.contains(cvsPos))
             return false;
 
         if (!m_editorFrame->isVisible()) m_edit.lastCommittedPage = -1;

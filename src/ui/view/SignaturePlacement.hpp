@@ -28,6 +28,7 @@ public:
     void start(const QImage &image);
     void startField(const QImage &preview, FieldPlaced onPlaced);
     void cancel();
+    bool isActive() const { return m_active; }
 
 Q_SIGNALS:
     void placed(const QImage &image, const QRect &canvasRect);

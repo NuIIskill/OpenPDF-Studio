@@ -22,7 +22,7 @@ using SheetPagesParts::Page;
 
 namespace {
 
-QString tr(const char *text) { return QCoreApplication::translate("DocumentImport", text); }
+QString tr(const char *text) { return QCoreApplication::translate("SheetPages", text); }
 
 constexpr int MaxPages = 5000;
 

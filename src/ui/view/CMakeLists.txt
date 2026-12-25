@@ -5,8 +5,12 @@ target_sources(OpenPDFStudio PRIVATE
     DigitalSignatureLayer.hpp
     DocumentInfoLoader.cpp
     DocumentInfoLoader.hpp
+    DocumentTouch.cpp
+    DocumentTouch.hpp
     FindController.cpp
     FindController.hpp
+    HeldShift.cpp
+    HeldShift.hpp
     HoldKeys.cpp
     HoldKeys.hpp
     HoverHighlight.cpp
@@ -20,7 +24,11 @@ target_sources(OpenPDFStudio PRIVATE
     LinkAnnotationLayer.hpp
     LoadingSpinner.cpp
     LoadingSpinner.hpp
+    MarkGrips.cpp
+    MarkGrips.hpp
     PageCanvas.hpp
+    PageFit.cpp
+    PageFit.hpp
     PageLayoutEngine.cpp
     PageLayoutEngine_Drag.cpp
     PageLayoutEngine_Edit.cpp
@@ -29,11 +37,15 @@ target_sources(OpenPDFStudio PRIVATE
     PageLayoutEngine_Tiles.cpp
     PageLayoutEngine_Zoom.cpp
     PageLayoutEngine.hpp
+    PageMark.cpp
+    PageMark.hpp
     PageOverlay.cpp
     PageOverlay.hpp
     PageTiles.cpp
     PageView.cpp
     PageView.hpp
+    PinchView.cpp
+    PinchView.hpp
     ProtectionLayer.cpp
     ProtectionLayer.hpp
     PageTiles.hpp

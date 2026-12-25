@@ -26,6 +26,7 @@ public:
     void setActive(bool active);
     void rebuild();
     void relayout();
+    std::optional<QPoint> gripNear(const QPoint &canvasPos, int reach) const;
 
     QString selected() const { return m_field; }
     void select(const QString &field, int index = 0);

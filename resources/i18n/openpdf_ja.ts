@@ -130,6 +130,107 @@
     </message>
 </context>
 <context>
+    <name>CopyBadge</name>
+    <message>
+        <location filename="../../src/ui/widgets/CopyList.cpp" line="65"/>
+        <source>%1 copies on one spot. Hold Shift to take them apart</source>
+        <translation>同じ位置に %1 個のコピーがあります。Shift を押し続けると分けられます</translation>
+    </message>
+</context>
+<context>
+    <name>CopyList</name>
+    <message>
+        <location filename="../../src/ui/widgets/CopyList.cpp" line="33"/>
+        <source>Normal</source>
+        <translation>通常</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widgets/CopyList.cpp" line="34"/>
+        <source>Multiply</source>
+        <translation>乗算</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widgets/CopyList.cpp" line="35"/>
+        <source>Screen</source>
+        <translation>スクリーン</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widgets/CopyList.cpp" line="36"/>
+        <source>Overlay</source>
+        <translation>オーバーレイ</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widgets/CopyList.cpp" line="37"/>
+        <source>Darken</source>
+        <translation>比較（暗）</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widgets/CopyList.cpp" line="38"/>
+        <source>Lighten</source>
+        <translation>比較（明）</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widgets/CopyList.cpp" line="39"/>
+        <source>Color Dodge</source>
+        <translation>覆い焼きカラー</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widgets/CopyList.cpp" line="40"/>
+        <source>Color Burn</source>
+        <translation>焼き込みカラー</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widgets/CopyList.cpp" line="41"/>
+        <source>Hard Light</source>
+        <translation>ハードライト</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widgets/CopyList.cpp" line="42"/>
+        <source>Soft Light</source>
+        <translation>ソフトライト</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widgets/CopyList.cpp" line="43"/>
+        <source>Difference</source>
+        <translation>差の絶対値</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widgets/CopyList.cpp" line="44"/>
+        <source>Exclusion</source>
+        <translation>除外</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widgets/CopyList.cpp" line="45"/>
+        <source>Hue</source>
+        <translation>色相</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widgets/CopyList.cpp" line="46"/>
+        <source>Saturation</source>
+        <translation>彩度</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widgets/CopyList.cpp" line="47"/>
+        <source>Color</source>
+        <translation>カラー</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widgets/CopyList.cpp" line="48"/>
+        <source>Luminosity</source>
+        <translation>輝度</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widgets/CopyList.cpp" line="100"/>
+        <source>Drag a copy out to move it on its own</source>
+        <translation>コピーを外へドラッグすると個別に移動できます</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/widgets/CopyList.cpp" line="113"/>
+        <source>Layer %1</source>
+        <translation>レイヤー %1</translation>
+    </message>
+</context>
+<context>
     <name>CreateCertificateDialog</name>
     <message>
         <location filename="../../src/ui/sign/CreateCertificateDialog.cpp" line="36"/>
@@ -216,30 +317,29 @@
 <context>
     <name>DigitalSignPage</name>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="91"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="93"/>
         <source>Select certificate</source>
         <translation>証明書を選択</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="112"/>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="342"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="114"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="373"/>
         <source>Please select a certificate...</source>
         <translation>証明書を選択してください...</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="149"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="151"/>
         <source>Advanced</source>
         <translation>詳細設定</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="151"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="153"/>
         <source>Additional signing options.</source>
         <translation>追加の署名オプション。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="179"/>
         <source>Not available yet</source>
-        <translation>まだ利用できません</translation>
+        <translation type="vanished">まだ利用できません</translation>
     </message>
     <message>
         <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="181"/>
@@ -262,111 +362,121 @@
         <translation>PDF へのそれ以降の変更を防ぎます。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="189"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="191"/>
         <source>Invisible signature</source>
         <translation>不可視の署名</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="190"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="192"/>
         <source>Sign the document without a visible signature.</source>
         <translation>表示される署名なしで文書に署名します。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="223"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="229"/>
+        <source>When you save, this server receives a checksum of the signature, not the document.</source>
+        <translation>保存時にこのサーバーが受け取るのは署名のチェックサムで、文書そのものではありません。</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="236"/>
+        <source>Timestamp server</source>
+        <translation>タイムスタンプサーバー</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="254"/>
         <source>Profile</source>
         <translation>プロファイル</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="240"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="271"/>
         <source>Default</source>
         <translation>既定</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="240"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="271"/>
         <source>Unnamed profile</source>
         <translation>名前のないプロファイル</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="282"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="313"/>
         <source>Profile %1</source>
         <translation>プロファイル %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="291"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="322"/>
         <source>%1 (copy)</source>
         <translation>%1 (コピー)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="298"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="329"/>
         <source>Delete profile</source>
         <translation>プロファイルを削除</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="299"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="330"/>
         <source>Delete the profile &quot;%1&quot;?</source>
         <translation>プロファイル「%1」を削除しますか?</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="329"/>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="394"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="360"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="429"/>
         <source>Unnamed certificate</source>
         <translation>名前のない証明書</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="331"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="362"/>
         <source>%1, expired</source>
         <translation>%1 (期限切れ)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="336"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="367"/>
         <source>Valid until %1</source>
         <translation>有効期限: %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="340"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="371"/>
         <source>New certificate...</source>
         <translation>新しい証明書...</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="341"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="372"/>
         <source>No certificates found</source>
         <translation>証明書が見つかりません</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="370"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="405"/>
         <source>Delete certificate...</source>
         <translation>証明書を削除...</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="373"/>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="387"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="408"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="422"/>
         <source>Only certificates created in OpenPDF Studio can be deleted.</source>
         <translation>削除できるのは OpenPDF Studio で作成した証明書だけです。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="386"/>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="395"/>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="402"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="421"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="430"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="437"/>
         <source>Delete certificate</source>
         <translation>証明書を削除</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="396"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="431"/>
         <source>Delete the certificate &quot;%1&quot;? Its private key is deleted as well, so it can no longer sign. Signatures already made with it stay valid.</source>
         <translation>証明書「%1」を削除しますか? 秘密鍵も削除されるため、この証明書では署名できなくなります。作成済みの署名は有効なままです。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="403"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="438"/>
         <source>The certificate could not be deleted.</source>
         <translation>証明書を削除できませんでした。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="205"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="208"/>
         <source>Trusted signers</source>
         <translation>信頼する署名者</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="206"/>
+        <location filename="../../src/ui/sign/DigitalSignPage.cpp" line="209"/>
         <source>Manage...</source>
         <translation>管理…</translation>
     </message>
@@ -374,12 +484,12 @@
 <context>
     <name>DigitalSignatureLayer</name>
     <message>
-        <location filename="../../src/ui/view/DigitalSignatureLayer.cpp" line="29"/>
+        <location filename="../../src/ui/view/DigitalSignatureLayer.cpp" line="31"/>
         <source>Digital signature added</source>
         <translation>デジタル署名を追加</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/DigitalSignatureLayer.cpp" line="37"/>
+        <location filename="../../src/ui/view/DigitalSignatureLayer.cpp" line="39"/>
         <source>Signed when the document is saved</source>
         <translation>文書の保存時に署名されます</translation>
     </message>
@@ -427,7 +537,12 @@
         <translation>「%1」を書き込めませんでした。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/DigitalSigning.cpp" line="51"/>
+        <location filename="../../src/ui/sign/DigitalSigning.cpp" line="48"/>
+        <source>The timestamp server did not send a valid timestamp. The document was not signed. Check the connection and save again, or undo the signature and place it without a timestamp.</source>
+        <translation>タイムスタンプサーバーから有効なタイムスタンプが送信されませんでした。文書は署名されていません。接続を確認してもう一度保存するか、署名を元に戻してタイムスタンプなしで配置してください。</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/sign/DigitalSigning.cpp" line="55"/>
         <source>Signing failed. The document was not signed.</source>
         <translation>署名に失敗しました。文書は署名されていません。</translation>
     </message>
@@ -439,38 +554,58 @@
         <translation type="vanished">画像</translation>
     </message>
     <message>
-        <location filename="../../src/engine/import/DocumentImport.cpp" line="79"/>
+        <location filename="../../src/engine/import/DocumentImport.cpp" line="129"/>
         <source>All files</source>
         <translation>すべてのファイル</translation>
     </message>
     <message>
-        <location filename="../../src/engine/import/DocumentImport.cpp" line="77"/>
+        <location filename="../../src/engine/import/DocumentImport.cpp" line="127"/>
         <source>All supported files</source>
         <translation>対応するすべてのファイル</translation>
     </message>
     <message>
-        <location filename="../../src/engine/import/DocumentImport.cpp" line="66"/>
+        <location filename="../../src/engine/import/DocumentImport.cpp" line="56"/>
+        <source>This build was made without zlib and cannot read Excel files.</source>
+        <translation>このビルドは zlib なしで作成されているため、Excel ファイルを読み取れません。</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/import/DocumentImport.cpp" line="60"/>
+        <source>This is an older Excel file that only carries an .xlsx name. Save it as a real .xlsx first.</source>
+        <translation>これは .xlsx という名前だけの古い Excel ファイルです。まず本来の .xlsx として保存してください。</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/import/DocumentImport.cpp" line="105"/>
+        <source>Excel workbook</source>
+        <translation>Excel ブック</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/import/DocumentImport.cpp" line="114"/>
         <source>PDF files</source>
         <translation>PDF ファイル</translation>
     </message>
     <message>
-        <location filename="../../src/engine/import/DocumentImport.cpp" line="70"/>
+        <location filename="../../src/engine/import/DocumentImport.cpp" line="118"/>
         <source>Word documents</source>
         <translation>Word 文書</translation>
     </message>
     <message>
-        <location filename="../../src/engine/import/DocumentImport.cpp" line="56"/>
+        <location filename="../../src/engine/import/DocumentImport.cpp" line="121"/>
+        <source>Excel workbooks</source>
+        <translation>Excel ブック</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/import/DocumentImport.cpp" line="103"/>
         <source>Word document</source>
         <translation>Word 文書</translation>
     </message>
     <message>
-        <location filename="../../src/engine/import/DocumentImport.cpp" line="57"/>
-        <location filename="../../src/engine/import/DocumentImport.cpp" line="71"/>
+        <location filename="../../src/engine/import/DocumentImport.cpp" line="104"/>
+        <location filename="../../src/engine/import/DocumentImport.cpp" line="119"/>
         <source>OpenDocument text</source>
         <translation>OpenDocument テキスト</translation>
     </message>
     <message>
-        <location filename="../../src/engine/import/DocumentImport.cpp" line="58"/>
+        <location filename="../../src/engine/import/DocumentImport.cpp" line="106"/>
         <source>Image</source>
         <translation>画像</translation>
     </message>
@@ -483,12 +618,12 @@
         <translation type="vanished">PDF を書き込めませんでした。</translation>
     </message>
     <message>
-        <location filename="../../src/engine/import/DocumentImport.cpp" line="89"/>
+        <location filename="../../src/engine/import/DocumentImport.cpp" line="139"/>
         <source>The file does not exist.</source>
         <translation>ファイルが存在しません。</translation>
     </message>
     <message>
-        <location filename="../../src/engine/import/DocumentImport.cpp" line="113"/>
+        <location filename="../../src/engine/import/DocumentImport.cpp" line="47"/>
         <source>The file could not be read. It may be damaged.</source>
         <translation>ファイルを読み取れませんでした。壊れている可能性があります。</translation>
     </message>
@@ -501,17 +636,17 @@
         <translation type="vanished">文書が壊れています: %1</translation>
     </message>
     <message>
-        <location filename="../../src/engine/import/DocumentImport.cpp" line="99"/>
+        <location filename="../../src/engine/import/DocumentImport.cpp" line="151"/>
         <source>This build was made without zlib and cannot read Word or OpenDocument files.</source>
         <translation>このビルドは zlib なしで作成されており、Word や OpenDocument のファイルを読めません。</translation>
     </message>
     <message>
-        <location filename="../../src/engine/import/DocumentImport.cpp" line="104"/>
+        <location filename="../../src/engine/import/DocumentImport.cpp" line="156"/>
         <source>This is an older Word file that only carries a .docx name. Save it as a real .docx first.</source>
         <translation>これは .docx という名前だけの古い Word ファイルです。まず本来の .docx として保存してください。</translation>
     </message>
     <message>
-        <location filename="../../src/engine/import/DocumentImport.cpp" line="132"/>
+        <location filename="../../src/engine/import/DocumentImport.cpp" line="199"/>
         <source>%1 files cannot be opened.</source>
         <translation>%1 ファイルは開けません。</translation>
     </message>
@@ -575,41 +710,42 @@ Qt6::Pdf に対応したビルドを使用してください。
         <translation type="vanished">画像を移動</translation>
     </message>
     <message>
-        <location filename="../../src/ui/DocumentView.cpp" line="361"/>
+        <location filename="../../src/ui/DocumentView.cpp" line="373"/>
         <source>Shift+click extends the selection</source>
         <translation>Shift+クリックで選択範囲を広げます</translation>
     </message>
     <message>
-        <location filename="../../src/ui/DocumentView.cpp" line="364"/>
+        <location filename="../../src/ui/DocumentView.cpp" line="376"/>
         <source>Shift: straight line in 45° steps</source>
         <translation>Shift：45° 単位の直線</translation>
     </message>
     <message>
-        <location filename="../../src/ui/DocumentView.cpp" line="366"/>
+        <location filename="../../src/ui/DocumentView.cpp" line="378"/>
         <source>Shift: draw over detected images, keep the aspect ratio, move along one axis</source>
         <translation>Shift：検出された画像の上に描く、縦横比を保つ、一方向にだけ移動</translation>
     </message>
     <message>
-        <location filename="../../src/ui/DocumentView.cpp" line="369"/>
+        <location filename="../../src/ui/DocumentView.cpp" line="381"/>
         <source>Shift+drag edits the text inside the box</source>
         <translation>Shift+ドラッグで枠内の文字を編集します</translation>
     </message>
     <message>
-        <location filename="../../src/ui/DocumentView.cpp" line="533"/>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="287"/>
+        <location filename="../../src/ui/DocumentView.cpp" line="545"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="452"/>
         <source>Paste</source>
         <translation>貼り付け</translation>
     </message>
     <message>
-        <location filename="../../src/ui/DocumentView.cpp" line="539"/>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="297"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="240"/>
+        <location filename="../../src/ui/DocumentView.cpp" line="551"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="462"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="246"/>
         <source>Delete</source>
         <translation>削除</translation>
     </message>
     <message>
-        <location filename="../../src/ui/DocumentView.cpp" line="526"/>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="283"/>
+        <location filename="../../src/ui/DocumentView.cpp" line="538"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="448"/>
+        <location filename="../../src/ui/view/MarkGrips.cpp" line="204"/>
         <source>Copy</source>
         <translation>コピー</translation>
     </message>
@@ -626,8 +762,8 @@ Qt6::Pdf に対応したビルドを使用してください。
         <translation type="vanished">すべてのファイル (*)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/DocumentView.cpp" line="309"/>
-        <location filename="../../src/ui/DocumentView_Edit.cpp" line="109"/>
+        <location filename="../../src/ui/DocumentView.cpp" line="320"/>
+        <location filename="../../src/ui/DocumentView_Edit.cpp" line="112"/>
         <source>Drop a document here or click a tab to open</source>
         <translation>ここにドキュメントをドロップするか、タブをクリックして開きます</translation>
     </message>
@@ -637,7 +773,7 @@ Qt6::Pdf に対応したビルドを使用してください。
         <translation>%1 ページ</translation>
     </message>
     <message>
-        <location filename="../../src/ui/DocumentView_Document.cpp" line="259"/>
+        <location filename="../../src/ui/DocumentView_Document.cpp" line="260"/>
         <source>Signature removed</source>
         <translation>署名を削除しました</translation>
     </message>
@@ -645,12 +781,12 @@ Qt6::Pdf に対応したビルドを使用してください。
 <context>
     <name>DocxReader</name>
     <message>
-        <location filename="../../src/engine/import/DocxReader.cpp" line="503"/>
+        <location filename="../../src/engine/import/DocxReader.cpp" line="580"/>
         <source>The file has no readable document part.</source>
         <translation>このファイルには読み取れる文書部分がありません。</translation>
     </message>
     <message>
-        <location filename="../../src/engine/import/DocxReader.cpp" line="532"/>
+        <location filename="../../src/engine/import/DocxReader.cpp" line="603"/>
         <source>The document is damaged: %1</source>
         <translation>文書が破損しています: %1</translation>
     </message>
@@ -760,32 +896,32 @@ Qt6::Pdf に対応したビルドを使用してください。
 <context>
     <name>EditNotice</name>
     <message>
-        <location filename="../../src/ui/edit/EditNotice.cpp" line="41"/>
+        <location filename="../../src/ui/edit/EditNotice.cpp" line="81"/>
         <source>Add-on Packages</source>
         <translation>追加パッケージ</translation>
     </message>
     <message>
-        <location filename="../../src/ui/edit/EditNotice.cpp" line="51"/>
+        <location filename="../../src/ui/edit/EditNotice.cpp" line="82"/>
         <source>Don&apos;t show again</source>
         <translation>今後表示しない</translation>
     </message>
     <message>
-        <location filename="../../src/ui/edit/EditNotice.cpp" line="64"/>
+        <location filename="../../src/ui/edit/EditNotice.cpp" line="83"/>
         <source>Close</source>
         <translation>閉じる</translation>
     </message>
     <message>
-        <location filename="../../src/ui/edit/EditNotice.cpp" line="97"/>
+        <location filename="../../src/ui/edit/EditNotice.cpp" line="104"/>
         <source>This text was scanned. It is recognised automatically, which can cause errors, and its font or font size can differ from the original. Please check the result.</source>
         <translation>このテキストはスキャンされたものです。自動で認識されます。その際に誤りが生じたり、フォントやフォントサイズが原本と異なる場合があります。結果を確認してください。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/edit/EditNotice.cpp" line="102"/>
+        <location filename="../../src/ui/edit/EditNotice.cpp" line="109"/>
         <source>The font of this text cannot be used for editing. The text is set in the closest font available, which can look a little different.</source>
         <translation>このテキストのフォントは編集に使用できません。テキストは利用可能な最も近いフォントで組まれるため、少し違って見える場合があります。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/edit/EditNotice.cpp" line="106"/>
+        <location filename="../../src/ui/edit/EditNotice.cpp" line="113"/>
         <source>This page was scanned. Its text can only be recognised with a language for text recognition, and none is installed.</source>
         <translation>このページはスキャンされたものです。テキストを認識するには文字認識の言語が必要ですが、インストールされていません。</translation>
     </message>
@@ -797,7 +933,7 @@ Qt6::Pdf に対応したビルドを使用してください。
         <translation type="vanished">まだ使用できません。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="139"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="140"/>
         <source>Export - OpenPDF Studio</source>
         <translation>エクスポート - OpenPDF Studio</translation>
     </message>
@@ -810,110 +946,110 @@ Qt6::Pdf に対応したビルドを使用してください。
         <translation type="vanished">PNG 画像のエクスポートでは使用されません。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="195"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="197"/>
         <source>Not available in this build: rewriting a PDF&apos;s annotations, forms, fonts or encryption needs qpdf.</source>
         <translation>このビルドでは使用できません：PDF の注釈、フォーム、フォント、暗号化を書き換えるには qpdf が必要です。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="204"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="206"/>
         <source>PDF/A always embeds every font.</source>
-        <translation type="unfinished"></translation>
+        <translation>PDF/A では常にすべてのフォントが埋め込まれます。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="214"/>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="745"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="216"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="753"/>
         <source>Estimated file size: unknown</source>
         <translation>推定ファイルサイズ：不明</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="221"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="223"/>
         <source>Estimated file size: unknown (check the page range)</source>
         <translation>推定ファイルサイズ：不明（ページ範囲を確認してください）</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="288"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="292"/>
         <source>Estimated file size: ~%1  (%2 of %3 pages)</source>
         <translation>推定ファイルサイズ：約 %1（%3 ページ中 %2 ページ）</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="343"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="347"/>
         <source>Select Save Location</source>
         <translation>保存場所を選択</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="354"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="358"/>
         <source>Missing filename</source>
         <translation>ファイル名がありません</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="354"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="358"/>
         <source>Please enter a filename.</source>
         <translation>ファイル名を入力してください。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="358"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="362"/>
         <source>Missing location</source>
         <translation>保存場所がありません</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="358"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="362"/>
         <source>Please select a save location.</source>
         <translation>保存場所を選択してください。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="363"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="367"/>
         <source>No document</source>
         <translation>ドキュメントがありません</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="363"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="367"/>
         <source>Please open a PDF document first.</source>
         <translation>先に PDF ドキュメントを開いてください。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="371"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="375"/>
         <source>Invalid page range</source>
         <translation>無効なページ範囲</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="372"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="376"/>
         <source>&quot;%1&quot; is not a valid range for a document with %2 pages.
 Use page numbers like 1-3, 5, 8-10.</source>
         <translation>「%1」は %2 ページのドキュメントに対して有効な範囲ではありません。
 1-3, 5, 8-10 のようなページ番号を使用してください。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="396"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="400"/>
         <source>%1 image files</source>
         <translation>%1 個の画像ファイル</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="397"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="401"/>
         <source>Overwrite existing file?</source>
         <translation>既存のファイルを上書きしますか？</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="398"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="402"/>
         <source>%1 already exists. Do you want to overwrite it?</source>
         <translation>%1 は既に存在します。上書きしますか？</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="514"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="518"/>
         <source>Documents</source>
         <translation>ドキュメント</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="517"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="521"/>
         <source>Best for sharing and printing</source>
         <translation>共有と印刷に最適</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="520"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="524"/>
         <source>Long-term archiving</source>
         <translation>長期保存</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="525"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="529"/>
         <source>Edit in Microsoft Word</source>
         <translation>Microsoft Word で編集</translation>
     </message>
@@ -926,192 +1062,197 @@ Use page numbers like 1-3, 5, 8-10.</source>
         <translation type="vanished">PNG 画像</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="529"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="533"/>
         <source>Edit in LibreOffice</source>
         <translation>LibreOffice で編集</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="530"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="537"/>
+        <source>Tables to work with in Microsoft Excel</source>
+        <translation>Microsoft Excel で使える表</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="538"/>
         <source>Images</source>
         <translation>画像</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="533"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="541"/>
         <source>Lossless page images</source>
         <translation>劣化のないページ画像</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="535"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="543"/>
         <source>Smaller files for photos and scans</source>
         <translation>写真やスキャンでファイルが小さくなります</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="538"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="546"/>
         <source>For print and archiving</source>
         <translation>印刷とアーカイブ向け</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="540"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="548"/>
         <source>Small images for the web</source>
         <translation>Web 向けの軽量な画像</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="541"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="549"/>
         <source>Text &amp; Web</source>
         <translation>テキストと Web</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="545"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="553"/>
         <source>Plain text without layout</source>
         <translation>レイアウトなしのプレーンテキスト</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="548"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="556"/>
         <source>Text with headings and lists</source>
         <translation>見出しとリスト付きのテキスト</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="551"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="559"/>
         <source>Opens in any web browser</source>
         <translation>どのブラウザーでも開けます</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="592"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="600"/>
         <source>File</source>
         <translation>ファイル</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="593"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="601"/>
         <source>Choose where to save your file.</source>
         <translation>ファイルの保存先を選択します。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="606"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="614"/>
         <source>Browse…</source>
         <translation>参照…</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="611"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="619"/>
         <source>Filename</source>
         <translation>ファイル名</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="613"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="621"/>
         <source>Save location</source>
         <translation>保存場所</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="618"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="626"/>
         <source>Open file after export</source>
         <translation>エクスポート後にファイルを開く</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="620"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="628"/>
         <source>Automatically open the exported file when the process completes.</source>
         <translation>完了後にエクスポートしたファイルを自動的に開きます。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="627"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="635"/>
         <source>Pages</source>
         <translation>ページ</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="628"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="636"/>
         <source>Select which pages to export.</source>
         <translation>エクスポートするページを選択します。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="631"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="639"/>
         <source>All pages (%1)</source>
         <translation>すべてのページ（%1）</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="632"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="640"/>
         <source>All pages</source>
         <translation>すべてのページ</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="633"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="641"/>
         <source>Current page (%1)</source>
         <translation>現在のページ（%1）</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="634"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="642"/>
         <source>Current page</source>
         <translation>現在のページ</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="635"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="643"/>
         <source>Range</source>
         <translation>範囲</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="639"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="647"/>
         <source>For example: 1-3, 5, 8-10</source>
         <translation>例：1-3, 5, 8-10</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="665"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="673"/>
         <source>Settings</source>
         <translation>設定</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="666"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="674"/>
         <source>Adjust quality and include additional content.</source>
         <translation>品質を調整し、追加のコンテンツを含めます。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="671"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="679"/>
         <source>Compress images</source>
         <translation>画像を圧縮</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="676"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="684"/>
         <source>Quality</source>
         <translation>品質</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="687"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="695"/>
         <source>Maximum</source>
         <translation>最高</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="688"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="696"/>
         <source>High</source>
         <translation>高</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="689"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="697"/>
         <source>Medium</source>
         <translation>中</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="690"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="698"/>
         <source>Low</source>
         <translation>低</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="696"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="704"/>
         <source>Reduces file size without noticeable quality loss.</source>
         <translation>目立った画質の低下なしにファイルサイズを小さくします。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="711"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="719"/>
         <source>Keep forms</source>
         <translation>フォームを保持</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="712"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="720"/>
         <source>Include comments</source>
         <translation>注釈を含める</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="715"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="723"/>
         <source>Preserve form fields and data.</source>
         <translation>フォームフィールドとそのデータを保持します。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="716"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="724"/>
         <source>Export comments and annotations.</source>
         <translation>コメントと注釈をエクスポートします。</translation>
     </message>
@@ -1124,12 +1265,12 @@ Use page numbers like 1-3, 5, 8-10.</source>
         <translation type="vanished">エクスポートしたファイルに残す内容を指定します。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="717"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="725"/>
         <source>Embed fonts</source>
         <translation>フォントを埋め込む</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="719"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="727"/>
         <source>Include all used fonts in the PDF file.</source>
         <translation>使用しているすべてのフォントを PDF ファイルに含めます。</translation>
     </message>
@@ -1166,12 +1307,12 @@ Use page numbers like 1-3, 5, 8-10.</source>
         <translation type="vanished">ファイルからすべての JavaScript アクションを削除します。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="747"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="755"/>
         <source>Cancel</source>
         <translation>キャンセル</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/ExportDialog.cpp" line="752"/>
+        <location filename="../../src/ui/export/ExportDialog.cpp" line="760"/>
         <source>Export</source>
         <translation>エクスポート</translation>
     </message>
@@ -1204,18 +1345,18 @@ Use page numbers like 1-3, 5, 8-10.</source>
         <translation type="vanished">「%1」をエクスポートしています…</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/Exporting.cpp" line="213"/>
+        <location filename="../../src/ui/export/Exporting.cpp" line="218"/>
         <source>Exporting page %1 of %2…</source>
         <translation>ページ %1 / %2 をエクスポート中…</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/Exporting.cpp" line="247"/>
+        <location filename="../../src/ui/export/Exporting.cpp" line="253"/>
         <source>Writing &quot;%1&quot;…</source>
         <translation>「%1」を書き込み中…</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/Exporting.cpp" line="250"/>
-        <location filename="../../src/ui/export/Exporting.cpp" line="264"/>
+        <location filename="../../src/ui/export/Exporting.cpp" line="256"/>
+        <location filename="../../src/ui/export/Exporting.cpp" line="270"/>
         <source>Could not write to &quot;%1&quot;.</source>
         <translation>「%1」に書き込めませんでした。</translation>
     </message>
@@ -1228,20 +1369,22 @@ Use page numbers like 1-3, 5, 8-10.</source>
         <translation type="vanished">PNG 画像を「%1」に書き出せませんでした。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/Exporting.cpp" line="102"/>
+        <location filename="../../src/ui/export/Exporting.cpp" line="103"/>
         <source>&quot;%1&quot; cannot be exported as PDF/A:
 
 %2</source>
-        <translation type="unfinished"></translation>
+        <translation>「%1」を PDF/A としてエクスポートできません:
+
+%2</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/Exporting.cpp" line="108"/>
-        <location filename="../../src/ui/export/Exporting.cpp" line="231"/>
+        <location filename="../../src/ui/export/Exporting.cpp" line="109"/>
+        <location filename="../../src/ui/export/Exporting.cpp" line="236"/>
         <source>Could not write &quot;%1&quot;.</source>
         <translation>「%1」を書き込めませんでした。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/Exporting.cpp" line="110"/>
+        <location filename="../../src/ui/export/Exporting.cpp" line="111"/>
         <source>Could not write &quot;%1&quot;.
 
 Selecting pages for a PDF needs qpdf, which this build does not include. Exporting as Word or PNG is unaffected.</source>
@@ -1250,29 +1393,31 @@ Selecting pages for a PDF needs qpdf, which this build does not include. Exporti
 PDF のページ選択には qpdf が必要ですが、このビルドには含まれていません。Word や PNG への書き出しには影響しません。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/Exporting.cpp" line="178"/>
+        <location filename="../../src/ui/export/Exporting.cpp" line="183"/>
         <source>Exported as PDF/A</source>
-        <translation type="unfinished"></translation>
+        <translation>PDF/A としてエクスポートしました</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/Exporting.cpp" line="179"/>
+        <location filename="../../src/ui/export/Exporting.cpp" line="184"/>
         <source>PDF/A needed these changes to &quot;%1&quot;:
 
 %2</source>
-        <translation type="unfinished"></translation>
+        <translation>PDF/A のため「%1」に次の変更を加えました:
+
+%2</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/Exporting.cpp" line="257"/>
+        <location filename="../../src/ui/export/Exporting.cpp" line="263"/>
         <source>Could not export %1 images to &quot;%2&quot;.</source>
         <translation>%1 画像を「%2」に書き出せませんでした。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/Exporting.cpp" line="280"/>
+        <location filename="../../src/ui/export/Exporting.cpp" line="286"/>
         <source>Export failed</source>
         <translation>書き出しに失敗しました</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/Exporting.cpp" line="175"/>
+        <location filename="../../src/ui/export/Exporting.cpp" line="180"/>
         <source>%1 pages exported as %2 images</source>
         <translation>%1 ページを %2 画像としてエクスポートしました</translation>
     </message>
@@ -1285,7 +1430,7 @@ PDF のページ選択には qpdf が必要ですが、このビルドには含�
         <translation type="vanished">%1 ページを PNG 画像としてエクスポートしました</translation>
     </message>
     <message>
-        <location filename="../../src/ui/export/Exporting.cpp" line="176"/>
+        <location filename="../../src/ui/export/Exporting.cpp" line="181"/>
         <source>Exported &quot;%1&quot;</source>
         <translation>「%1」をエクスポートしました</translation>
     </message>
@@ -1324,25 +1469,25 @@ PDF のページ選択には qpdf が必要ですが、このビルドには含�
 <context>
     <name>FormDesigner</name>
     <message>
-        <location filename="../../src/ui/forms/FormDesigner.cpp" line="276"/>
-        <location filename="../../src/ui/forms/FormDesigner.cpp" line="390"/>
+        <location filename="../../src/ui/forms/FormDesigner.cpp" line="288"/>
+        <location filename="../../src/ui/forms/FormDesigner.cpp" line="402"/>
         <source>New field</source>
-        <translation type="unfinished"></translation>
+        <translation>新しいフィールド</translation>
     </message>
     <message>
-        <location filename="../../src/ui/forms/FormDesigner.cpp" line="357"/>
+        <location filename="../../src/ui/forms/FormDesigner.cpp" line="369"/>
         <source>Form field moved</source>
-        <translation type="unfinished"></translation>
+        <translation>フォームフィールドを移動</translation>
     </message>
     <message>
-        <location filename="../../src/ui/forms/FormDesigner.cpp" line="358"/>
+        <location filename="../../src/ui/forms/FormDesigner.cpp" line="370"/>
         <source>Form field resized</source>
-        <translation type="unfinished"></translation>
+        <translation>フォームフィールドのサイズを変更</translation>
     </message>
     <message>
-        <location filename="../../src/ui/forms/FormDesigner.cpp" line="449"/>
+        <location filename="../../src/ui/forms/FormDesigner.cpp" line="461"/>
         <source>Form field changed</source>
-        <translation type="unfinished"></translation>
+        <translation>フォームフィールドを変更</translation>
     </message>
 </context>
 <context>
@@ -1351,480 +1496,486 @@ PDF のページ選択には qpdf が必要ですが、このビルドには含�
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="251"/>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="738"/>
         <source>Fewer settings</source>
-        <translation type="unfinished"></translation>
+        <translation>設定を減らす</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="251"/>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="738"/>
         <source>More settings</source>
-        <translation type="unfinished">その他の設定</translation>
+        <translation>その他の設定</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="442"/>
         <source>Click or drag on the page to place the %1. Esc cancels.</source>
-        <translation type="unfinished"></translation>
+        <translation>ページ上をクリックまたはドラッグして「%1」を配置します。Esc でキャンセルします。</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="445"/>
         <source>Drag a field onto the page, or draw one on the page. Click a field to change it, drag it to move it, drag a corner to resize it, Delete removes it.</source>
-        <translation type="unfinished"></translation>
+        <translation>フィールドをページへドラッグするか、ページ上に描いてください。クリックで変更、ドラッグで移動、角のドラッグでサイズ変更、Delete で削除できます。</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="508"/>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="510"/>
         <source>Option %1</source>
-        <translation type="unfinished"></translation>
+        <translation>オプション %1</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="550"/>
         <source>Option 1</source>
-        <translation type="unfinished"></translation>
+        <translation>オプション 1</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="550"/>
         <source>Option 2</source>
-        <translation type="unfinished"></translation>
+        <translation>オプション 2</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="550"/>
         <source>Option 3</source>
-        <translation type="unfinished"></translation>
+        <translation>オプション 3</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="703"/>
         <source>Form fields</source>
-        <translation type="unfinished"></translation>
+        <translation>フォームフィールド</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="704"/>
         <source>Close</source>
-        <translation type="unfinished">閉じる</translation>
+        <translation>閉じる</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="705"/>
         <source>Text field</source>
-        <translation type="unfinished"></translation>
+        <translation>テキストフィールド</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="705"/>
         <source>Check box</source>
-        <translation type="unfinished"></translation>
+        <translation>チェックボックス</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="705"/>
         <source>Radio button</source>
-        <translation type="unfinished"></translation>
+        <translation>ラジオボタン</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="706"/>
         <source>Drop-down</source>
-        <translation type="unfinished"></translation>
+        <translation>ドロップダウン</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="706"/>
         <source>List box</source>
-        <translation type="unfinished"></translation>
+        <translation>リストボックス</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="709"/>
         <source>Drag onto the page, or click and then click on the page</source>
-        <translation type="unfinished"></translation>
+        <translation>ページへドラッグするか、クリックしてからページをクリック</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="713"/>
         <source>Type</source>
-        <translation type="unfinished">入力</translation>
+        <translation>種類</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="714"/>
         <source>Name</source>
-        <translation type="unfinished">名前</translation>
+        <translation>名前</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="715"/>
         <source>Content</source>
-        <translation type="unfinished"></translation>
+        <translation>内容</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="716"/>
         <source>Value when on</source>
-        <translation type="unfinished"></translation>
+        <translation>オンのときの値</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="717"/>
         <source>Format</source>
-        <translation type="unfinished"></translation>
+        <translation>形式</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="718"/>
         <source>Decimals</source>
-        <translation type="unfinished"></translation>
+        <translation>小数点以下の桁数</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="719"/>
         <source>Pattern</source>
-        <translation type="unfinished"></translation>
+        <translation>パターン</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="720"/>
         <source>Calculation</source>
-        <translation type="unfinished"></translation>
+        <translation>計算</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="721"/>
         <source>Of the fields</source>
-        <translation type="unfinished"></translation>
+        <translation>対象フィールド</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="722"/>
         <source>Tooltip</source>
-        <translation type="unfinished"></translation>
+        <translation>ツールチップ</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="723"/>
         <source>Font size</source>
-        <translation type="unfinished"></translation>
+        <translation>フォントサイズ</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="724"/>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="747"/>
         <source>Minimum</source>
-        <translation type="unfinished"></translation>
+        <translation>最小値</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="725"/>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="748"/>
         <source>Maximum</source>
-        <translation type="unfinished">最高</translation>
+        <translation>最大値</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="726"/>
         <source>Only a new field can change its type.</source>
-        <translation type="unfinished"></translation>
+        <translation>種類を変更できるのは新しいフィールドだけです。</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="727"/>
         <source>Double-click to rename, drag to sort, Delete removes an option.</source>
-        <translation type="unfinished"></translation>
+        <translation>ダブルクリックで名前を変更、ドラッグで並べ替え、Delete でオプションを削除します。</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="728"/>
         <source>Add option</source>
-        <translation type="unfinished"></translation>
+        <translation>オプションを追加</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="729"/>
         <source>Required</source>
-        <translation type="unfinished"></translation>
+        <translation>必須</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="730"/>
         <source>Several lines</source>
-        <translation type="unfinished"></translation>
+        <translation>複数行</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="731"/>
         <source>Read-only</source>
-        <translation type="unfinished"></translation>
+        <translation>読み取り専用</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="732"/>
         <source>Own entries allowed</source>
-        <translation type="unfinished"></translation>
+        <translation>独自の入力を許可</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="733"/>
         <source>Automatic</source>
-        <translation type="unfinished"></translation>
+        <translation>自動</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="734"/>
         <source>Names, separated by commas</source>
-        <translation type="unfinished"></translation>
+        <translation>名前（コンマ区切り）</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="735"/>
         <source>Shown when the pointer rests on the field</source>
-        <translation type="unfinished"></translation>
+        <translation>ポインターをフィールドに合わせると表示されます</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="736"/>
         <source>This field keeps its own script from the file.</source>
-        <translation type="unfinished"></translation>
+        <translation>このフィールドはファイル内の独自のスクリプトを保持します。</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="737"/>
         <source>Add tooltip</source>
-        <translation type="unfinished"></translation>
+        <translation>ツールチップを追加</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="739"/>
         <source>Remove field</source>
-        <translation type="unfinished"></translation>
+        <translation>フィールドを削除</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="743"/>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="747"/>
         <source>None</source>
-        <translation type="unfinished">なし</translation>
+        <translation>なし</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="743"/>
         <source>Number</source>
-        <translation type="unfinished"></translation>
+        <translation>数値</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="743"/>
         <source>Percent</source>
-        <translation type="unfinished"></translation>
+        <translation>パーセント</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="743"/>
         <source>Date</source>
-        <translation type="unfinished"></translation>
+        <translation>日付</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="743"/>
         <source>Time</source>
-        <translation type="unfinished"></translation>
+        <translation>時刻</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="744"/>
         <source>ZIP code</source>
-        <translation type="unfinished"></translation>
+        <translation>郵便番号</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="744"/>
         <source>Phone number</source>
-        <translation type="unfinished"></translation>
+        <translation>電話番号</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="744"/>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="748"/>
         <source>Script from the file</source>
-        <translation type="unfinished"></translation>
+        <translation>ファイル内のスクリプト</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="747"/>
         <source>Sum</source>
-        <translation type="unfinished"></translation>
+        <translation>合計</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="747"/>
         <source>Average</source>
-        <translation type="unfinished"></translation>
+        <translation>平均</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormFieldPanel.cpp" line="747"/>
         <source>Product</source>
-        <translation type="unfinished"></translation>
+        <translation>積</translation>
     </message>
 </context>
 <context>
     <name>FormLayer</name>
     <message>
-        <location filename="../../src/ui/forms/FormLayer.cpp" line="378"/>
+        <location filename="../../src/ui/forms/FormLayer.cpp" line="383"/>
         <source>Radio button added</source>
-        <translation type="unfinished"></translation>
+        <translation>ラジオボタンを追加しました</translation>
     </message>
     <message>
-        <location filename="../../src/ui/forms/FormLayer.cpp" line="401"/>
+        <location filename="../../src/ui/forms/FormLayer.cpp" line="406"/>
         <source>Option 1</source>
-        <translation type="unfinished"></translation>
+        <translation>オプション 1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/forms/FormLayer.cpp" line="401"/>
+        <location filename="../../src/ui/forms/FormLayer.cpp" line="406"/>
         <source>Option 2</source>
-        <translation type="unfinished"></translation>
+        <translation>オプション 2</translation>
     </message>
     <message>
-        <location filename="../../src/ui/forms/FormLayer.cpp" line="401"/>
+        <location filename="../../src/ui/forms/FormLayer.cpp" line="406"/>
         <source>Option 3</source>
-        <translation type="unfinished"></translation>
+        <translation>オプション 3</translation>
     </message>
     <message>
-        <location filename="../../src/ui/forms/FormLayer.cpp" line="402"/>
+        <location filename="../../src/ui/forms/FormLayer.cpp" line="407"/>
         <source>Form field added</source>
-        <translation type="unfinished"></translation>
+        <translation>フォームフィールドを追加しました</translation>
     </message>
     <message>
-        <location filename="../../src/ui/forms/FormLayer.cpp" line="410"/>
+        <location filename="../../src/ui/forms/FormLayer.cpp" line="415"/>
         <source>Form field removed</source>
-        <translation type="unfinished"></translation>
+        <translation>フォームフィールドを削除しました</translation>
     </message>
     <message>
-        <location filename="../../src/ui/forms/FormLayer.cpp" line="421"/>
+        <location filename="../../src/ui/forms/FormLayer.cpp" line="426"/>
         <source>Form field filled in</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/ui/forms/FormLayer_Input.cpp" line="323"/>
-        <source>Please enter a number.</source>
-        <translation type="unfinished"></translation>
+        <translation>フォームフィールドに入力しました</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormLayer_Input.cpp" line="325"/>
-        <source>Please enter a date in the form %1.</source>
-        <translation type="unfinished"></translation>
+        <source>Please enter a number.</source>
+        <translation>数値を入力してください。</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormLayer_Input.cpp" line="327"/>
-        <source>Please enter a time in the form %1.</source>
-        <translation type="unfinished"></translation>
+        <source>Please enter a date in the form %1.</source>
+        <translation>日付を %1 の形式で入力してください。</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormLayer_Input.cpp" line="329"/>
+        <source>Please enter a time in the form %1.</source>
+        <translation>時刻を %1 の形式で入力してください。</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormLayer_Input.cpp" line="331"/>
         <source>The entry does not have the required format.</source>
-        <translation type="unfinished"></translation>
+        <translation>入力内容が必要な形式と一致しません。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/forms/FormLayer_Input.cpp" line="332"/>
+        <location filename="../../src/ui/forms/FormLayer_Input.cpp" line="334"/>
         <source>Please enter a value from %1 to %2.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../../src/ui/forms/FormLayer_Input.cpp" line="335"/>
-        <source>Please enter a value of at least %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 から %2 までの値を入力してください。</translation>
     </message>
     <message>
         <location filename="../../src/ui/forms/FormLayer_Input.cpp" line="337"/>
-        <source>Please enter a value of at most %1.</source>
-        <translation type="unfinished"></translation>
+        <source>Please enter a value of at least %1.</source>
+        <translation>%1 以上の値を入力してください。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/forms/FormLayer_Input.cpp" line="338"/>
+        <location filename="../../src/ui/forms/FormLayer_Input.cpp" line="339"/>
+        <source>Please enter a value of at most %1.</source>
+        <translation>%1 以下の値を入力してください。</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/forms/FormLayer_Input.cpp" line="340"/>
         <source>The value is outside the allowed range.</source>
-        <translation type="unfinished"></translation>
+        <translation>値が許容範囲外です。</translation>
     </message>
 </context>
 <context>
     <name>FormatBar</name>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="305"/>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="631"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="314"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="640"/>
         <source>Font</source>
         <translation>フォント</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="339"/>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="632"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="348"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="641"/>
         <source>Size</source>
         <translation>サイズ</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="347"/>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="637"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="356"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="646"/>
         <source>Bold</source>
         <translation>太字</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="348"/>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="638"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="357"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="647"/>
         <source>Italic</source>
         <translation>斜体</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="349"/>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="639"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="358"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="648"/>
         <source>Underline</source>
         <translation>下線</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="368"/>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="381"/>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="633"/>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="640"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="377"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="390"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="642"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="649"/>
         <source>Color</source>
         <translation>色</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="371"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="380"/>
         <source>Choose text color</source>
         <translation>文字の色を選択</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="388"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="397"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="652"/>
         <source>Align Left</source>
         <translation>左揃え</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="389"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="398"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="652"/>
         <source>Center</source>
         <translation>中央揃え</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="390"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="399"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="652"/>
         <source>Align Right</source>
         <translation>右揃え</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="391"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="400"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="652"/>
         <source>Justify</source>
         <translation>両端揃え</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="416"/>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="634"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="425"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="643"/>
         <source>Alignment</source>
         <translation>配置</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="423"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="432"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="650"/>
         <source>List</source>
         <translation>リスト</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="431"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="440"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="651"/>
         <source>Indent</source>
         <translation>インデント</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="439"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="448"/>
         <source>No List</source>
         <translation>リストなし</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="440"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="449"/>
         <source>Bulleted List</source>
         <translation>箇条書き</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="441"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="450"/>
         <source>Numbered List</source>
         <translation>番号付きリスト</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="451"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="460"/>
         <source>Decrease Indent</source>
         <translation>インデントを減らす</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="452"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="461"/>
         <source>Increase Indent</source>
         <translation>インデントを増やす</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="463"/>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="635"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="472"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="644"/>
         <source>List / Spacing</source>
         <translation>リスト / 間隔</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="482"/>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="636"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="491"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="645"/>
         <source>Line Spacing</source>
         <translation>行間</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="487"/>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="641"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="496"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="655"/>
         <source>Advanced</source>
         <translation>詳細設定</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="490"/>
-        <location filename="../../src/ui/bars/FormatBar.cpp" line="642"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="499"/>
+        <location filename="../../src/ui/bars/FormatBar.cpp" line="656"/>
         <source>All text box options</source>
         <translation>テキストボックスのすべてのオプション</translation>
     </message>
@@ -2118,53 +2269,64 @@ Text, image and drawing edits made since then are not part of any file yet and w
         <source>(image not found)</source>
         <translation type="vanished">（画像が見つかりません）</translation>
     </message>
+    <message>
+        <location filename="../../src/ui/view/ImageAnnotation.cpp" line="41"/>
+        <source>Delete image</source>
+        <translation>画像を削除</translation>
+    </message>
 </context>
 <context>
     <name>ImageAnnotationLayer</name>
     <message>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="267"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="415"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="430"/>
+        <source>Copy put back</source>
+        <translation>コピーを元に戻しました</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="430"/>
         <source>Image resized</source>
         <translation>画像のサイズを変更</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="267"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="430"/>
         <source>Image moved</source>
         <translation>画像を移動</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="291"/>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="395"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="456"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="567"/>
         <source>Replace image</source>
         <translation>画像を置き換え</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="293"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="458"/>
         <source>Rotate 90° left</source>
         <translation>左に 90° 回転</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="294"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="459"/>
         <source>Rotate 90° right</source>
         <translation>右に 90° 回転</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="388"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="560"/>
         <source>Image rotated</source>
         <translation>画像を回転</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="414"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="586"/>
         <source>Image replaced</source>
         <translation>画像を置き換え</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="482"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="656"/>
         <source>Insert image</source>
         <translation>画像を挿入</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="396"/>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="483"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="568"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="657"/>
         <source>All files (*)</source>
         <translation>すべてのファイル (*)</translation>
     </message>
@@ -2240,7 +2402,7 @@ Text, image and drawing edits made since then are not part of any file yet and w
     </message>
     <message>
         <location filename="../../src/ui/info/InfoCenter.cpp" line="271"/>
-        <location filename="../../src/ui/info/InfoCenter.cpp" line="354"/>
+        <location filename="../../src/ui/info/InfoCenter.cpp" line="356"/>
         <source>No</source>
         <translation>いいえ</translation>
     </message>
@@ -2376,71 +2538,86 @@ Text, image and drawing edits made since then are not part of any file yet and w
     </message>
     <message>
         <location filename="../../src/ui/info/InfoCenter.cpp" line="329"/>
+        <source>Timestamp</source>
+        <translation>タイムスタンプ</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/info/InfoCenter.cpp" line="330"/>
+        <source>Changes</source>
+        <translation>変更</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/info/InfoCenter.cpp" line="330"/>
+        <source>Locked by this signature</source>
+        <translation>この署名によりロック</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/info/InfoCenter.cpp" line="331"/>
         <source>Field</source>
         <translation>フィールド</translation>
     </message>
     <message>
-        <location filename="../../src/ui/info/InfoCenter.cpp" line="344"/>
+        <location filename="../../src/ui/info/InfoCenter.cpp" line="346"/>
         <source>None</source>
         <translation>なし</translation>
     </message>
     <message>
-        <location filename="../../src/ui/info/InfoCenter.cpp" line="346"/>
+        <location filename="../../src/ui/info/InfoCenter.cpp" line="348"/>
         <source>PDF features</source>
         <translation>PDF の機能</translation>
     </message>
     <message>
-        <location filename="../../src/ui/info/InfoCenter.cpp" line="347"/>
+        <location filename="../../src/ui/info/InfoCenter.cpp" line="349"/>
         <source>Forms</source>
         <translation>フォーム</translation>
     </message>
     <message>
-        <location filename="../../src/ui/info/InfoCenter.cpp" line="349"/>
+        <location filename="../../src/ui/info/InfoCenter.cpp" line="351"/>
         <source>1 field</source>
         <translation>1 個のフィールド</translation>
     </message>
     <message>
-        <location filename="../../src/ui/info/InfoCenter.cpp" line="350"/>
+        <location filename="../../src/ui/info/InfoCenter.cpp" line="352"/>
         <source>%1 fields</source>
         <translation>%1 個のフィールド</translation>
     </message>
     <message>
-        <location filename="../../src/ui/info/InfoCenter.cpp" line="351"/>
+        <location filename="../../src/ui/info/InfoCenter.cpp" line="353"/>
         <source>Attachments</source>
         <translation>添付ファイル</translation>
     </message>
     <message>
-        <location filename="../../src/ui/info/InfoCenter.cpp" line="353"/>
+        <location filename="../../src/ui/info/InfoCenter.cpp" line="355"/>
         <source>PDF/A</source>
         <translation>PDF/A</translation>
     </message>
     <message>
-        <location filename="../../src/ui/info/InfoCenter.cpp" line="402"/>
+        <location filename="../../src/ui/info/InfoCenter.cpp" line="404"/>
         <source>Document information</source>
         <translation>ドキュメント情報</translation>
     </message>
     <message>
-        <location filename="../../src/ui/info/InfoCenter.cpp" line="411"/>
+        <location filename="../../src/ui/info/InfoCenter.cpp" line="413"/>
         <source>Close</source>
         <translation>閉じる</translation>
     </message>
     <message>
-        <location filename="../../src/ui/info/InfoCenter.cpp" line="463"/>
+        <location filename="../../src/ui/info/InfoCenter.cpp" line="465"/>
         <source>Reading document...</source>
         <translation>ドキュメントを読み込み中...</translation>
     </message>
     <message>
-        <location filename="../../src/ui/info/InfoCenter.cpp" line="466"/>
+        <location filename="../../src/ui/info/InfoCenter.cpp" line="468"/>
         <source>Further details unavailable</source>
         <translation>詳細情報を取得できません</translation>
     </message>
     <message>
-        <location filename="../../src/ui/info/InfoCenter.cpp" line="467"/>
+        <location filename="../../src/ui/info/InfoCenter.cpp" line="469"/>
         <source>Protection, signatures and features could not be read.</source>
         <translation>保護、署名、機能を読み取れませんでした。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/info/InfoCenter.cpp" line="332"/>
+        <location filename="../../src/ui/info/InfoCenter.cpp" line="334"/>
         <source>Trust this signer...</source>
         <translation>この署名者を信頼…</translation>
     </message>
@@ -2448,72 +2625,87 @@ Text, image and drawing edits made since then are not part of any file yet and w
 <context>
     <name>InfoText</name>
     <message>
-        <location filename="../../src/ui/info/InfoText.cpp" line="25"/>
+        <location filename="../../src/ui/info/InfoText.cpp" line="26"/>
         <source>No digital signatures</source>
         <translation>デジタル署名なし</translation>
     </message>
     <message>
-        <location filename="../../src/ui/info/InfoText.cpp" line="27"/>
+        <location filename="../../src/ui/info/InfoText.cpp" line="28"/>
         <source>1 valid signature</source>
         <translation>1 件の有効な署名</translation>
     </message>
     <message>
-        <location filename="../../src/ui/info/InfoText.cpp" line="28"/>
+        <location filename="../../src/ui/info/InfoText.cpp" line="29"/>
         <source>%1 valid signatures</source>
         <translation>%1 件の有効な署名</translation>
     </message>
     <message>
-        <location filename="../../src/ui/info/InfoText.cpp" line="30"/>
+        <location filename="../../src/ui/info/InfoText.cpp" line="31"/>
         <source>1 signature, signer not trusted</source>
         <translation>1 件の署名 (署名者は信頼されていません)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/info/InfoText.cpp" line="31"/>
+        <location filename="../../src/ui/info/InfoText.cpp" line="32"/>
         <source>%1 signatures, signer not trusted</source>
         <translation>%1 件の署名 (署名者は信頼されていません)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/info/InfoText.cpp" line="33"/>
+        <location filename="../../src/ui/info/InfoText.cpp" line="34"/>
         <source>Document changed after signing</source>
         <translation>署名後にドキュメントが変更されました</translation>
     </message>
     <message>
-        <location filename="../../src/ui/info/InfoText.cpp" line="35"/>
+        <location filename="../../src/ui/info/InfoText.cpp" line="36"/>
         <source>Signature invalid</source>
         <translation>署名が無効です</translation>
     </message>
     <message>
-        <location filename="../../src/ui/info/InfoText.cpp" line="37"/>
+        <location filename="../../src/ui/info/InfoText.cpp" line="38"/>
         <source>1 signature, not checked</source>
         <translation>1 件の署名 (未確認)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/info/InfoText.cpp" line="38"/>
+        <location filename="../../src/ui/info/InfoText.cpp" line="39"/>
         <source>%1 signatures, not checked</source>
         <translation>%1 件の署名 (未確認)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/info/InfoText.cpp" line="65"/>
+        <location filename="../../src/ui/info/InfoText.cpp" line="70"/>
+        <source>%1, confirmed by %2</source>
+        <translation>%1、%2 が確認</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/info/InfoText.cpp" line="71"/>
+        <source>%1 by %2, not trusted</source>
+        <translation>%1、%2 が発行、信頼されていません</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/info/InfoText.cpp" line="72"/>
+        <source>Invalid</source>
+        <translation>無効</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/info/InfoText.cpp" line="79"/>
         <source>Not encrypted</source>
         <translation>暗号化なし</translation>
     </message>
     <message>
-        <location filename="../../src/ui/info/InfoText.cpp" line="67"/>
+        <location filename="../../src/ui/info/InfoText.cpp" line="81"/>
         <source>Encrypted</source>
         <translation>暗号化</translation>
     </message>
     <message>
-        <location filename="../../src/ui/info/InfoText.cpp" line="67"/>
+        <location filename="../../src/ui/info/InfoText.cpp" line="81"/>
         <source>Encrypted (%1)</source>
         <translation>暗号化 (%1)</translation>
     </message>
     <message>
-        <location filename="../../src/ui/info/InfoText.cpp" line="68"/>
+        <location filename="../../src/ui/info/InfoText.cpp" line="82"/>
         <source>%1, opened with password</source>
         <translation>%1、パスワードで開きました</translation>
     </message>
     <message>
-        <location filename="../../src/ui/info/InfoText.cpp" line="69"/>
+        <location filename="../../src/ui/info/InfoText.cpp" line="83"/>
         <source>%1, permissions restricted</source>
         <translation>%1、権限が制限されています</translation>
     </message>
@@ -2521,32 +2713,58 @@ Text, image and drawing edits made since then are not part of any file yet and w
 <context>
     <name>LeftSidebar</name>
     <message>
+        <location filename="../../src/ui/panels/LeftSidebar.cpp" line="15"/>
         <source>Select</source>
-        <translation type="vanished">選択</translation>
+        <translation>選択</translation>
     </message>
     <message>
+        <location filename="../../src/ui/panels/LeftSidebar.cpp" line="16"/>
         <source>Pan</source>
-        <translation type="vanished">スクロール</translation>
+        <translation>スクロール</translation>
     </message>
     <message>
+        <location filename="../../src/ui/panels/LeftSidebar.cpp" line="17"/>
         <source>Text</source>
-        <translation type="vanished">テキスト</translation>
+        <translation>テキスト</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/panels/LeftSidebar.cpp" line="18"/>
+        <source>Notes</source>
+        <translation>メモ</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/panels/LeftSidebar.cpp" line="23"/>
+        <source>Link</source>
+        <translation>リンク</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/panels/LeftSidebar.cpp" line="24"/>
+        <source>Form fields</source>
+        <translation>フォームフィールド</translation>
     </message>
     <message>
         <source>Comment</source>
         <translation type="vanished">コメント</translation>
     </message>
     <message>
+        <location filename="../../src/ui/panels/LeftSidebar.cpp" line="19"/>
         <source>Draw</source>
-        <translation type="vanished">描画</translation>
+        <translation>描画</translation>
     </message>
     <message>
+        <location filename="../../src/ui/panels/LeftSidebar.cpp" line="20"/>
+        <source>Redact</source>
+        <translation>墨消し</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/panels/LeftSidebar.cpp" line="21"/>
         <source>Image</source>
-        <translation type="vanished">画像</translation>
+        <translation>画像</translation>
     </message>
     <message>
+        <location filename="../../src/ui/panels/LeftSidebar.cpp" line="22"/>
         <source>Bookmark</source>
-        <translation type="vanished">ブックマーク</translation>
+        <translation>しおり</translation>
     </message>
     <message>
         <source>Attachment</source>
@@ -2563,6 +2781,11 @@ Text, image and drawing edits made since then are not part of any file yet and w
         <location filename="../../src/ui/panels/LeftSidebar.cpp" line="202"/>
         <source>Settings</source>
         <translation>設定</translation>
+    </message>
+    <message>
+        <location filename="../../modules/rich-media/MediaModule.cpp" line="37"/>
+        <source>Rich Media</source>
+        <translation>リッチメディア</translation>
     </message>
 </context>
 <context>
@@ -2756,71 +2979,72 @@ Text, image and drawing edits made since then are not part of any file yet and w
 <context>
     <name>LinkAnnotationLayer</name>
     <message>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="172"/>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="188"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="256"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="272"/>
         <source>Link</source>
         <translation>リンク</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="189"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="273"/>
         <source>Link address:</source>
         <translation>リンクのアドレス:</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="192"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="276"/>
         <source>Set Link</source>
         <translation>リンクを設定</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="176"/>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="208"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="260"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="292"/>
         <source>Open Link</source>
         <translation>リンクを開く</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="209"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="293"/>
         <source>Open Link in New Tab</source>
         <translation>新しいタブでリンクを開く</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="213"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="297"/>
         <source>Copy Link Address</source>
         <translation>リンクのアドレスをコピー</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="215"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="299"/>
         <source>Edit Link</source>
         <translation>リンクを編集</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="216"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="300"/>
         <source>Delete Link</source>
         <translation>リンクを削除</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="218"/>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="271"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="302"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="355"/>
+        <location filename="../../src/ui/view/MarkGrips.cpp" line="201"/>
         <source>Add Link...</source>
         <translation>リンクを追加…</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="240"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="324"/>
         <source>Edit link</source>
         <translation>リンクを編集</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="257"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="341"/>
         <source>Delete link</source>
         <translation>リンクを削除</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="306"/>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="343"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="390"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="427"/>
         <source>Add link</source>
         <translation>リンクを追加</translation>
     </message>
     <message>
-        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="173"/>
+        <location filename="../../src/ui/view/LinkAnnotationLayer.cpp" line="257"/>
         <source>Open this link in the browser?</source>
         <translation>このリンクをブラウザーで開きますか？</translation>
     </message>
@@ -2828,33 +3052,33 @@ Text, image and drawing edits made since then are not part of any file yet and w
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="144"/>
-        <location filename="../../src/ui/MainWindow.cpp" line="158"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="142"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="156"/>
         <source>Default PDF Application</source>
         <translation>既定の PDF アプリケーション</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="145"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="143"/>
         <source>OpenPDF Studio is not your default application for PDF files. Would you like to make it the default?</source>
         <translation>OpenPDF Studio は PDF ファイルの既定のアプリケーションではありません。既定に設定しますか？</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="148"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="146"/>
         <source>Windows then opens its settings for default apps, where you choose OpenPDF Studio for PDF files.</source>
         <translation>Windows の既定のアプリの設定が開くので、そこで PDF ファイルに OpenPDF Studio を選択してください。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="150"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="148"/>
         <source>Make Default</source>
         <translation>既定に設定</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="151"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="149"/>
         <source>No</source>
         <translation>いいえ</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="159"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="157"/>
         <source>OpenPDF Studio could not be made the default application for PDF files.</source>
         <translation>OpenPDF Studio を PDF ファイルの既定のアプリケーションに設定できませんでした。</translation>
     </message>
@@ -2873,27 +3097,27 @@ Text, image and drawing edits made since then are not part of any file yet and w
         <translation>PDFに名前を付けて保存</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="179"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="177"/>
         <source>Update available</source>
         <translation>アップデートがあります</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="180"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="178"/>
         <source>OpenPDF Studio %1 is available.</source>
         <translation>OpenPDF Studio %1 が利用可能です。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="181"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="179"/>
         <source>You are running %1.</source>
         <translation>現在のバージョンは %1 です。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="182"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="180"/>
         <source>Open download page</source>
         <translation>ダウンロードページを開く</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="184"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="182"/>
         <source>Later</source>
         <translation>後で</translation>
     </message>
@@ -2914,27 +3138,27 @@ The file may be write-protected or open in another program. The document is unch
 ファイルが書き込み禁止か、別のプログラムで開かれている可能性があります。文書は変更されていません。別の名前で保存してください。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow_Tools.cpp" line="123"/>
+        <location filename="../../src/ui/MainWindow_Tools.cpp" line="124"/>
         <source>Edit Mode</source>
         <translation>編集モード</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow_Tools.cpp" line="124"/>
+        <location filename="../../src/ui/MainWindow_Tools.cpp" line="125"/>
         <source>Do you want to enable Edit Mode?</source>
         <translation>編集モードを有効にしますか?</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="587"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="574"/>
         <source>Untitled</source>
         <translation>無題</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="591"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="578"/>
         <source>Unsaved Changes</source>
         <translation>未保存の変更</translation>
     </message>
     <message>
-        <location filename="../../src/ui/MainWindow.cpp" line="592"/>
+        <location filename="../../src/ui/MainWindow.cpp" line="579"/>
         <source>Save changes to &quot;%1&quot;?</source>
         <translation>「%1」への変更を保存しますか?</translation>
     </message>
@@ -2996,12 +3220,12 @@ The file may be write-protected or open in another program. The document is unch
         <translation type="vanished">プロパティを編集</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="230"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="236"/>
         <source>Play</source>
         <translation>再生</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="232"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="238"/>
         <source>Save media as...</source>
         <translation>メディアに名前を付けて保存…</translation>
     </message>
@@ -3010,44 +3234,53 @@ The file may be write-protected or open in another program. The document is unch
         <translation type="vanished">削除</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="235"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="241"/>
         <source>Replace media</source>
         <translation>メディアを置き換え</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="276"/>
         <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="286"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="296"/>
         <source>Media removed</source>
         <translation>メディアを削除しました</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="370"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="398"/>
         <source>Save media as</source>
         <translation>メディアに名前を付けて保存</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="375"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="82"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="102"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="124"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="140"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="241"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="80"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="97"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="113"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="129"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="152"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="180"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="188"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="212"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="247"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="403"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="86"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="110"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="137"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="153"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="254"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="89"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="106"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="122"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="138"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="156"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="184"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="192"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="216"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="259"/>
         <source>Rich Media</source>
         <translation>リッチメディア</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="376"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="404"/>
         <source>Could not write &quot;%1&quot;.</source>
         <translation>「%1」を書き込めませんでした。</translation>
+    </message>
+    <message>
+        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="746"/>
+        <source>The media file &quot;%1&quot; was moved or deleted before the document was saved.
+
+Put it back or remove the media from page %2, then save again.</source>
+        <translation>メディアファイル「%1」は、文書を保存する前に移動または削除されました。
+
+元の場所に戻すか、%2 ページのメディアを削除してから、もう一度保存してください。</translation>
     </message>
     <message>
         <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="30"/>
@@ -3060,22 +3293,36 @@ The file may be write-protected or open in another program. The document is unch
         <translation>メディアを選択</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="690"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer.cpp" line="725"/>
         <source>Media changed</source>
         <translation>メディアを変更しました</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="78"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="80"/>
+        <source>%1 with %2 sound</source>
+        <translation>%1 (%2 音声)</translation>
+    </message>
+    <message>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="82"/>
         <source>%1, an unsupported format</source>
         <translation>%1（未対応の形式）</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="79"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="83"/>
         <source>%1 in %2</source>
         <translation>%2 内の %1</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="83"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="88"/>
+        <source>This file is %1. Many PDF viewers play only AAC sound, so for many people the video will be silent.
+
+Install ffmpeg to convert it, or embed it as it is.</source>
+        <translation>このファイルは %1 です。多くの PDF ビューアーは AAC 音声しか再生できないため、多くの人には音のない動画になります。
+
+変換するには ffmpeg をインストールするか、そのまま埋め込んでください。</translation>
+    </message>
+    <message>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="91"/>
         <source>This file is %1. Most PDF viewers play only H.264 video in an MP4 container, so for many people the video will be a still image.
 
 Install ffmpeg to convert it, or embed it as it is.</source>
@@ -3084,104 +3331,109 @@ Install ffmpeg to convert it, or embed it as it is.</source>
 変換するには ffmpeg をインストールするか、そのまま埋め込んでください。</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="91"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="99"/>
         <source>Install ffmpeg…</source>
         <translation>ffmpeg をインストール…</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="103"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="111"/>
         <source>This file is %1.</source>
         <translation>このファイルは %1 です。</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="105"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="113"/>
+        <source>AAC is the sound that plays everywhere: in PDF viewers, in browsers and on phones. Convert it now so the video works for everyone who opens the document?</source>
+        <translation>AAC 音声は、PDF ビューアー、ブラウザー、スマートフォンなど、どこでも再生できます。文書を開くすべての人が動画を再生できるよう、今すぐ変換しますか?</translation>
+    </message>
+    <message>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="116"/>
         <source>H.264 in an MP4 container is what plays everywhere: in PDF viewers, in browsers and on phones. Convert it now so the video works for everyone who opens the document?</source>
         <translation>MP4 コンテナーの H.264 は、PDF ビューアー、ブラウザー、スマートフォンなど、どこでも再生できます。文書を開くすべての人が動画を再生できるよう、今すぐ変換しますか?</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="108"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="119"/>
         <source>Convert</source>
         <translation>変換</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="109"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="120"/>
         <source>Embed as is</source>
         <translation>そのまま埋め込む</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="122"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="135"/>
         <source>Converting %1...</source>
         <translation>%1 を変換しています…</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="123"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="111"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="136"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="120"/>
         <source>Cancel</source>
         <translation>キャンセル</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="141"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="154"/>
         <source>The file could not be converted.</source>
         <translation>ファイルを変換できませんでした。</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="179"/>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="233"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="192"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="246"/>
         <source>Media inserted</source>
         <translation>メディアを挿入しました</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="66"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="75"/>
         <source>%1 in %2, %3 by %4 pixels.</source>
         <translation>%2 内の %1、%3 × %4 ピクセル。</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="69"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="78"/>
         <source>%1 in %2.</source>
         <translation>%2 内の %1。</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="73"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="82"/>
         <source>Video this large is more than some systems will decode. A smaller copy usually plays, and the document keeps the original.</source>
         <translation>このサイズの動画は一部のシステムでデコードできません。小さいコピーなら通常再生でき、文書には元の動画が残ります。</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="81"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="90"/>
         <source>This video could not be played here: %1</source>
         <translation>この動画はここで再生できませんでした: %1</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="88"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="97"/>
         <source>Play a smaller copy</source>
         <translation>小さいコピーを再生</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="90"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="99"/>
         <source>Open in system player</source>
         <translation>システムのプレーヤーで開く</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="98"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="107"/>
         <source>No media player was found on this system.</source>
         <translation>このシステムにメディアプレーヤーが見つかりません。</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="111"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="120"/>
         <source>Preparing a smaller copy...</source>
         <translation>小さいコピーを準備しています…</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="130"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="139"/>
         <source>The smaller copy could not be made.</source>
         <translation>小さいコピーを作成できませんでした。</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="153"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="157"/>
         <source>Play &quot;%1&quot; from this document?</source>
         <translation>この文書の「%1」を再生しますか?</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="155"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="159"/>
         <source>Media in a PDF is chosen by whoever made the file. Playing it hands the data to a decoder, in this build possibly to a player outside OpenPDF Studio. Play it only if you trust the document.</source>
         <translation>PDF 内のメディアはファイルの作成者が選んだものです。再生するとデータがデコーダーに渡され、このビルドでは OpenPDF Studio 外のプレーヤーに渡ることもあります。文書を信頼できる場合のみ再生してください。</translation>
     </message>
@@ -3194,32 +3446,32 @@ Install ffmpeg to convert it, or embed it as it is.</source>
         <translation type="vanished">この文書では常に再生</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="181"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="185"/>
         <source>This media points to a file outside the document, so OpenPDF Studio does not open it.</source>
         <translation>このメディアは文書外のファイルを参照しているため、OpenPDF Studio では開きません。</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="189"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="193"/>
         <source>The media could not be read from the document.</source>
         <translation>文書からメディアを読み取れませんでした。</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="213"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="217"/>
         <source>The page this media sits on is not on screen, so it cannot be played here.</source>
         <translation>このメディアのあるページが表示されていないため、ここでは再生できません。</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="248"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="260"/>
         <source>No media player was found. Install VLC or mpv, or set a custom player under Settings, Media Playback.</source>
         <translation>メディアプレーヤーが見つかりません。VLC か mpv をインストールするか、設定の「メディア再生」でプレーヤーを指定してください。</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="242"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Insert.cpp" line="255"/>
         <source>The video could not be added as a new page.</source>
         <translation>動画を新しいページとして追加できませんでした。</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="158"/>
+        <location filename="../../modules/rich-media/ui/MediaLayer_Playback.cpp" line="162"/>
         <source>Trust</source>
         <translation>信頼する</translation>
     </message>
@@ -3227,17 +3479,18 @@ Install ffmpeg to convert it, or embed it as it is.</source>
 <context>
     <name>MediaPlayerFrame</name>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaPlayerFrame.cpp" line="104"/>
+        <location filename="../../modules/rich-media/ui/MediaPlayerFrame.cpp" line="109"/>
+        <location filename="../../modules/rich-media/ui/MediaPlayerFrame.cpp" line="293"/>
         <source>Close the player</source>
         <translation>プレーヤーを閉じる</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaPlayerFrame.cpp" line="139"/>
+        <location filename="../../modules/rich-media/ui/MediaPlayerFrame.cpp" line="145"/>
         <source>nothing was decoded within six seconds</source>
         <translation>6 秒以内に何もデコードされませんでした</translation>
     </message>
     <message>
-        <location filename="../../modules/rich-media/ui/MediaPlayerFrame.cpp" line="102"/>
+        <location filename="../../modules/rich-media/ui/MediaPlayerFrame.cpp" line="107"/>
         <source>Volume</source>
         <translation>音量</translation>
     </message>
@@ -3406,81 +3659,81 @@ Install ffmpeg to convert it, or embed it as it is.</source>
 <context>
     <name>NotesPanel</name>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="493"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="495"/>
         <source>Drag onto the page to place the note</source>
         <translation>ページへドラッグしてメモを配置</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="527"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="529"/>
         <source>Drag onto the page</source>
         <translation>ページへドラッグ</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="531"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="533"/>
         <source>Discard</source>
         <translation>破棄</translation>
     </message>
     <message>
         <location filename="../../src/ui/notes/NoteLayer_Box.cpp" line="140"/>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="666"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="668"/>
         <source>Drag onto the page to move the note</source>
         <translation>ページへドラッグしてメモを移動</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="575"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="577"/>
         <source>Untitled note</source>
         <translation>無題のメモ</translation>
     </message>
     <message>
         <location filename="../../src/ui/notes/NoteLayer_Box.cpp" line="186"/>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="606"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="608"/>
         <source>“%1” · p. %2</source>
         <translation>「%1」 · %2 ページ</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="568"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="570"/>
         <source>Note color</source>
         <translation>メモの色</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="607"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="609"/>
         <source>Page %1</source>
         <translation>%1 ページ</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="613"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="615"/>
         <source>Unlink from the text</source>
         <translation>テキストとのリンクを解除</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="625"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="627"/>
         <source>Pin to top</source>
         <translation>上部に固定</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="633"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="635"/>
         <source>Show on page</source>
         <translation>ページ上で表示</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="639"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="641"/>
         <source>Delete note</source>
         <translation>メモを削除</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="646"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="648"/>
         <source>Pinned</source>
         <translation>固定済み</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="718"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="720"/>
         <source>No notes yet.
 Click + and drag the new note onto the page. Let go over text to link it.</source>
         <translation>メモはまだありません。
 + をクリックし、新しいメモをページへドラッグします。テキストの上で離すとそのテキストにリンクされます。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="734"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="736"/>
         <source>New note: click, then drag it onto the page</source>
         <translation>新しいメモ：クリックしてページへドラッグ</translation>
     </message>
@@ -3499,7 +3752,7 @@ Click + to add one, or drag the + onto the page.</source>
         <translation type="vanished">まだメモはありません。メモを追加して現在のページに配置してください。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="625"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="627"/>
         <source>Unpin</source>
         <translation>固定を解除</translation>
     </message>
@@ -3508,12 +3761,12 @@ Click + to add one, or drag the + onto the page.</source>
         <translation type="vanished">固定</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="732"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="734"/>
         <source>Notes</source>
         <translation>メモ</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="733"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="735"/>
         <source>Close notes</source>
         <translation>メモを閉じる</translation>
     </message>
@@ -3522,15 +3775,15 @@ Click + to add one, or drag the + onto the page.</source>
         <translation type="vanished">新しいメモ</translation>
     </message>
     <message>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="500"/>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="557"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="502"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="559"/>
         <source>Title</source>
         <translation>タイトル</translation>
     </message>
     <message>
         <location filename="../../src/ui/notes/NoteLayer_Box.cpp" line="163"/>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="508"/>
-        <location filename="../../src/ui/notes/NotesPanel.cpp" line="562"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="510"/>
+        <location filename="../../src/ui/notes/NotesPanel.cpp" line="564"/>
         <source>Write a note…</source>
         <translation>メモを書く…</translation>
     </message>
@@ -3550,12 +3803,12 @@ Click + to add one, or drag the + onto the page.</source>
 <context>
     <name>OdtReader</name>
     <message>
-        <location filename="../../src/engine/import/OdtReader.cpp" line="240"/>
+        <location filename="../../src/engine/import/OdtReader.cpp" line="361"/>
         <source>The file has no readable document part.</source>
         <translation>このファイルには読み取れる文書部分がありません。</translation>
     </message>
     <message>
-        <location filename="../../src/engine/import/OdtReader.cpp" line="261"/>
+        <location filename="../../src/engine/import/OdtReader.cpp" line="383"/>
         <source>The document is damaged: %1</source>
         <translation>文書が破損しています: %1</translation>
     </message>
@@ -3667,136 +3920,136 @@ Enter the password to open it:</source>
     <message>
         <location filename="../../src/engine/export/PdfA.cpp" line="75"/>
         <source>Digital signatures were removed, because rewriting the file breaks them. Their visible stamps stay.</source>
-        <translation type="unfinished"></translation>
+        <translation>ファイルを書き直すと無効になるため、デジタル署名を削除しました。表示されているスタンプは残ります。</translation>
     </message>
     <message>
         <location filename="../../src/engine/export/PdfA.cpp" line="86"/>
         <source>The XFA form data was removed. The form fields stay.</source>
-        <translation type="unfinished"></translation>
+        <translation>XFA フォームデータを削除しました。フォームフィールドは残ります。</translation>
     </message>
     <message>
         <location filename="../../src/engine/export/PdfA.cpp" line="139"/>
         <source>Scripts and actions that PDF/A does not allow were removed.</source>
-        <translation type="unfinished"></translation>
+        <translation>PDF/A で許可されていないスクリプトとアクションを削除しました。</translation>
     </message>
     <message>
         <location filename="../../src/engine/export/PdfA.cpp" line="197"/>
         <source>Page %1 has an annotation without the appearance PDF/A requires.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 ページに、PDF/A で必要な外観のない注釈があります。</translation>
     </message>
     <message>
         <location filename="../../src/engine/export/PdfA.cpp" line="228"/>
         <source>Media, sound and 3D content was removed. PDF/A cannot hold it.</source>
-        <translation type="unfinished"></translation>
+        <translation>メディア、音声、3D コンテンツを削除しました。PDF/A には含められません。</translation>
     </message>
     <message>
         <location filename="../../src/engine/export/PdfA.cpp" line="233"/>
         <location filename="../../src/engine/export/PdfA.cpp" line="576"/>
         <source>The document has file attachments, which PDF/A-2 does not allow.</source>
-        <translation type="unfinished"></translation>
+        <translation>文書に添付ファイルがあります。PDF/A-2 では許可されていません。</translation>
     </message>
     <message>
         <location filename="../../src/engine/export/PdfA.cpp" line="238"/>
         <source>Hidden annotations were removed. PDF/A does not allow hidden content.</source>
-        <translation type="unfinished"></translation>
+        <translation>非表示の注釈を削除しました。PDF/A では非表示の内容は許可されていません。</translation>
     </message>
     <message>
         <location filename="../../src/engine/export/PdfA.cpp" line="359"/>
         <source>The document draws content from other files, which PDF/A does not allow.</source>
-        <translation type="unfinished"></translation>
+        <translation>文書が他のファイルの内容を使用しています。PDF/A では許可されていません。</translation>
     </message>
     <message>
         <location filename="../../src/engine/export/PdfA.cpp" line="372"/>
         <location filename="../../src/engine/export/PdfA.cpp" line="376"/>
         <source>The document contains PostScript, which PDF/A does not allow.</source>
-        <translation type="unfinished"></translation>
+        <translation>文書に PostScript が含まれています。PDF/A では許可されていません。</translation>
     </message>
     <message>
         <location filename="../../src/engine/export/PdfA.cpp" line="530"/>
         <source>No colour profile is available to write PDF/A.</source>
-        <translation type="unfinished"></translation>
+        <translation>PDF/A の書き込みに使えるカラープロファイルがありません。</translation>
     </message>
     <message>
         <location filename="../../src/engine/export/PdfA.cpp" line="584"/>
         <source>CMYK colours are used (page %1). PDF/A would need a CMYK colour profile for them, which OpenPDF Studio does not include.</source>
-        <translation type="unfinished"></translation>
+        <translation>CMYK カラーが使われています (%1 ページ)。PDF/A には CMYK カラープロファイルが必要ですが、OpenPDF Studio には含まれていません。</translation>
     </message>
     <message>
         <location filename="../../src/engine/export/PdfAFonts.cpp" line="38"/>
         <source>it uses an encoding PDF/A cannot keep</source>
-        <translation type="unfinished"></translation>
+        <translation>PDF/A で保持できないエンコーディングを使用しています</translation>
     </message>
     <message>
         <location filename="../../src/engine/export/PdfAFonts.cpp" line="68"/>
         <location filename="../../src/engine/export/PdfAFonts.cpp" line="81"/>
         <source>it shows characters its encoding leaves undefined</source>
-        <translation type="unfinished"></translation>
+        <translation>エンコーディングで定義されていない文字を表示しています</translation>
     </message>
     <message>
         <location filename="../../src/engine/export/PdfAFonts.cpp" line="90"/>
         <source>it names characters PDF/A cannot identify</source>
-        <translation type="unfinished"></translation>
+        <translation>PDF/A で識別できない文字を指定しています</translation>
     </message>
     <message>
         <location filename="../../src/engine/export/PdfAFonts.cpp" line="533"/>
         <location filename="../../src/engine/export/PdfAGlyphs.cpp" line="356"/>
         <source>(unnamed)</source>
-        <translation type="unfinished"></translation>
+        <translation>(名前なし)</translation>
     </message>
     <message>
         <location filename="../../src/engine/export/PdfAFonts.cpp" line="538"/>
         <source>The font &quot;%1&quot; is not embedded and cannot be replaced.</source>
-        <translation type="unfinished"></translation>
+        <translation>フォント「%1」は埋め込まれておらず、置き換えることもできません。</translation>
     </message>
     <message>
         <location filename="../../src/engine/export/PdfAFonts.cpp" line="543"/>
         <source>The font &quot;%1&quot; is not embedded and no installed font can stand in for it.</source>
-        <translation type="unfinished"></translation>
+        <translation>フォント「%1」は埋め込まれておらず、代わりに使えるフォントがインストールされていません。</translation>
     </message>
     <message>
         <location filename="../../src/engine/export/PdfAFonts.cpp" line="550"/>
         <source>The font &quot;%1&quot; cannot be embedded: %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>フォント「%1」を埋め込めません: %2。</translation>
     </message>
     <message>
         <location filename="../../src/engine/export/PdfAFonts.cpp" line="559"/>
         <source>The font &quot;%1&quot; is not embedded and no installed font has all of its characters.</source>
-        <translation type="unfinished"></translation>
+        <translation>フォント「%1」は埋め込まれておらず、そのすべての文字を含むフォントがインストールされていません。</translation>
     </message>
     <message>
         <location filename="../../src/engine/export/PdfAFonts.cpp" line="561"/>
         <source>The font &quot;%1&quot; is not embedded and no installed font has the same character widths.</source>
-        <translation type="unfinished"></translation>
+        <translation>フォント「%1」は埋め込まれておらず、同じ文字幅のフォントがインストールされていません。</translation>
     </message>
     <message>
         <location filename="../../src/engine/export/PdfAFonts.cpp" line="568"/>
         <source>The font &quot;%1&quot; was embedded as %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>フォント「%1」を %2 として埋め込みました。</translation>
     </message>
     <message>
         <location filename="../../src/engine/export/PdfAGlyphs.cpp" line="385"/>
         <source>The embedded font &quot;%1&quot; lacks characters the document shows.</source>
-        <translation type="unfinished"></translation>
+        <translation>埋め込みフォント「%1」に、文書で表示される文字が不足しています。</translation>
     </message>
     <message>
         <location filename="../../src/engine/export/PdfAGlyphs.cpp" line="389"/>
         <source>The character widths of the font &quot;%1&quot; do not match its embedded program.</source>
-        <translation type="unfinished"></translation>
+        <translation>フォント「%1」の文字幅が、埋め込まれたフォントプログラムと一致しません。</translation>
     </message>
     <message>
         <location filename="../../src/engine/export/PdfAGlyphs.cpp" line="393"/>
         <source>The font &quot;%1&quot; maps its characters in a way PDF/A does not allow.</source>
-        <translation type="unfinished"></translation>
+        <translation>フォント「%1」の文字の割り当て方法は PDF/A で許可されていません。</translation>
     </message>
     <message>
         <location filename="../../src/engine/export/PdfAGlyphs.cpp" line="397"/>
         <source>The font &quot;%1&quot; cannot be checked for PDF/A.</source>
-        <translation type="unfinished"></translation>
+        <translation>フォント「%1」が PDF/A に適合するか確認できません。</translation>
     </message>
     <message>
-        <location filename="../../src/engine/export/PdfExporter.cpp" line="190"/>
+        <location filename="../../src/engine/export/PdfExporter.cpp" line="215"/>
         <source>The written file did not pass the PDF/A check.</source>
-        <translation type="unfinished"></translation>
+        <translation>書き込まれたファイルは PDF/A の検査に合格しませんでした。</translation>
     </message>
 </context>
 <context>
@@ -3986,6 +4239,7 @@ Enter the password to open it:</source>
     <message>
         <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="172"/>
         <location filename="../../src/ui/organizer/PdfOrganizerDialog.cpp" line="460"/>
+        <location filename="../../src/ui/view/MarkGrips.cpp" line="209"/>
         <source>Select all</source>
         <translation>すべて選択</translation>
     </message>
@@ -3998,60 +4252,74 @@ Enter the password to open it:</source>
 <context>
     <name>PermissionGate</name>
     <message>
-        <location filename="../../src/ui/protect/PermissionGate.cpp" line="18"/>
+        <location filename="../../src/ui/protect/PermissionGate.cpp" line="20"/>
         <source>This document does not allow printing.</source>
         <translation>この文書は印刷を許可していません。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/PermissionGate.cpp" line="19"/>
+        <location filename="../../src/ui/protect/PermissionGate.cpp" line="21"/>
         <source>This document does not allow copying text.</source>
         <translation>この文書はテキストのコピーを許可していません。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/PermissionGate.cpp" line="20"/>
+        <location filename="../../src/ui/protect/PermissionGate.cpp" line="24"/>
         <source>This document does not allow changing its content.</source>
         <translation>この文書は内容の変更を許可していません。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/PermissionGate.cpp" line="21"/>
+        <location filename="../../src/ui/protect/PermissionGate.cpp" line="25"/>
         <source>This document does not allow adding comments.</source>
         <translation>この文書はコメントの追加を許可していません。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/PermissionGate.cpp" line="22"/>
+        <location filename="../../src/ui/protect/PermissionGate.cpp" line="26"/>
         <source>This document does not allow filling in forms.</source>
         <translation>この文書はフォームへの入力を許可していません。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/PermissionGate.cpp" line="24"/>
+        <location filename="../../src/ui/protect/PermissionGate.cpp" line="28"/>
         <source>This document does not allow inserting, deleting and rotating pages.</source>
         <translation>この文書はページの挿入、削除、回転を許可していません。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/PermissionGate.cpp" line="26"/>
+        <location filename="../../src/ui/protect/PermissionGate.cpp" line="30"/>
         <source>The restrictions of this document can only be changed by its owner.</source>
         <translation>この文書の制限を変更できるのは所有者だけです。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/PermissionGate.cpp" line="56"/>
+        <location filename="../../src/ui/protect/PermissionGate.cpp" line="72"/>
         <source>Enter the permissions password to lift its restrictions:</source>
         <translation>制限を解除するには権限パスワードを入力してください:</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/PermissionGate.cpp" line="59"/>
+        <location filename="../../src/ui/protect/PermissionGate.cpp" line="75"/>
         <source>Restricted document</source>
         <translation>制限付き文書</translation>
     </message>
     <message>
-        <location filename="../../src/ui/protect/PermissionGate.cpp" line="63"/>
+        <location filename="../../src/ui/protect/PermissionGate.cpp" line="79"/>
         <source>Wrong permissions password. Please try again:</source>
         <translation>権限パスワードが違います。もう一度入力してください:</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/protect/PermissionGate.cpp" line="86"/>
+        <source>Locked document</source>
+        <translation>ロックされた文書</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/protect/PermissionGate.cpp" line="87"/>
+        <source>This document was locked when it was signed and can no longer be changed.
+
+To change it, remove the signature in the document information.</source>
+        <translation>この文書は署名時にロックされたため、変更できません。
+
+変更するには、文書情報で署名を削除してください。</translation>
     </message>
 </context>
 <context>
     <name>PresentationWindow</name>
     <message>
-        <location filename="../../src/ui/PresentationWindow.cpp" line="16"/>
+        <location filename="../../src/ui/PresentationWindow.cpp" line="44"/>
         <source>Presentation</source>
         <translation>プレゼンテーション</translation>
     </message>
@@ -4666,7 +4934,7 @@ Enter the password to open it:</source>
 <context>
     <name>QShortcut</name>
     <message>
-        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="34"/>
+        <location filename="../../src/ui/view/ImageAnnotationLayer.cpp" line="35"/>
         <source>Del</source>
         <translation>Del</translation>
     </message>
@@ -4674,22 +4942,22 @@ Enter the password to open it:</source>
 <context>
     <name>RedactionLayer</name>
     <message>
-        <location filename="../../src/ui/redact/RedactionLayer.cpp" line="355"/>
+        <location filename="../../src/ui/redact/RedactionLayer.cpp" line="356"/>
         <source>Redaction area added</source>
         <translation>墨消し領域を追加</translation>
     </message>
     <message>
-        <location filename="../../src/ui/redact/RedactionLayer.cpp" line="357"/>
+        <location filename="../../src/ui/redact/RedactionLayer.cpp" line="358"/>
         <source>Redaction area moved</source>
         <translation>墨消し領域を移動</translation>
     </message>
     <message>
-        <location filename="../../src/ui/redact/RedactionLayer.cpp" line="358"/>
+        <location filename="../../src/ui/redact/RedactionLayer.cpp" line="359"/>
         <source>Redaction area resized</source>
         <translation>墨消し領域のサイズを変更</translation>
     </message>
     <message>
-        <location filename="../../src/ui/redact/RedactionLayer.cpp" line="493"/>
+        <location filename="../../src/ui/redact/RedactionLayer.cpp" line="501"/>
         <source>Redaction area removed</source>
         <translation>墨消し領域を削除</translation>
     </message>
@@ -4725,9 +4993,8 @@ Enter the password to open it:</source>
 <context>
     <name>Registration</name>
     <message>
-        <location filename="../../modules/rich-media/MediaModule.cpp" line="37"/>
         <source>Rich Media</source>
-        <translation>リッチメディア</translation>
+        <translation type="vanished">リッチメディア</translation>
     </message>
 </context>
 <context>
@@ -5298,12 +5565,12 @@ Enter the password to open it:</source>
     <message>
         <location filename="../../src/ui/settings/SettingsPanel_Advanced.cpp" line="109"/>
         <source>Interactive UI</source>
-        <translation type="unfinished"></translation>
+        <translation>インタラクティブ UI</translation>
     </message>
     <message>
         <location filename="../../src/ui/settings/SettingsPanel_Advanced.cpp" line="110"/>
         <source>Controls wiggle to show how they work, such as the note colors, a new note and the form field kinds. Yellow: only the first time. Checked: every time.</source>
-        <translation type="unfinished"></translation>
+        <translation>メモの色、新しいメモ、フォームフィールドの種類などのコントロールが揺れて使い方を示します。黄色: 初回のみ。チェックあり: 毎回。</translation>
     </message>
     <message>
         <source>Performance</source>
@@ -5371,12 +5638,12 @@ Enter the password to open it:</source>
         <translation>リセット</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_About.cpp" line="45"/>
+        <location filename="../../src/ui/settings/SettingsPanel_About.cpp" line="47"/>
         <source>Configuration (portable): %1</source>
         <translation>設定（ポータブル）: %1</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_About.cpp" line="46"/>
+        <location filename="../../src/ui/settings/SettingsPanel_About.cpp" line="48"/>
         <source>Configuration: %1</source>
         <translation>設定: %1</translation>
     </message>
@@ -5515,7 +5782,7 @@ Enter the password to open it:</source>
         <translation>すべての設定をリセット</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_About.cpp" line="38"/>
+        <location filename="../../src/ui/settings/SettingsPanel_About.cpp" line="40"/>
         <source>A modern, open-source PDF editor built with Qt.</source>
         <translation>Qtで構築された最新のオープンソースPDFエディター。</translation>
     </message>
@@ -5621,7 +5888,7 @@ Enter the password to open it:</source>
         <translation>ブラウザーに切り替える前に確認します。</translation>
     </message>
     <message>
-        <location filename="../../src/ui/settings/SettingsPanel_About.cpp" line="53"/>
+        <location filename="../../src/ui/settings/SettingsPanel_About.cpp" line="55"/>
         <source>Log file: %1</source>
         <translation>ログファイル: %1</translation>
     </message>
@@ -5752,6 +6019,32 @@ Enter the password to open it:</source>
         <location filename="../../src/ui/settings/SettingsSearch.cpp" line="85"/>
         <source>No results</source>
         <translation>見つかりません</translation>
+    </message>
+</context>
+<context>
+    <name>SheetPages</name>
+    <message>
+        <location filename="../../src/engine/import/SheetPages.cpp" line="498"/>
+        <source>The workbook has no cells to show.</source>
+        <translation>ブックに表示するセルがありません。</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/import/SheetPages.cpp" line="503"/>
+        <source>The workbook would print on more than %1 pages.</source>
+        <translation>ブックの印刷が %1 ページを超えます。</translation>
+    </message>
+</context>
+<context>
+    <name>SheetPagesParts</name>
+    <message>
+        <location filename="../../src/engine/import/SheetText.cpp" line="121"/>
+        <source>TRUE</source>
+        <translation>TRUE</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/import/SheetText.cpp" line="121"/>
+        <source>FALSE</source>
+        <translation>FALSE</translation>
     </message>
 </context>
 <context>
@@ -6230,32 +6523,47 @@ Enter the password to open it:</source>
         <translation>このコンピューターで信頼されていない証明書</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureStatusCard.cpp" line="84"/>
+        <location filename="../../src/ui/sign/SignatureStatusCard.cpp" line="64"/>
+        <source>Timestamp: %1</source>
+        <translation>タイムスタンプ: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/sign/SignatureStatusCard.cpp" line="66"/>
+        <source>This signature had locked the document against changes</source>
+        <translation>この署名は文書を変更できないようにロックしていました</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/sign/SignatureStatusCard.cpp" line="67"/>
+        <source>The document is locked against changes</source>
+        <translation>文書は変更できないようにロックされています</translation>
+    </message>
+    <message>
+        <location filename="../../src/ui/sign/SignatureStatusCard.cpp" line="89"/>
         <source>Close</source>
         <translation>閉じる</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureStatusCard.cpp" line="89"/>
+        <location filename="../../src/ui/sign/SignatureStatusCard.cpp" line="94"/>
         <source>Unknown signer</source>
         <translation>不明な署名者</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureStatusCard.cpp" line="98"/>
+        <location filename="../../src/ui/sign/SignatureStatusCard.cpp" line="103"/>
         <source>Trust this signer...</source>
         <translation>この署名者を信頼…</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureStatusCard.cpp" line="109"/>
+        <location filename="../../src/ui/sign/SignatureStatusCard.cpp" line="114"/>
         <source>Certificate details</source>
         <translation>証明書の詳細</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureStatusCard.cpp" line="113"/>
+        <location filename="../../src/ui/sign/SignatureStatusCard.cpp" line="118"/>
         <source>Verify again</source>
         <translation>再検証</translation>
     </message>
     <message>
-        <location filename="../../src/ui/sign/SignatureStatusCard.cpp" line="131"/>
+        <location filename="../../src/ui/sign/SignatureStatusCard.cpp" line="136"/>
         <source>Checking...</source>
         <translation>検証中…</translation>
     </message>
@@ -6532,8 +6840,11 @@ Enter the password to open it:</source>
 <context>
     <name>TextDocumentPdf</name>
     <message>
-        <location filename="../../src/engine/import/TextDocumentPdf.cpp" line="139"/>
-        <location filename="../../src/engine/import/TextDocumentPdf.cpp" line="183"/>
+        <location filename="../../src/engine/import/TextDocumentPdf.cpp" line="565"/>
+        <location filename="../../src/engine/import/TextDocumentPdf.cpp" line="573"/>
+        <location filename="../../src/engine/import/TextDocumentPdf.cpp" line="588"/>
+        <location filename="../../src/engine/import/TextDocumentPdf.cpp" line="606"/>
+        <location filename="../../src/engine/import/TextDocumentPdf.cpp" line="636"/>
         <source>The PDF could not be written.</source>
         <translation>PDF を書き込めませんでした。</translation>
     </message>
@@ -6566,11 +6877,13 @@ Enter the password to open it:</source>
     </message>
     <message>
         <location filename="../../src/ui/panels/TextPropertiesPanel.cpp" line="37"/>
+        <location filename="../../src/ui/panels/TextPropertiesPanel.cpp" line="70"/>
         <source>Appearance</source>
         <translation>外観</translation>
     </message>
     <message>
         <location filename="../../src/ui/panels/TextPropertiesPanel.cpp" line="37"/>
+        <location filename="../../src/ui/panels/TextPropertiesPanel.cpp" line="70"/>
         <source>Opacity</source>
         <translation>不透明度</translation>
     </message>
@@ -6600,57 +6913,57 @@ Enter the password to open it:</source>
 <context>
     <name>TopToolbar</name>
     <message>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="60"/>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="122"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="69"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="131"/>
         <source>Save</source>
         <translation>保存</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="61"/>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="134"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="70"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="143"/>
         <source>Print</source>
         <translation>印刷</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="62"/>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="143"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="71"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="152"/>
         <source>Undo</source>
         <translation>元に戻す</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="63"/>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="149"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="72"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="158"/>
         <source>Redo</source>
         <translation>やり直す</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="64"/>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="159"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="73"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="168"/>
         <source>Zoom Out</source>
         <translation>縮小</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="65"/>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="171"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="74"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="180"/>
         <source>Zoom In</source>
         <translation>拡大</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="66"/>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="180"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="75"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="189"/>
         <source>Single Page</source>
         <translation>単一ページ</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="67"/>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="192"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="76"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="201"/>
         <source>Grid View</source>
         <translation>グリッド表示</translation>
     </message>
     <message>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="70"/>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="75"/>
-        <location filename="../../src/ui/bars/TopToolbar.cpp" line="85"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="79"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="84"/>
+        <location filename="../../src/ui/bars/TopToolbar.cpp" line="94"/>
         <source>No Document</source>
         <translation>ドキュメントなし</translation>
     </message>
@@ -6688,6 +7001,28 @@ Enter the password to open it:</source>
         <translation>書き込んだファイルが検査に通らなかったため、ディスク上の文書はそのままです:
 
 %1</translation>
+    </message>
+</context>
+<context>
+    <name>XlsxExporter</name>
+    <message>
+        <location filename="../../src/engine/export/XlsxExporter.cpp" line="537"/>
+        <location filename="../../src/engine/export/XlsxExporter.cpp" line="541"/>
+        <source>Page %1</source>
+        <translation>%1 ページ</translation>
+    </message>
+</context>
+<context>
+    <name>XlsxReader</name>
+    <message>
+        <location filename="../../src/engine/import/XlsxReader.cpp" line="540"/>
+        <source>The file is not an Excel workbook.</source>
+        <translation>このファイルは Excel ブックではありません。</translation>
+    </message>
+    <message>
+        <location filename="../../src/engine/import/XlsxReader.cpp" line="572"/>
+        <source>The workbook has no sheet that can be shown.</source>
+        <translation>ブックに表示できるシートがありません。</translation>
     </message>
 </context>
 </TS>

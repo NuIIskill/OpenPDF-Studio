@@ -1,6 +1,7 @@
 #include "ui/notes/NoteDrag.hpp"
 
 #include "ui/theme/Theme.hpp"
+#include "ui/widgets/FingerScroll.hpp"
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -14,6 +15,7 @@ NoteDrag::NoteDrag(QWidget *source, Grab grab)
     , m_grab(grab)
 {
     source->installEventFilter(this);
+    FingerScroll::setDrags(source, FingerScroll::Drags::Rested);
 }
 
 bool NoteDrag::eventFilter(QObject *watched, QEvent *event)

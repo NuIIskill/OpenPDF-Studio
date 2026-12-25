@@ -35,12 +35,10 @@
 
 #include <QApplication>
 #include <QDesktopServices>
-#include <QDebug>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSplitter>
 #include <QStackedWidget>
-#include <QTranslator>
 #include <QTimer>
 #include <QVBoxLayout>
 #include <QWidget>
@@ -352,7 +350,7 @@ void MainWindow::onStartPresentation()
     DocumentView *dv = currentDocView();
     if (!dv || dv->contentFile().isEmpty()) return;
 
-    auto *pw = new PresentationWindow(dv->contentFile(), dv->currentPage());
+    auto *pw = new PresentationWindow(dv);
     pw->show();
 }
 
@@ -420,18 +418,7 @@ void MainWindow::refreshTheme()
 
 void MainWindow::applyLanguage(const QString &lang)
 {
-    static QTranslator translator;
-    QApplication::removeTranslator(&translator);
-
-    if (lang != QLatin1String("en")) {
-        const QString path = QStringLiteral(":/i18n/openpdf_%1.qm").arg(lang);
-        if (translator.load(path)) {
-            QApplication::installTranslator(&translator);
-            qDebug() << "[i18n] translator loaded:" << path;
-        } else {
-            qWarning() << "[i18n] FAILED to load translator:" << path;
-        }
-    }
+    AppSettings::installLanguage(lang);
 
     m_appSettings->setLanguage(lang);
     m_appSettings->sync();

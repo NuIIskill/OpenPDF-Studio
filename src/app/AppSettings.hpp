@@ -59,6 +59,7 @@ public:
     void setLanguage(const QString &lang);
 
     [[nodiscard]] static QString systemDefaultLanguage();
+    static void installLanguage(const QString &lang);
 
     [[nodiscard]] QKeySequence shortcut(const QString &actionKey,
                                         const QKeySequence &defaultSeq) const;

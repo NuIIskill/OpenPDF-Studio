@@ -23,7 +23,7 @@ using Spreadsheet::Sheet;
 
 namespace {
 
-QString tr(const char *text) { return QCoreApplication::translate("DocumentImport", text); }
+QString tr(const char *text) { return QCoreApplication::translate("XlsxReader", text); }
 
 constexpr int MaxColumns = 16384;
 constexpr int MaxRows    = 1048576;

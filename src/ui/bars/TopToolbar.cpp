@@ -1,5 +1,7 @@
 #include "ui/bars/TopToolbar.hpp"
 #include "ui/bars/DocTabBar.hpp"
+#include "ui/bars/HeldClick.hpp"
+#include "ui/bars/HeldStep.hpp"
 #include "ui/widgets/IconButton.hpp"
 #include "ui/theme/Theme.hpp"
 
@@ -38,6 +40,13 @@ void TopToolbar::setUndoRedoAvailable(bool canUndo, bool canRedo)
 {
     m_undoBtn->setEnabled(canUndo);
     m_redoBtn->setEnabled(canRedo);
+}
+
+void TopToolbar::actOnHold(const std::function<DocumentView *()> &view, std::function<void()> saveAs)
+{
+    new HeldStep(m_undoBtn, false, view);
+    new HeldStep(m_redoBtn, true, view);
+    new HeldClick(m_saveBtn, std::move(saveAs));
 }
 
 void TopToolbar::flashSaved()
@@ -205,10 +214,11 @@ void TopToolbar::buildLayout()
     layout->setContentsMargins(12, 0, 12, 0);
     layout->setSpacing(2);
 
-    auto *logo = new QLabel(QStringLiteral("O"), this);
+    auto *logo = new QLabel(this);
     logo->setObjectName(QStringLiteral("AppLogo"));
     logo->setFixedSize(32, 32);
-    logo->setAlignment(Qt::AlignCenter);
+    logo->setPixmap(Theme::renderSvg(QStringLiteral("openpdf-studio"), Qt::white, 32,
+                                     logo->devicePixelRatioF()));
     layout->addWidget(logo);
     layout->addSpacing(6);
 

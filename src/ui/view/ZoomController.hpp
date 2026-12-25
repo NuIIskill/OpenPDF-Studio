@@ -26,6 +26,8 @@ public:
 
     void setZoom(int percent);
 
+    void zoomAt(int percent, const QPoint &viewportAnchor);
+
     void applyZoom(int percent, const QPoint &viewportAnchor);
 
     void zoomSharply(int percent);

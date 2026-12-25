@@ -1,6 +1,8 @@
 #pragma once
 
 #include "ui/theme/Theme.hpp"
+#include "ui/widgets/Finger.hpp"
+#include "ui/widgets/FingerScroll.hpp"
 
 #include <QApplication>
 #include <QFrame>
@@ -32,6 +34,7 @@ public:
     {
         setFixedSize(16, 22);
         setCursor(Qt::SizeAllCursor);
+        FingerScroll::setDrags(this, FingerScroll::Drags::AtOnce);
     }
 protected:
     void paintEvent(QPaintEvent *) override
@@ -63,6 +66,7 @@ public:
         setObjectName(QStringLiteral("PageCard"));
         setFixedSize(OrgConst::CARD_W, OrgConst::CARD_H);
         setCursor(Qt::ArrowCursor);
+        FingerScroll::setDrags(this, FingerScroll::Drags::Rested);
 
         auto *root = new QVBoxLayout(this);
         root->setContentsMargins(0, 0, 0, 0);
@@ -130,9 +134,19 @@ protected:
         if (e->button() == Qt::LeftButton) {
             m_dragStart = e->pos();
             m_dragArmed = true;
-            Q_EMIT clicked(m_index, e->modifiers());
+            // A finger that slides the pages leaves the selection alone.
+            if (!Finger::is(e)) Q_EMIT clicked(m_index, e->modifiers());
         }
         QFrame::mousePressEvent(e);
+    }
+
+    void mouseReleaseEvent(QMouseEvent *e) override
+    {
+        // One that rested first is a click with Shift.
+        if (m_dragArmed && Finger::is(e) && rect().contains(e->pos()))
+            Q_EMIT clicked(m_index, FingerScroll::rested() ? Qt::ShiftModifier : e->modifiers());
+        m_dragArmed = false;
+        QFrame::mouseReleaseEvent(e);
     }
 
     void mouseMoveEvent(QMouseEvent *e) override

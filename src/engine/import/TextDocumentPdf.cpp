@@ -35,7 +35,7 @@ constexpr int MaxPages = 5000;
 // what would follow is left without a place.
 constexpr double DeepestLayout = INT_MAX / 256;
 
-QString tr(const char *text) { return QCoreApplication::translate("DocumentImport", text); }
+QString tr(const char *text) { return QCoreApplication::translate("TextDocumentPdf", text); }
 
 }
 

@@ -6,6 +6,7 @@
 #include <QWidget>
 
 #include <functional>
+#include <optional>
 
 QT_BEGIN_NAMESPACE
 class QTimer;
@@ -74,6 +75,8 @@ public:
     bool   movingBox() const { return m_drag == Handle::Move; }
     void   holdDragForZoom();
     void   pickUp(const QPoint &globalPos);
+    std::optional<QPoint> gripNear(const QPoint &pos, int reach) const;
+    QPoint movePoint() const;
     void   setPaintHidden(bool on);
     bool   paintHidden() const { return m_paintHidden; }
     bool   renderingTurned() const { return m_renderingTurned; }

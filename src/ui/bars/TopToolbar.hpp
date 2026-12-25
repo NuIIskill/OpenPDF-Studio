@@ -15,6 +15,7 @@ QT_END_NAMESPACE
 class DocTabBar;
 class IconButton;
 
+class DocumentView;
 class TopToolbar : public QWidget
 {
     Q_OBJECT
@@ -37,6 +38,7 @@ public:
     void setViewMode(bool gridView);
     void setUndoRedoAvailable(bool canUndo, bool canRedo);
     void flashSaved();
+    void actOnHold(const std::function<DocumentView *()> &view, std::function<void()> saveAs);
     void refreshTheme();
     void retranslateUi();
 

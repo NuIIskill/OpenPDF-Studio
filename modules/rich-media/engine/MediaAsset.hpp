@@ -20,6 +20,8 @@ struct MediaAsset
     bool loop         { false };
     bool showControls { true };
     bool floating     { false };
+    bool autoPlay     { false };
+    bool hasPoster    { false };
 
     int     streamObject { 0 };
     int     streamGeneration { 0 };

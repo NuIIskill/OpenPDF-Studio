@@ -1,6 +1,7 @@
 #include "ui/view/ImageAnnotation.hpp"
 
 #include "ui/theme/Theme.hpp"
+#include "ui/widgets/Finger.hpp"
 
 #include <QAbstractScrollArea>
 #include <QPushButton>
@@ -165,6 +166,13 @@ bool ImageAnnotation::isInResizeHandle(const QPoint &pt) const
                  RESIZE_SZ + 6, RESIZE_SZ + 6).contains(pt);
 }
 
+std::optional<QPoint> ImageAnnotation::gripNear(const QPoint &pos, int reach) const
+{
+    if (!m_editActive || !hasFocus()) return {};
+    return Finger::nearest(pos, { QPoint(width() - GRIP_SZ / 2, height() - GRIP_SZ / 2) },
+                           qMin(reach, qMin(width(), height()) / 2));
+}
+
 void ImageAnnotation::focusInEvent(QFocusEvent *e)
 {
     QFrame::focusInEvent(e);
@@ -176,6 +184,8 @@ void ImageAnnotation::focusInEvent(QFocusEvent *e)
 void ImageAnnotation::focusOutEvent(QFocusEvent *e)
 {
     QFrame::focusOutEvent(e);
+    // A finger never leaves it as a pointer does.
+    if (m_hovered && !underMouse() && Finger::lately()) hover(false);
     update();
 }
 

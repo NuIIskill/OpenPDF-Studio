@@ -11,6 +11,7 @@
 #include "ui/view/PageCanvas.hpp"
 
 #include "engine/document/DocumentSource.hpp"
+#include "engine/document/PdfBackend.hpp"
 #include "engine/render/PdfRenderer.hpp"
 
 QT_BEGIN_NAMESPACE
@@ -44,9 +45,13 @@ public:
     QList<SelectionPart> selectedParts() const;
     void    copyToClipboard() const;
 
+    PdfBackend::Selection textOf(int page) const;
+    void    mark(int fromPage, const QPointF &from, int toPage, const QPointF &to);
+
 Q_SIGNALS:
 
     void focusRequested();
+    void shown();
 
 private:
     struct Part {
@@ -59,6 +64,7 @@ private:
 
     bool anchorAt(const QPoint &canvasPos, int *page, QPointF *pdfPt) const;
     void updateSelection(const QPoint &canvasTo);
+    void selectBetween(int pageA, const QPointF &ptA, int pageB, const QPointF &ptB);
     void updateOverlays();
     PageCanvas *m_canvas { nullptr };
 

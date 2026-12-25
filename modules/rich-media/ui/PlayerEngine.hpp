@@ -37,6 +37,8 @@ public:
 
     virtual bool drawsItself() const { return false; }
 
+    virtual bool hasVideo() const { return true; }
+
     virtual void setVideoRect(const QRect &rect) { Q_UNUSED(rect) }
 
     virtual QImage image() const { return {}; }

@@ -15,7 +15,7 @@ namespace SheetPagesParts {
 
 namespace {
 
-QString tr(const char *text) { return QCoreApplication::translate("DocumentImport", text); }
+QString tr(const char *text) { return QCoreApplication::translate("SheetPagesParts", text); }
 
 quint64 keyOf(int row, int column) { return (quint64(quint32(row)) << 32) | quint32(column); }
 

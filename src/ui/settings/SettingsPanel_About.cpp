@@ -1,6 +1,7 @@
 #include "ui/settings/SettingsPanel.hpp"
 #include "app/AppConfig.hpp"
 #include "app/LogFile.hpp"
+#include "ui/theme/Theme.hpp"
 
 #include <QAbstractButton>
 #include <QLabel>
@@ -15,10 +16,11 @@ QWidget *SettingsPanel::buildAboutPage()
     vbox->setSpacing(10);
     vbox->setAlignment(Qt::AlignCenter);
 
-    auto *logo = new QLabel(QStringLiteral("O"), page);
+    auto *logo = new QLabel(page);
     logo->setObjectName(QStringLiteral("AppLogo"));
     logo->setFixedSize(56, 56);
-    logo->setAlignment(Qt::AlignCenter);
+    logo->setPixmap(Theme::renderSvg(QStringLiteral("openpdf-studio"), Qt::white, 56,
+                                     logo->devicePixelRatioF()));
     vbox->addWidget(logo, 0, Qt::AlignHCenter);
     vbox->addSpacing(8);
 

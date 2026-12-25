@@ -2,6 +2,7 @@
 
 #include "ui/DocumentView.hpp"
 #include "ui/redact/RedactionPanel.hpp"
+#include "ui/widgets/Finger.hpp"
 
 #include "app/PdfPwStore.hpp"
 #include "engine/redact/RedactionWriter.hpp"
@@ -397,6 +398,13 @@ int RedactionLayer::handleAt(const QPoint &pos) const
         if (std::abs(pos.x() - corners[i].x()) <= kGrip && std::abs(pos.y() - corners[i].y()) <= kGrip)
             return i;
     return -1;
+}
+
+std::optional<QPoint> RedactionLayer::gripNear(const QPoint &canvasPos, int reach) const
+{
+    if (!m_active || m_selected < 0 || m_selected >= m_regions.size()) return {};
+    const QRect area = toCanvas(m_regions.at(m_selected));
+    return Finger::nearest(canvasPos, { area.topLeft(), area.topRight(), area.bottomLeft(), area.bottomRight() }, reach);
 }
 
 int RedactionLayer::pageNear(const QPoint &pos) const

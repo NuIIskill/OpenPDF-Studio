@@ -6,6 +6,7 @@
 #include "ui/DocumentView.hpp"
 #include "ui/bars/TopToolbar.hpp"
 #include "ui/bars/StatusBar.hpp"
+#include "ui/widgets/FingerScroll.hpp"
 
 #include <QApplication>
 #include <QDebug>
@@ -25,6 +26,7 @@ void App::startup()
 
     SessionStore::pruneSnapshots();
 
+    FingerScroll::start();
     m_mainWindow = std::make_unique<MainWindow>(m_settings.get());
     loadSettings();
     m_mainWindow->show();

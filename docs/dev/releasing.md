@@ -102,6 +102,10 @@ plugins, font configuration, OCR data and licenses, then creates:
 - `dist/OpenPDF-Studio-<version>-win64-portable.zip`
 - `dist/OpenPDF-Studio-<version>-Setup.exe`
 
+Before either is built, `check-imports.py` checks that every import of the
+executable, its DLLs and plugins resolves within the staging, and stops the
+packaging if one does not.
+
 ZIP creation needs `zip`. The installer uses native `makensis` when available;
 otherwise the script downloads the pinned Windows NSIS distribution and runs
 it through Wine. `NSIS_CACHE` can override its cache directory.

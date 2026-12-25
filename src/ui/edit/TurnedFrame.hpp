@@ -16,6 +16,7 @@ public:
 
     void place(const QTransform &turn, double angle);
     void leave();
+    QTransform toCanvas() const;
     void setOnDrag(std::function<void(bool)> onDrag) { m_onDrag = std::move(onDrag); }
 
 protected:
@@ -27,7 +28,6 @@ protected:
     void mouseDoubleClickEvent(QMouseEvent *event) override;
 
 private:
-    QTransform toCanvas() const;
     void follow();
     void pass(QMouseEvent *event);
 

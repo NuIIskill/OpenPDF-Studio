@@ -7,12 +7,18 @@ target_sources(OpenPDFStudio PRIVATE
     CopyList.hpp
     Divider.cpp
     Divider.hpp
+    Finger.cpp
+    Finger.hpp
+    FingerScroll.cpp
+    FingerScroll.hpp
     IconButton.cpp
     IconButton.hpp
     IconTabBar.cpp
     IconTabBar.hpp
     PasswordDialog.cpp
     PasswordDialog.hpp
+    PickList.cpp
+    PickList.hpp
     SaveIndicator.cpp
     SaveIndicator.hpp
 )

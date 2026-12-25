@@ -23,7 +23,7 @@ namespace {
 
 constexpr int MaxTableDepth = 5;
 
-QString tr(const char *text) { return QCoreApplication::translate("DocumentImport", text); }
+QString tr(const char *text) { return QCoreApplication::translate("DocxReader", text); }
 
 void readParagraph(QXmlStreamReader &xml, Context &context);
 bool readSectionProperties(QXmlStreamReader &xml, Context &context);

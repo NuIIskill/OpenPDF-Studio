@@ -11,7 +11,7 @@ class MediaFrame : public QWidget
 
 public:
 
-    enum class Mode { Existing, Placement, Removed };
+    enum class Mode { Existing, Placement, Removed, Presented };
 
     explicit MediaFrame(Mode mode, QWidget *parent = nullptr);
 

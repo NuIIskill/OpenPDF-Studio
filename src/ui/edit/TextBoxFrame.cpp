@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include "ui/edit/InlineEditor.hpp"
+#include "ui/widgets/Finger.hpp"
 
 #include <QDebug>
 #include <QApplication>
@@ -491,6 +492,24 @@ TextBoxFrame::Handle TextBoxFrame::hitTest(const QPoint &p) const
     if (hR && hMY) return Handle::E;
 
     return Handle::Move;
+}
+
+std::optional<QPoint> TextBoxFrame::gripNear(const QPoint &pos, int reach) const
+{
+    if (!m_decorations) return {};
+    const QRect in = innerRect();
+    const int depth = qMin(10, qMin(in.width(), in.height()) / 4);
+    if (in.adjusted(depth, depth, -depth, -depth).contains(pos)) return {};
+    QList<QPoint> grips { in.topLeft(), in.topRight(), in.bottomLeft(), in.bottomRight() };
+    if (qMin(in.width(), in.height()) >= 40)
+        grips << QPoint(in.center().x(), in.top()) << QPoint(in.center().x(), in.bottom())
+              << QPoint(in.left(), in.center().y()) << QPoint(in.right(), in.center().y());
+    return Finger::nearest(pos, grips, reach);
+}
+
+QPoint TextBoxFrame::movePoint() const
+{
+    return { innerRect().center().x(), innerRect().top() - kPad + 1 };
 }
 
 void TextBoxFrame::applyCursor(Handle h)

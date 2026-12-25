@@ -40,8 +40,9 @@ See [Editing](editing.md#opening-word-opendocument-excel-and-images) for import 
   later searches are instant.
 - Use the zoom buttons, `Ctrl++`, `Ctrl+-` or Ctrl+mouse wheel to zoom.
   Wheel action, step size and zoom towards the pointer can be changed in Settings.
-- `F5` starts presentation mode. Embedded video currently shows its poster
-  there; playback is available in the document view.
+- `F5` starts presentation mode. It shows unsaved changes too, and embedded
+  video and sound play there. Escape closes a playing video, then the
+  presentation.
 - Open document information from the status bar to inspect file details,
   encryption, permissions, signatures, form fields, attachments and PDF/A status.
   The signature shield and encryption lock provide direct access to those details.

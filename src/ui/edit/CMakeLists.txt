@@ -1,4 +1,6 @@
 target_sources(OpenPDFStudio PRIVATE
+    BoxGrip.cpp
+    BoxGrip.hpp
     EditController.cpp
     EditController_Open.cpp
     EditController_Clipboard.cpp
@@ -27,6 +29,8 @@ target_sources(OpenPDFStudio PRIVATE
     TextBoxFrame.hpp
     TextLayers.cpp
     TextLayers.hpp
+    TextTouch.cpp
+    TextTouch.hpp
     TextToolInput.cpp
     TextToolInput.hpp
     TurnedFrame.cpp

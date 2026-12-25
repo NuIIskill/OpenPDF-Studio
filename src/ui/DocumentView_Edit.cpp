@@ -9,6 +9,7 @@
 #include "engine/edit/InkMetrics.hpp"
 #include "app/SafeWrite.hpp"
 #include "ui/view/DocumentInfoLoader.hpp"
+#include "ui/view/DocumentTouch.hpp"
 #include "ui/view/ProtectionLayer.hpp"
 #include "ui/view/ImageAnnotation.hpp"
 #include "ui/view/AnnotationLoader.hpp"
@@ -33,6 +34,7 @@
 #include "ui/view/SmoothScroll.hpp"
 #include "ui/view/ZoomController.hpp"
 #include "ui/view/TextSelectionController.hpp"
+#include "ui/widgets/FingerScroll.hpp"
 #include "ui/widgets/PasswordDialog.hpp"
 
 #include <QFileInfo>
@@ -84,6 +86,7 @@ DocumentView::DocumentView(QWidget *parent)
 void DocumentView::buildCanvas()
 {
     setObjectName(QStringLiteral("DocumentView"));
+    FingerScroll::leaveOut(this);
     setFrameShape(QFrame::NoFrame);
     setWidgetResizable(true);
     setAlignment(Qt::AlignCenter);
@@ -288,6 +291,7 @@ void DocumentView::createEditor()
 {
     m_session     = new EditSession();
     m_editorFrame = new TextBoxFrame(m_canvas);
+    new DocumentTouch(this, m_editorFrame);
     connect(m_editorFrame, &TextBoxFrame::committed, this, &DocumentView::commitCurrentEdit);
     connect(m_editorFrame, &TextBoxFrame::cancelled,  this, &DocumentView::cancelCurrentEdit);
     connect(m_editorFrame, &TextBoxFrame::changed, this, [this]() {
@@ -431,6 +435,30 @@ void DocumentView::setEditMode(bool on)
     m_layoutEngine->setEditMode(on);
     if (!on) setTool(m_tool);
     else if (m_tool == Tool::Text) m_edit.readScansNear(currentPage());
+}
+
+void DocumentView::zoomAt(int percent, const QPoint &viewportAnchor)
+{
+    m_zoomCtl->zoomAt(percent, viewportAnchor);
+}
+
+bool DocumentView::scanUnread(int page) const
+{
+    const PdfBackend *backend = m_src->backend();
+    return backend && m_src->worker() && m_ocrEngine && m_ocrEngine->isReady() && !backend->hasScanText(page)
+        && (!backend->hasSelectableText(page) || backend->scanBelowText(page));
+}
+
+std::optional<QPoint> DocumentView::gripNear(const QPoint &canvasPos, int reach) const
+{
+    for (const PageOverlay *overlay : m_overlays)
+        if (const auto grip = overlay->gripNear(canvasPos, reach)) return grip;
+    return {};
+}
+
+void DocumentView::keepClear(int belowHeight)
+{
+    if (viewportMargins().bottom() != belowHeight) setViewportMargins(0, 0, 0, belowHeight);
 }
 
 QRectF DocumentView::editBounds() const

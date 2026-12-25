@@ -2,10 +2,13 @@
 
 #include "app/AppConfig.hpp"
 
+#include <QCoreApplication>
+#include <QDebug>
 #include <QFile>
 #include <QFileInfo>
 #include <QLocale>
 #include <QSettings>
+#include <QTranslator>
 
 static QSettings &settings()
 {
@@ -197,6 +200,21 @@ QString AppSettings::systemDefaultLanguage()
     const QString code = QLocale::system().name().section(QLatin1Char('_'), 0, 0);
     return QFile::exists(QStringLiteral(":/i18n/openpdf_%1.qm").arg(code))
         ? code : QStringLiteral("en");
+}
+
+void AppSettings::installLanguage(const QString &lang)
+{
+    static QTranslator translator;
+    QCoreApplication::removeTranslator(&translator);
+    if (lang == QLatin1String("en")) return;
+
+    const QString path = QStringLiteral(":/i18n/openpdf_%1.qm").arg(lang);
+    if (translator.load(path)) {
+        QCoreApplication::installTranslator(&translator);
+        qDebug() << "[i18n] translator loaded:" << path;
+    } else {
+        qWarning() << "[i18n] FAILED to load translator:" << path;
+    }
 }
 
 QString AppSettings::language() const

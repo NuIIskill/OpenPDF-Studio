@@ -214,8 +214,11 @@ conversion when an encoder is available: Windows uses its system encoders with
 ffmpeg as fallback, and Linux uses ffmpeg. Settings → **Add-on Packages** adds
 or removes ffmpeg. A playback failure may offer a 1080p
 playback copy or an external player; the document retains the original asset.
-Presentation mode currently displays only the poster, and export has no switch
-to keep or drop media. See [Licensing](licensing.md) for the module's terms.
+Escape or a right click closes the player.
+
+In presentation mode (`F5`) media plays on click, and media set to start with the
+page or to autoplay starts when its page appears. In the document view nothing
+starts by itself. Export has no switch to keep or drop media. See [Licensing](licensing.md) for the module's terms.
 
 ## Current limits
 

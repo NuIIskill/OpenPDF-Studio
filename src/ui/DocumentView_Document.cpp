@@ -471,6 +471,13 @@ void DocumentView::writeRecoveryCopyInBackground(const QString &path,
     m_src->worker()->writeCopy(WriteGrant(staging), session);
 }
 
+QString DocumentView::saveRefusal() const
+{
+    for (const PageOverlay *overlay : std::as_const(m_overlays))
+        if (const QString problem = overlay->writeProblem(); !problem.isEmpty()) return problem;
+    return m_writeGate.refusal();
+}
+
 bool DocumentView::hasEditsBesideSignatures() const
 {
     if (m_journal.hasUnsavedSessionEdits() || m_bookmarksDirty) return true;

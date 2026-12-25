@@ -14,7 +14,6 @@
 #include <QFontDatabase>
 #include <QIcon>
 #include <QSettings>
-#include <QTranslator>
 
 #ifdef Q_OS_WIN
 #  include <windows.h>
@@ -70,7 +69,16 @@ int main(int argc, char *argv[])
     QApplication::setHighDpiScaleFactorRoundingPolicy(
         Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
 
+#ifdef Q_OS_WIN
+    // Qt itself makes clicks of what fingers do, those of Windows would come late and a second time.
+    const bool fingers = qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM");
+    if (fingers) qputenv("QT_QPA_PLATFORM", "windows:nomousefromtouch");
+#endif
+
     QApplication qapp(argc, argv);
+#ifdef Q_OS_WIN
+    if (fingers) qunsetenv("QT_QPA_PLATFORM");  // not for the programs started from here
+#endif
     qapp.setApplicationName(QStringLiteral("OpenPDF Studio"));
     qapp.setOrganizationName(QStringLiteral("OpenPDF"));
     qapp.setOrganizationDomain(QStringLiteral("openpdf.io"));
@@ -101,16 +109,7 @@ int main(int argc, char *argv[])
         }
     }
 
-    QTranslator translator;
-    {
-        const QString lang = AppConfig::store()
-                                 .value(QStringLiteral("appearance/language"),
-                                        AppSettings::systemDefaultLanguage())
-                                 .toString();
-        if (lang != QLatin1String("en")
-                && translator.load(QStringLiteral(":/i18n/openpdf_%1.qm").arg(lang)))
-            qapp.installTranslator(&translator);
-    }
+    AppSettings::installLanguage(AppSettings().language());
 
     {
         QIcon appIcon;

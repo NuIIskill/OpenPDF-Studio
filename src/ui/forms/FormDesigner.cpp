@@ -4,6 +4,7 @@
 #include "ui/forms/FormFieldPanel.hpp"
 #include "ui/forms/FormLayer.hpp"
 #include "ui/theme/Theme.hpp"
+#include "ui/widgets/Finger.hpp"
 
 #include <QKeyEvent>
 #include <QLabel>
@@ -211,6 +212,17 @@ void FormDesigner::relayout()
             m_sketch->raise();
         }
     }
+}
+
+std::optional<QPoint> FormDesigner::gripNear(const QPoint &canvasPos, int reach) const
+{
+    if (!shown()) return {};
+    for (const QPointer<FormFrame> &frame : m_frames) {
+        if (!frame || !frame->isVisible() || !frame->selected()) continue;
+        const QRect f = frame->field().translated(frame->pos());
+        return Finger::nearest(canvasPos, { f.topLeft(), f.topRight(), f.bottomLeft(), f.bottomRight() }, reach);
+    }
+    return {};
 }
 
 void FormDesigner::select(const QString &field, int index)

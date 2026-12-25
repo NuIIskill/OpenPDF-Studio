@@ -14,16 +14,21 @@
 #include "app/AppSettings.hpp"
 #include "app/PdfPwStore.hpp"
 #include "engine/document/PdfBackend.hpp"
+#include "ui/DocumentView.hpp"
+#include "ui/protect/PermissionGate.hpp"
 #include "ui/settings/AddOns.hpp"
 #include "ui/theme/Theme.hpp"
 #include "ui/view/PageCanvas.hpp"
+#include "ui/view/PageView.hpp"
 
 #include "rich-media/ui/MediaPlayerFrame.hpp"
 
 #include <QAction>
 #include <QApplication>
+#include <QDir>
 #include <QFile>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QMenu>
 #include <QPixmap>
 #include <QDebug>
@@ -34,6 +39,7 @@
 #include <QScopeGuard>
 #include <QRubberBand>
 #include <QWidget>
+#include <QtMath>
 
 #include <optional>
 
@@ -86,7 +92,7 @@ MediaLayer::~MediaLayer()
         delete m_player.data();
     }
     closePlayer();
-    MediaExtractor::clearCache(m_documentPath);
+    if (!m_sharesCache) MediaExtractor::clearCache(m_documentPath);
     for (const QString &temp : std::as_const(m_tempFiles))
         QFile::remove(temp);
 }
@@ -250,6 +256,10 @@ void MediaLayer::showMenuFor(MediaFrame *frame, const QPoint &globalPos)
 
 void MediaLayer::removeFrame(MediaFrame *frame)
 {
+    if (!PermissionGate::request(dynamic_cast<DocumentView *>(m_canvas),
+                                 PermissionGate::Action::Annotate, dialogParent()))
+        return;
+
     for (int i = 0; i < m_placed.size(); ++i) {
         Placed &placed = m_placed[i];
         if (placed.frame != frame || placed.removed) continue;
@@ -294,10 +304,11 @@ QImage MediaLayer::pageExcerpt(int page, const QRectF &pdfBounds) const
     if (!m_canvas) return {};
     const QLabel *label = m_canvas->pageLabel(page);
     if (!label) return {};
-    const QPixmap pixmap = label->pixmap();
+    const auto *view = dynamic_cast<const PageView *>(label);
+    const QPixmap pixmap = view ? view->picture() : label->pixmap();
     if (pixmap.isNull()) return {};
 
-    const qreal scale = m_canvas->screenScale();
+    const qreal scale = m_canvas->screenScale() * pixmap.devicePixelRatio();
     const QRect inPixels(qRound(pdfBounds.left()   * scale),
                          qRound(pdfBounds.top()    * scale),
                          qRound(pdfBounds.width()  * scale),
@@ -305,6 +316,23 @@ QImage MediaLayer::pageExcerpt(int page, const QRectF &pdfBounds) const
     const QRect clipped = inPixels.intersected(pixmap.rect());
     if (clipped.isEmpty()) return {};
     return pixmap.copy(clipped).toImage();
+}
+
+QImage MediaLayer::posterOnPage(const MediaAsset &asset) const
+{
+    if (!asset.hasPoster || asset.bounds.isEmpty()) return {};
+    const QString password = PdfPwStore::get(m_documentPath);
+    std::unique_ptr<PdfBackend> backend = PdfBackend::create();
+    if (!backend || !backend->open(m_documentPath,
+            [password](const QString &, bool) -> std::optional<QString> { return password; }))
+        return {};
+
+    // Only whole pixels of the picture, so no strip of the page comes along.
+    const qreal scale = qMin(16.0, 1280.0 / qMax(asset.bounds.width(), asset.bounds.height()));
+    const QRect pixels(QPoint(qCeil(asset.bounds.left() * scale), qCeil(asset.bounds.top() * scale)),
+                       QPoint(qFloor(asset.bounds.right() * scale) - 1,
+                              qFloor(asset.bounds.bottom() * scale) - 1));
+    return backend->renderPageInBackground(asset.page, scale, nullptr, [] { return false; }, pixels);
 }
 
 QImage MediaLayer::backgroundWithoutMedia(const MediaAsset &asset) const
@@ -487,8 +515,10 @@ void MediaLayer::relayout()
                 continue;
             const QRect canvasRect = pdfToCanvas(placed.page, placed.bounds);
             if (!canvasRect.isNull()) m_player->setGeometry(canvasRect);
+            m_player->raise();
         }
     }
+    if (m_presenting) startPageMedia();
 }
 
 QRect MediaLayer::pdfToCanvas(int page, const QRectF &pdfBounds) const
@@ -496,11 +526,15 @@ QRect MediaLayer::pdfToCanvas(int page, const QRectF &pdfBounds) const
     if (!m_canvas || page < 0 || page >= m_canvas->pageLabelCount()) return {};
     const QLabel *label = m_canvas->pageLabel(page);
     if (!label) return {};
+    // Every pixel the picture on the page touches, or a strip of it would show beside the player.
+    constexpr qreal kNoise = 0.001;
     const qreal scale = m_canvas->screenScale();
-    return QRect(label->pos().x() + qRound(pdfBounds.left() * scale),
-                 label->pos().y() + qRound(pdfBounds.top()  * scale),
-                 qMax(1, qRound(pdfBounds.width()  * scale)),
-                 qMax(1, qRound(pdfBounds.height() * scale)));
+    const QPoint topLeft(qFloor(pdfBounds.left() * scale + kNoise),
+                         qFloor(pdfBounds.top()  * scale + kNoise));
+    const QPoint beyond(qCeil(pdfBounds.right()  * scale - kNoise),
+                        qCeil(pdfBounds.bottom() * scale - kNoise));
+    return QRect(label->pos() + topLeft,
+                 QSize(qMax(1, beyond.x() - topLeft.x()), qMax(1, beyond.y() - topLeft.y())));
 }
 
 QRectF MediaLayer::canvasToPdf(int page, const QRect &canvasRect) const
@@ -603,11 +637,12 @@ void MediaLayer::selectFrame(MediaFrame *frame)
                 ? MediaExtractor::extract(m_documentPath, placed.asset) : QString();
             media.displayName = placed.asset.name;
             media.mimeType = placed.asset.mimeType;
-            if (media.type == MediaSpec::Type::Video && !media.source.isEmpty())
+            media.poster = posterOnPage(placed.asset);
+            if (media.poster.isNull() && media.type == MediaSpec::Type::Video
+                && !media.source.isEmpty())
                 media.poster = PosterFrame::grab(media.source, 1280);
-            if (media.poster.isNull())
-                media.poster = pageExcerpt(placed.page, placed.bounds);
             media.activateOnPageOpen = placed.asset.activateOnPageOpen;
+            media.autoPlay = placed.asset.autoPlay;
             media.muted = placed.asset.muted;
             media.loop = placed.asset.loop;
             media.showControls = placed.asset.showControls;
@@ -702,4 +737,14 @@ bool MediaLayer::writeTo(const WriteGrant &staging)
 
     return RichMediaWriter::apply(staging, m_session,
                                   PdfPwStore::get(m_documentPath));
+}
+
+QString MediaLayer::writeProblem() const
+{
+    for (const MediaSpec &spec : m_session.inserts())
+        if (!QFileInfo::exists(spec.source))
+            return tr("The media file \"%1\" was moved or deleted before the document was "
+                      "saved.\n\nPut it back or remove the media from page %2, then save again.")
+                .arg(QDir::toNativeSeparators(spec.source), QString::number(spec.page + 1));
+    return {};
 }

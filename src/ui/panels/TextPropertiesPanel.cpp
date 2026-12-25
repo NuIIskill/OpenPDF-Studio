@@ -34,7 +34,7 @@ TextPropertiesPanel::TextPropertiesPanel(QWidget *parent) : QFrame(parent)
     m_hint=new QLabel(tr("Drag on the page to create a text box, or click existing text."),m_content); m_hint->setWordWrap(true); m_hint->setObjectName("TextPanelHint"); root->addWidget(m_hint);
     m_hint->hide();
 
-    root->addWidget(section(tr("Appearance"),m_content)); auto *oprow=new QHBoxLayout; oprow->addWidget(new QLabel(tr("Opacity"),m_content)); oprow->addStretch(); m_opacityValue=new QLabel("100 %",m_content); oprow->addWidget(m_opacityValue); root->addLayout(oprow);
+    auto *look=section(tr("Appearance"),m_content); m_appearance=look->findChild<QLabel *>(); root->addWidget(look); auto *oprow=new QHBoxLayout; m_opacityLabel=new QLabel(tr("Opacity"),m_content); oprow->addWidget(m_opacityLabel); oprow->addStretch(); m_opacityValue=new QLabel("100 %",m_content); oprow->addWidget(m_opacityValue); root->addLayout(oprow);
     m_opacity=new QSlider(Qt::Horizontal,m_content); m_opacity->setRange(0,100); m_opacity->setValue(100); root->addWidget(m_opacity);
     root->addStretch();
     scroll->setWidget(m_content); auto *outer=new QVBoxLayout(this); outer->setContentsMargins(0,0,0,0); outer->addWidget(scroll);
@@ -67,4 +67,4 @@ void TextPropertiesPanel::loadDefaults()
     QSettings s;s.beginGroup("textTool/defaults");auto &p=m_defaults;p.autoHeight=s.value("autoHeight",true).toBool();p.paddingPt=s.value("padding",0.).toDouble();p.verticalAlign=static_cast<TextBoxProperties::VerticalAlign>(s.value("verticalAlign",0).toInt());p.rotationDeg=s.value("rotation",0.).toDouble();p.characterSpacingPt=s.value("characterSpacing",0.).toDouble();p.paragraphSpacingPt=s.value("paragraphSpacing",0.).toDouble();p.opacity=s.value("opacity",1.).toDouble();p.cornerRadiusPt=s.value("cornerRadius",0.).toDouble();p.borderEnabled=s.value("borderEnabled",false).toBool();p.borderStyle=static_cast<TextBoxProperties::BorderStyle>(s.value("borderStyle",0).toInt());p.borderWidthPt=s.value("borderWidth",1.).toDouble();p.borderColor=s.value("borderColor",QColor(Qt::black)).value<QColor>();p.backgroundEnabled=s.value("backgroundEnabled",false).toBool();p.backgroundColor=s.value("backgroundColor",QColor(Qt::white)).value<QColor>();s.endGroup();
 }
 
-void TextPropertiesPanel::retranslateUi(){m_title->setText(tr("Text"));m_hint->setText(tr("Drag on the page to create a text box, or click existing text."));}
+void TextPropertiesPanel::retranslateUi(){m_title->setText(tr("Text"));m_hint->setText(tr("Drag on the page to create a text box, or click existing text."));m_appearance->setText(tr("Appearance"));m_opacityLabel->setText(tr("Opacity"));}

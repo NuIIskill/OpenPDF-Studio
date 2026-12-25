@@ -3,6 +3,7 @@
 #include "ui/notes/NoteColorRow.hpp"
 #include "ui/notes/NoteDrag.hpp"
 #include "ui/theme/Theme.hpp"
+#include "ui/widgets/FingerScroll.hpp"
 
 #include <QApplication>
 #include <QEnterEvent>
@@ -252,6 +253,7 @@ QLabel *gripLabel(const QString &tip, QWidget *parent)
     grip->setAlignment(Qt::AlignCenter);
     grip->setCursor(Qt::OpenHandCursor);
     grip->setToolTip(tip);
+    FingerScroll::setDrags(grip, FingerScroll::Drags::AtOnce);
     return grip;
 }
 

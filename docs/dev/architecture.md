@@ -11,7 +11,8 @@ for the layer rules, [Building](building.md) for build commands and
 `main.cpp` applies theme and language from `config.ini` and, with debug
 logging on, has `app/LogFile` copy Qt's messages into `openpdf-studio.log`
 beside it (on Windows it first
-makes the main thread an OLE apartment, which Explorer drops need), then hands the
+makes the main thread an OLE apartment, which Explorer drops need, and turns
+off the mouse events Windows makes of touches), then hands the
 arguments to `Cli::run()`. A recognised command runs without a window and
 exits. Otherwise `App` builds the `MainWindow`, opens a file named on the
 command line, and `MainWindow::restoreSession()` offers what a crashed run
@@ -231,6 +232,17 @@ prepared.
 
 A mouse wheel step glides instead of jumping (`SmoothScroll`), driven by the
 window's frames; touchpad gestures are left as they are.
+
+### Fingers
+
+`Finger` (`ui/widgets/`) tells a finger from mouse, touchpad and pen for every
+event by its device; nothing depends on the computer or a setting. On the page
+`DocumentTouch` takes the touches: one finger scrolls, two zoom, resting marks
+text or stands for Shift, and what is meant for a tool goes on as mouse events.
+While two fingers zoom, `PinchView` stretches what is on screen and
+`ZoomController` renders once at the end. Everywhere else `FingerScroll` slides
+the scroll areas and lets a drag begin only after the finger rested. What is
+typed into stays above the on-screen keyboard.
 
 The grid of thumbnails and the find bar use the worker too: thumbnails in view
 first, the search page by page with matches shown as they come in. A page
@@ -634,7 +646,8 @@ on startup.
   and measured by `FontedText` (`SheetLines`), headers and footers in
   `SheetBands`. Each page is a fixed page of `DocumentBuilder` on the paper of
   its own sheet, made of decorations that `TextDocumentPdf` writes.
-- **Export** (`engine/export/`): PDF with page selection through qpdf, DOCX
+- **Export** (`engine/export/`): PDF with page selection through qpdf, every
+  page with a TrimBox and BleedBox (the visible page where it had none), DOCX
   and ODT with layout detection, PNG, JPEG, TIFF or WebP per page, plain
   text from each page's text layer, Markdown and HTML (`MarkupExporter`, from
   the same `DocxPage` content as DOCX turned into `MarkupPieces`, as flowing
@@ -743,8 +756,14 @@ media-related in: `LeftSidebar::registerTool()`, `ToolPanels::add()`,
 initializer in
 `MediaModule.cpp`. A `PageOverlay` follows the document (`setDocument()`),
 takes dropped files, writes itself on save (`writeTo()`), keeps its state for
-history and recovery (`state()`, `restoreState()`) and reports changes to the
-journal (`reportChange()`).
+history and recovery (`state()`, `restoreState()`), reports changes to the
+journal (`reportChange()`) and names the reason when it cannot be written
+(`writeProblem()`).
+
+`PresentationWindow` (F5) is a `PageCanvas` of its own with one page. It shows
+the file, or an `ExportCopy` when there are unsaved changes, and creates the
+overlays again for itself; `present()` hands each one its counterpart in the
+document view.
 
 ## Command line
 
@@ -757,5 +776,6 @@ application: `--export-pdf`, `--export-docx`, `--export-odt`, `--export-images`,
 
 `Theme::apply()` loads `Style.qss` or `Style.dark.qss`. Icons are SVGs tinted
 at runtime by `Theme::renderSvg()` through nanosvg. Translations are the `.qm`
-files in `resources/i18n/`; `MainWindow::applyLanguage()` swaps them at
-runtime and calls `retranslateUi()` on the frame and every view.
+files in `resources/i18n/`; `AppSettings::installLanguage()` loads one at the
+start and swaps it at runtime, where `MainWindow::applyLanguage()` then calls
+`retranslateUi()` on the frame and every view.

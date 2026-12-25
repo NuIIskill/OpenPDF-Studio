@@ -47,6 +47,7 @@ public:
     void setDocument(const QString &path) override;
     void setActiveTool(const QString &toolId) override;
     void relayout() override;
+    std::optional<QPoint> gripNear(const QPoint &canvasPos, int reach) const override;
     QString stateKey() const override;
     QByteArray state() const override;
     void restoreState(const QByteArray &state) override;

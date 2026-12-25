@@ -55,6 +55,7 @@ void MainWindow::connectBars()
     connect(m_topToolbar, &TopToolbar::printRequested,        this, &MainWindow::onPrint);
     connect(m_topToolbar, &TopToolbar::undoRequested,         this, &MainWindow::onUndo);
     connect(m_topToolbar, &TopToolbar::redoRequested,         this, &MainWindow::onRedo);
+    m_topToolbar->actOnHold([this]() { return currentDocView(); }, [this]() { onSaveAs(); });
     connect(m_topToolbar, &TopToolbar::zoomInRequested,       this, &MainWindow::onZoomIn);
     connect(m_topToolbar, &TopToolbar::zoomOutRequested,      this, &MainWindow::onZoomOut);
     connect(m_topToolbar, &TopToolbar::viewModeChanged, this, [this](bool grid) {
