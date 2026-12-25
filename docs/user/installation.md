@@ -2,7 +2,8 @@
 
 [README](../../README.md) · [User documentation](../../README.md#user-documentation)
 
-Packages are provided for Linux x86_64 and Windows x86_64. Download them from
+Packages are provided for Linux x86_64 and Windows x86_64, and a preview for
+Android, see [Android](android.md). Download them from
 [GitHub Releases](https://github.com/NuIIskill/OpenPDF-Studio/releases) or the
 [download page](https://openpdf-studio.com/download.html).
 The examples below use version 0.4.1; use the filename of the package you downloaded.
