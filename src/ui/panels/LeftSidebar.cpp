@@ -12,16 +12,16 @@ namespace {
 QVector<ToolDef> &catalog()
 {
     static QVector<ToolDef> tools = {
-        { QStringLiteral("select"),   QStringLiteral("mouse-pointer-2"), QStringLiteral(QT_TR_NOOP("Select"))     },
-        { QStringLiteral("pan"),      QStringLiteral("hand"),            QStringLiteral(QT_TR_NOOP("Pan"))        },
-        { QStringLiteral("text"),     QStringLiteral("type"),            QStringLiteral(QT_TR_NOOP("Text")),       true },
-        { QStringLiteral("comment"),  QStringLiteral("message-square"),  QStringLiteral(QT_TR_NOOP("Notes")),      true },
-        { QStringLiteral("draw"),     QStringLiteral("pencil"),          QStringLiteral(QT_TR_NOOP("Draw")),       true },
-        { QStringLiteral("redact"),   QStringLiteral("redact"),          QStringLiteral(QT_TR_NOOP("Redact")),     true },
-        { QStringLiteral("image"),    QStringLiteral("image"),           QStringLiteral(QT_TR_NOOP("Image")),      true },
-        { QStringLiteral("bookmark"), QStringLiteral("bookmark"),        QStringLiteral(QT_TR_NOOP("Bookmark"))   },
-        { QStringLiteral("attach"),   QStringLiteral("link"),            QStringLiteral(QT_TR_NOOP("Link")),       true },
-        { QStringLiteral("form"),     QStringLiteral("form-input"),      QStringLiteral(QT_TR_NOOP("Form fields")), true },
+        { QStringLiteral("select"),   QStringLiteral("mouse-pointer-2"), QStringLiteral(QT_TRANSLATE_NOOP("LeftSidebar", "Select"))     },
+        { QStringLiteral("pan"),      QStringLiteral("hand"),            QStringLiteral(QT_TRANSLATE_NOOP("LeftSidebar", "Pan"))        },
+        { QStringLiteral("text"),     QStringLiteral("type"),            QStringLiteral(QT_TRANSLATE_NOOP("LeftSidebar", "Text")),       true },
+        { QStringLiteral("comment"),  QStringLiteral("message-square"),  QStringLiteral(QT_TRANSLATE_NOOP("LeftSidebar", "Notes")),      true },
+        { QStringLiteral("draw"),     QStringLiteral("pencil"),          QStringLiteral(QT_TRANSLATE_NOOP("LeftSidebar", "Draw")),       true },
+        { QStringLiteral("redact"),   QStringLiteral("redact"),          QStringLiteral(QT_TRANSLATE_NOOP("LeftSidebar", "Redact")),     true },
+        { QStringLiteral("image"),    QStringLiteral("image"),           QStringLiteral(QT_TRANSLATE_NOOP("LeftSidebar", "Image")),      true },
+        { QStringLiteral("bookmark"), QStringLiteral("bookmark"),        QStringLiteral(QT_TRANSLATE_NOOP("LeftSidebar", "Bookmark"))   },
+        { QStringLiteral("attach"),   QStringLiteral("link"),            QStringLiteral(QT_TRANSLATE_NOOP("LeftSidebar", "Link")),       true },
+        { QStringLiteral("form"),     QStringLiteral("form-input"),      QStringLiteral(QT_TRANSLATE_NOOP("LeftSidebar", "Form fields")), true },
     };
     return tools;
 }

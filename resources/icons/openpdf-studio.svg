@@ -1,12 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
-  <!-- App logo: blue rounded square + white "O" mark.
-       The O is pure geometry, not <text>: the icon is rasterized by NanoSVG
-       (src/3rdparty/nanosvg), which has no text support, and a font-based
-       glyph would render differently on every machine anyway. Two concentric
-       ellipses with fill-rule="evenodd" punch the counter: outer 97x106,
-       inner 51x70, giving 23px side stems and 18px top/bottom. -->
-  <rect width="256" height="256" rx="56" ry="56" fill="#2563EB"/>
-  <path fill="#FFFFFF" fill-rule="evenodd"
-        d="M79.5 128 A48.5 53 0 1 1 176.5 128 A48.5 53 0 1 1 79.5 128 Z
-           M102.5 128 A25.5 35 0 1 1 153.5 128 A25.5 35 0 1 1 102.5 128 Z"/>
+  <!-- App logo: blue tile with a white O, drawn from plain shapes and percentage gradients because NanoSVG renders it and knows no text, blur or clipping. -->
+  <defs>
+    <linearGradient id="tile" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0" stop-color="#4E8DF5"/>
+      <stop offset="0.035" stop-color="#367AF3"/>
+      <stop offset="0.5" stop-color="#2563EB"/>
+      <stop offset="1" stop-color="#2055DD"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0" stop-color="#E9EEF4"/>
+      <stop offset="1" stop-color="#D8E0E8"/>
+    </linearGradient>
+    <linearGradient id="face" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#F4F8FA"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#tile)" d="M164.37 0 c32.07 0 48.11 0 60.36 6.24 a57.27 57.27 0 0 1 25.03 25.03 c6.24 12.25 6.24 28.29 6.24 60.36 L256 164.37 c0 32.07 0 48.11 -6.24 60.36 a57.27 57.27 0 0 1 -25.03 25.03 c-12.25 6.24 -28.29 6.24 -60.36 6.24 L91.63 256 c-32.07 0 -48.11 0 -60.36 -6.24 a57.27 57.27 0 0 1 -25.03 -25.03 c-6.24 -12.25 -6.24 -28.29 -6.24 -60.36 L0 91.63 c0 -32.07 0 -48.11 6.24 -60.36 a57.27 57.27 0 0 1 25.03 -25.03 c12.25 -6.24 28.29 -6.24 60.36 -6.24 Z"/>
+  <path fill="#0F172A" fill-opacity="0.0338" fill-rule="evenodd" d="M77.4 130.25 A50.6 60 0 1 1 178.6 130.25 A50.6 60 0 1 1 77.4 130.25 Z M100 130.25 A28 41.2 0 1 1 156 130.25 A28 41.2 0 1 1 100 130.25 Z"/>
+  <path fill="#0F172A" fill-opacity="0.0338" fill-rule="evenodd" d="M76.68 130.25 A51.32 60.72 0 1 1 179.32 130.25 A51.32 60.72 0 1 1 76.68 130.25 Z M100.72 130.25 A27.28 40.48 0 1 1 155.28 130.25 A27.28 40.48 0 1 1 100.72 130.25 Z"/>
+  <path fill="#0F172A" fill-opacity="0.0338" fill-rule="evenodd" d="M75.96 130.25 A52.04 61.44 0 1 1 180.04 130.25 A52.04 61.44 0 1 1 75.96 130.25 Z M101.44 130.25 A26.56 39.76 0 1 1 154.56 130.25 A26.56 39.76 0 1 1 101.44 130.25 Z"/>
+  <path fill="#0F172A" fill-opacity="0.0338" fill-rule="evenodd" d="M75.24 130.25 A52.76 62.16 0 1 1 180.76 130.25 A52.76 62.16 0 1 1 75.24 130.25 Z M102.16 130.25 A25.84 39.04 0 1 1 153.84 130.25 A25.84 39.04 0 1 1 102.16 130.25 Z"/>
+  <path fill="#0F172A" fill-opacity="0.0338" fill-rule="evenodd" d="M74.52 130.25 A53.48 62.88 0 1 1 181.48 130.25 A53.48 62.88 0 1 1 74.52 130.25 Z M102.88 130.25 A25.12 38.32 0 1 1 153.12 130.25 A25.12 38.32 0 1 1 102.88 130.25 Z"/>
+  <path fill="#0F172A" fill-opacity="0.0338" fill-rule="evenodd" d="M73.8 130.25 A54.2 63.6 0 1 1 182.2 130.25 A54.2 63.6 0 1 1 73.8 130.25 Z M103.6 130.25 A24.4 37.6 0 1 1 152.4 130.25 A24.4 37.6 0 1 1 103.6 130.25 Z"/>
+  <path fill="url(#edge)" fill-rule="evenodd" d="M75.6 128 A52.4 61.8 0 1 1 180.4 128 A52.4 61.8 0 1 1 75.6 128 Z M101.8 128 A26.2 39.4 0 1 1 154.2 128 A26.2 39.4 0 1 1 101.8 128 Z"/>
+  <path fill="url(#face)" fill-rule="evenodd" d="M75.6 127.03 A52.4 61.31 0 1 1 180.4 127.03 A52.4 61.31 0 1 1 75.6 127.03 Z M101.8 127.03 A26.2 38.91 0 1 1 154.2 127.03 A26.2 38.91 0 1 1 101.8 127.03 Z"/>
 </svg>

@@ -1,7 +1,7 @@
 #include "engine/sign/CertificateProvider.hpp"
 #include "engine/sign/FileCertificates.hpp"
 
-#if defined(HAVE_DIGITAL_SIGNATURE) && !defined(_WIN32)
+#if defined(HAVE_DIGITAL_SIGNATURE) && !defined(_WIN32) && !defined(__ANDROID__)
 
 #include <gnutls/abstract.h>
 #include <gnutls/crypto.h>

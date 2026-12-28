@@ -10,8 +10,12 @@ target_sources(OpenPDFStudio PRIVATE
     BarScroller.hpp
     BookmarkSheet.cpp
     BookmarkSheet.hpp
+    CmsMessage.cpp
+    CmsMessage.hpp
     DefaultApp.cpp
     DefaultApp.hpp
+    Der.cpp
+    Der.hpp
     DialogFitter.cpp
     DialogFitter.hpp
     DialogLook.cpp
@@ -19,19 +23,31 @@ target_sources(OpenPDFStudio PRIVATE
     EdgeFade.cpp
     EdgeFade.hpp
     FingerScroll.cpp
+    FontList.cpp
+    FontList.hpp
+    FingerSize.cpp
+    FingerSize.hpp
     HeldClick.cpp
     HeldClick.hpp
     HeldShift.cpp
     HeldShift.hpp
     HeldStep.cpp
     HeldStep.hpp
+    HttpsNetwork.cpp
+    HttpsNetwork.hpp
     IconOver.cpp
     IconOver.hpp
     FingerScroll.hpp
     Feel.cpp
     Feel.hpp
+    KeyboardLift.cpp
+    KeyboardLift.hpp
+    KeystoreCertificates.cpp
+    KeystoreCertificates.hpp
     LastExit.cpp
     LastExit.hpp
+    OwnFonts.cpp
+    OwnFonts.hpp
     Notices.cpp
     Notices.hpp
     Logo.hpp
@@ -49,6 +65,10 @@ target_sources(OpenPDFStudio PRIVATE
     PageMark.cpp
     PageMark.hpp
     PageHandle.hpp
+    PdfiumCopy.cpp
+    PdfiumCopy.hpp
+    PdfiumCopyPart.cpp
+    PdfiumCopyPart.hpp
     PickList.cpp
     PickList.hpp
     PinchView.cpp
@@ -57,6 +77,8 @@ target_sources(OpenPDFStudio PRIVATE
     PrintFit.hpp
     ReadingNote.cpp
     ReadingNote.hpp
+    RenderThreads.cpp
+    RenderThreads.hpp
     RowDrag.cpp
     RowDrag.hpp
     Shelf.cpp
@@ -65,12 +87,28 @@ target_sources(OpenPDFStudio PRIVATE
     SignFit.hpp
     Words.cpp
     Words.hpp
+    DocumentPlace.cpp
+    DocumentPlace.hpp
     DocumentTouch.cpp
     DocumentTouch.hpp
+    Documents.cpp
+    Documents.hpp
     FileAccess.cpp
     FileAccess.hpp
     Mobile.cpp
     Mobile.hpp
+    FieldStrip.cpp
+    FieldStrip.hpp
+    ListSheet.cpp
+    ListSheet.hpp
+    NoteSheet.cpp
+    NoteSheet.hpp
+    RedactStrip.cpp
+    RedactStrip.hpp
+    SheetLook.cpp
+    SheetLook.hpp
+    ToolSheets.cpp
+    ToolSheets.hpp
     Squeeze.cpp
     Squeeze.hpp
     TextTouch.cpp

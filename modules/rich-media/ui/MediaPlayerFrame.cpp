@@ -3,10 +3,14 @@
 
 #include "rich-media/ui/PlayerEngine.hpp"
 #include "ui/theme/Theme.hpp"
+#include "ui/widgets/ContextMenu.hpp"
 
+#include <QContextMenuEvent>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QPointer>
 #include <QPushButton>
 #include <QSlider>
 #include <QStyle>
@@ -72,6 +76,7 @@ MediaPlayerFrame::MediaPlayerFrame(QWidget *parent)
     setAttribute(Qt::WA_StyledBackground, false);
     setAutoFillBackground(false);
     setCursor(Qt::ArrowCursor);
+    setFocusPolicy(Qt::ClickFocus);
     buildUi();
 }
 
@@ -116,7 +121,8 @@ void MediaPlayerFrame::buildUi()
     });
     connect(m_engine, &PlayerEngine::positionChanged, this, [this](qint64 position) {
 
-        if (position > 0 && m_engine->drawsItself()) noteProgress();
+        // Sound alone brings no picture, so its position is the sign of life.
+        if (position > 0 && (m_engine->drawsItself() || !m_engine->hasVideo())) noteProgress();
         if (!m_seeking) m_position->setValue(static_cast<int>(position));
         m_time->setText(QStringLiteral("%1 / %2")
             .arg(formatTime(position), formatTime(m_engine->duration())));
@@ -268,6 +274,26 @@ void MediaPlayerFrame::mouseDoubleClickEvent(QMouseEvent *event)
 {
     Q_UNUSED(event)
     if (m_engine) m_engine->togglePause();
+}
+
+void MediaPlayerFrame::mousePressEvent(QMouseEvent *event)
+{
+    event->accept();
+}
+
+void MediaPlayerFrame::keyPressEvent(QKeyEvent *event)
+{
+    if (event->key() == Qt::Key_Escape) Q_EMIT closeRequested();
+    else                                QWidget::keyPressEvent(event);
+}
+
+void MediaPlayerFrame::contextMenuEvent(QContextMenuEvent *event)
+{
+    ContextMenu menu(this);
+    const QAction *close = menu.addAction("x", tr("Close the player"));
+    const QPointer<MediaPlayerFrame> guard(this);
+    const bool closing = menu.exec(event->globalPos()) == close;
+    if (guard && closing) Q_EMIT closeRequested();
 }
 
 void MediaPlayerFrame::noteProgress()

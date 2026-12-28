@@ -80,6 +80,7 @@ public:
 
     void setVolume(qreal volume) override { m_audio->setVolume(float(volume)); }
 
+    bool   hasVideo() const override { return m_player->hasVideo(); }
     QImage image() const override { return m_image; }
     QSize  frameSize() const override { return m_image.size(); }
 

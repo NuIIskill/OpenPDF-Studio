@@ -127,7 +127,9 @@ void InlineEditor::remark(int start, const QList<TextLayout::Mark> &marks)
     QTextCursor cursor(document());
     cursor.beginEditBlock();
     // The look is read again for the new marks, even where the text is the same.
+#ifndef OPENPDF_MOBILE
     m_metricsText.clear();
+#endif
     for (int k = 0; k < marks.size(); ++k) {
         const int i = start + k;
         if (had.value(i) == marks.at(k)) continue;
@@ -141,6 +143,10 @@ void InlineEditor::remark(int start, const QList<TextLayout::Mark> &marks)
         cursor.setCharFormat(format);
     }
     cursor.endEditBlock();
+#ifdef OPENPDF_MOBILE
+    // Not earlier: as the block ends the keyboard asks for the caret, and the lines still go with this text.
+    m_metricsText.clear();
+#endif
     relayout();
     viewport()->update();
     Q_EMIT lookChanged();

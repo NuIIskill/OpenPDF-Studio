@@ -230,8 +230,10 @@ bool MainWindow::saveDocument(DocumentView *dv, const QString &path)
 {
     if (!dv || path.isEmpty()) return false;
 #ifdef OPENPDF_MOBILE
-    // Asked for another place before anything is written and counts as saved.
-    if (!FileAccess::writableOrTell(path)) return saveDocument(dv, askSavePath(dv));
+    // Asked for another place before anything is written and counts as saved. Never about a
+    // place just chosen: that is simply written to, or the question would come back for ever.
+    if (path == dv->currentFile() && !FileAccess::writableOrTell(path))
+        return saveDocument(dv, askSavePath(dv));
 #endif
     if (dv->saveToFile(path)) {
 #ifdef OPENPDF_MOBILE
@@ -247,6 +249,9 @@ bool MainWindow::saveDocument(DocumentView *dv, const QString &path)
         m_topToolbar->flashSaved();
         return true;
     }
+#ifdef OPENPDF_MOBILE
+    if (path != dv->currentFile()) FileAccess::dropEmpty(path);
+#endif
 
     if (dv->signatureError() != SignError::None) {
         QMessageBox::warning(this, tr("Save failed"),

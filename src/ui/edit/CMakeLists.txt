@@ -32,3 +32,13 @@ target_sources(OpenPDFStudio PRIVATE
     TurnedFrame.cpp
     TurnedFrame.hpp
 )
+
+# Android has a touch layer of its own, see platform/android/mobile.
+if(NOT OPENPDF_MOBILE)
+    target_sources(OpenPDFStudio PRIVATE
+        BoxGrip.cpp
+        BoxGrip.hpp
+        TextTouch.cpp
+        TextTouch.hpp
+    )
+endif()

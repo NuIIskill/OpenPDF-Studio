@@ -7,6 +7,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
 
 /** The strips of the screen around Qt's surface. */
 public final class Surroundings {
@@ -33,6 +34,12 @@ public final class Surroundings {
                 decor.setSystemUiVisibility(dark ? flags & ~light : flags | light);
             }
         });
+    }
+
+    /** Leaves the screen on while nobody touches it. */
+    public static void keepAwake(Activity activity, boolean on) {
+        int awake = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
+        activity.runOnUiThread(() -> activity.getWindow().setFlags(on ? awake : 0, awake));
     }
 
     private static double scale = 0;

@@ -47,14 +47,22 @@ bool PageLayoutEngine::layersText(int page) const
     // A page too slow to render on every key shows the edit's text alone laid
     // over it, rendered once without it; whole pages only, not tiles.
     return m_worker && m_renderer && m_preview.page == page && !m_preview.edits.isEmpty()
-        && !tiled(page) && !(m_drag.page == page && m_drag.stripped)
+#ifndef OPENPDF_MOBILE
+        && !tiled(page)
+#endif
+        && !(m_drag.page == page && m_drag.stripped)
         && (m_slowToPatch.contains(page) || m_wholeRenderMs.value(page) >= kSlowPatchMs * 2);
 }
 
 bool PageLayoutEngine::textBaseReady(int page) const
 {
     return m_textBase.page == page && m_textBase.zoom == m_zoom && !m_textBase.image.isNull()
+#ifdef OPENPDF_MOBILE
+        && (tiled(page) ? m_textBase.area.contains(wantedTile(page, false))
+                        : m_textBase.image.size() == fullPixels(page))
+#else
         && m_textBase.image.size() == fullPixels(page)
+#endif
         && m_textBase.state == stateFor(page, false).snapshotEdits();
 }
 
@@ -66,6 +74,16 @@ DocumentWorker::Render PageLayoutEngine::askTextBase(int page)
     if (m_textAsked.page != page || m_textAsked.zoom != m_zoom || m_textAsked.state != state)
         m_textAsked = { page, m_zoom, ++m_versionCounter, state, {}, {}, -1 };
     DocumentWorker::Render render;
+#ifdef OPENPDF_MOBILE
+    // On a phone nearly every page being edited is tiled: there the tiles in view are the base.
+    if (const QRect shown = wantedTile(page, false); tiled(page) && !m_textAsked.area.contains(shown)) {
+        QRect area;
+        for (const QRect &cell : PageTiles::cells(shown, fullPixels(page))) area = area.united(cell);
+        m_textAsked.version = ++m_versionCounter;
+        m_textAsked.area    = area;
+    }
+    render.area    = m_textAsked.area;
+#endif
     render.page    = page;
     render.scale   = deviceScale();
     render.zoom    = kTextBaseTag + m_zoom;
@@ -98,7 +116,11 @@ DocumentWorker::Render PageLayoutEngine::askTextLayer(int page)
     render.zoom     = kTextLayerTag + m_zoom;
     render.version  = m_pageVersions.value(page);
     render.area     = QRectF(around.topLeft() * scale, around.size() * scale).toAlignedRect()
+#ifdef OPENPDF_MOBILE
+                          .intersected(tiled(page) ? m_textBase.area : QRect(QPoint(), m_textBase.image.size()));
+#else
                           .intersected(QRect(QPoint(), m_textBase.image.size()));
+#endif
     render.session  = std::move(session);
     render.finish   = true;
     render.textOnly = true;
@@ -109,6 +131,9 @@ void PageLayoutEngine::layText(int page, const QRect &pixels, const QImage &laye
 {
     QLabel *lbl = m_pageLabels.value(page, nullptr);
     if (!lbl) return;
+#ifdef OPENPDF_MOBILE
+    if (tiled(page)) { layTextOnTiles(lbl, page, pixels, layer, version); return; }
+#endif
     const QImage &base = m_textBase.image;
     // Where the picture is still the last one laid, only what the text
     // covered then and now is painted again; else the whole page.
@@ -136,6 +161,56 @@ void PageLayoutEngine::layText(int page, const QRect &pixels, const QImage &laye
     m_rendered.insert(page, { shown, m_zoom, version });
     m_staleBase.remove(page);
 }
+
+#ifdef OPENPDF_MOBILE
+void PageLayoutEngine::wantTextOnTiles(int page, const std::function<DocumentWorker::Render(int)> &request,
+                                       PassRenders &pass)
+{
+    if (!wantedTile(page, false).isEmpty()) {
+        if (!textBaseReady(page)) {
+            pass.textBases.append(askTextBase(page));
+        } else if (m_textBase.shown != m_pageVersions.value(page)) {
+            const DocumentWorker::Render layer = askTextLayer(page);
+            if (!layer.area.isEmpty()) pass.textBases.append(layer);
+            else layText(page, {}, {}, layer.version);
+        }
+    }
+    const auto it = m_rendered.constFind(page);
+    if (it != m_rendered.cend() && it->zoom == m_zoom) return;
+    pass.changed |= showPlaceholder(page);
+    DocumentWorker::Render base = request(page);
+    base.scale = baseScale(page);
+    pass.bases.append(base);
+}
+
+void PageLayoutEngine::layTextOnTiles(QLabel *lbl, int page, const QRect &pixels, const QImage &layer, int version)
+{
+    const QRect area = m_textBase.area;
+    if (m_textBase.shown < 0
+            || !m_tiles.covers(page, wantedTile(page, false), fullPixels(page), m_zoom, m_textBase.shown)) {
+        m_tiles.keepOnly(page, area);
+        for (const QRect &cell : PageTiles::cells(area, fullPixels(page)))
+            m_tiles.show(lbl, page, cell, m_textBase.image.copy(cell.translated(-area.topLeft())),
+                         m_canvas->devicePixelRatioF(), m_zoom, version);
+        m_tiles.dropStandIns(page);
+        if (m_drag.picture && page == m_drag.page) m_drag.picture->raise();
+        m_textBase.drawn = {};
+    }
+    const QRect patch = pixels.united(m_textBase.drawn);
+    QImage merged = m_textBase.image.copy(patch.translated(-area.topLeft()));
+    if (!layer.isNull()) {
+        QPainter painter(&merged);
+        painter.drawImage(pixels.topLeft() - patch.topLeft(), layer);
+    }
+    m_tiles.patch(page, patch, merged, version);
+    m_textBase.drawn = pixels;
+    m_textBase.shown = version;
+    // Under the tiles the page keeps its older picture until the edit closes.
+    if (const auto it = m_rendered.find(page); it != m_rendered.end() && it->zoom == m_zoom) it->version = version;
+    m_staleBase.remove(page);
+    m_anchors.remove(page);
+}
+#endif
 
 std::shared_ptr<const EditSession> PageLayoutEngine::editRenderState(int page, int version)
 {
@@ -385,6 +460,10 @@ void PageLayoutEngine::refreshPage(int page)
     // newer change waits for a render on its way instead of cancelling it,
     // or typing faster than the page renders would show nothing at all.
     if (layersText(page)) {
+#ifdef OPENPDF_MOBILE
+        // Closing the edit must not render the page on the window's thread either.
+        m_slowToPatch.insert(page);
+#endif
         // The worker renders the new text alone; the window never waits for PDFium.
         if (textBaseReady(page)) bumpVersion(page);
         scheduleRender(0);
@@ -398,8 +477,9 @@ void PageLayoutEngine::refreshPage(int page)
         clock.start();
         const bool patched = patchPage(page);
         // The first one after a pause is slow anywhere and says little.
-        m_slowPatches = clock.elapsed() >= kSlowPatchMs ? m_slowPatches + 1 : 0;
-        if (m_slowPatches >= 3) m_slowToPatch.insert(page);
+        const bool typing = m_preview.page == page && !m_preview.edits.isEmpty();
+        m_slowPatches = clock.elapsed() >= (typing ? kSyncRenderMs : kSlowPatchMs) ? m_slowPatches + 1 : 0;
+        if (m_slowPatches >= (typing ? 2 : 3)) m_slowToPatch.insert(page);
         if (patched) { Q_EMIT pageShown(page); return; }
     }
 #endif
@@ -461,7 +541,12 @@ void PageLayoutEngine::setPreviewEdits(int page, const QList<EditSession::Edit> 
         if (!m_prepareDragTimer) {
             m_prepareDragTimer = new QTimer(this);
             m_prepareDragTimer->setSingleShot(true);
+#ifdef OPENPDF_MOBILE
+            // Longer than between two letters typed by thumb, which would wait for it.
+            m_prepareDragTimer->setInterval(900);
+#else
             m_prepareDragTimer->setInterval(300);
+#endif
             connect(m_prepareDragTimer, &QTimer::timeout, this, &PageLayoutEngine::prepareDrag);
         }
         m_prepareDragTimer->start();

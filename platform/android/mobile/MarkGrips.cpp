@@ -3,6 +3,7 @@
 #include "PageMark.hpp"
 #include "Words.hpp"
 #include "ui/DocumentView.hpp"
+#include "ui/notes/NoteLayer.hpp"
 #include "ui/theme/Theme.hpp"
 #include "ui/view/TextSelectionController.hpp"
 
@@ -157,6 +158,11 @@ void MarkGrips::setBusy(bool busy)
     if (m_bar) m_bar->hide();
 }
 
+void MarkGrips::markAgain()
+{
+    m_words->again();
+}
+
 MarkGrips::End MarkGrips::at(const QPointF &place) const
 {
     if (!m_first->isVisible()) return None;
@@ -190,7 +196,15 @@ void MarkGrips::showBar()
     delete m_bar;
     auto *bar = new Bar(m_view->viewport());
     m_bar = bar;
-    if (m_view->activeToolId() == QLatin1String("attach")) {
+    const QString tool = m_view->activeToolId();
+    const auto addNote = [this, bar](const char *context, const char *text) {
+        connect(bar->add("message-square", QCoreApplication::translate(context, text)), &QToolButton::clicked,
+                this, &MarkGrips::noteRequested, Qt::QueuedConnection);
+    };
+    if (tool == QLatin1String("comment")) {
+        const bool open = !m_view->noteLayer()->openId().isEmpty();
+        addNote("NoteLayer", open ? "Link note" : "Add note");
+    } else if (tool == QLatin1String("attach")) {
         connect(bar->add("link", QCoreApplication::translate("LinkAnnotationLayer", "Add Link...")),
                 &QToolButton::clicked, m_view, &DocumentView::linkSelection, Qt::QueuedConnection);
     } else {
@@ -199,9 +213,16 @@ void MarkGrips::showBar()
             m_view->copySelectedText();
             m_words->selection()->clear();
         }, Qt::QueuedConnection);
+        addNote("NoteLayer", "Note");
         connect(bar->add(nullptr, Words::get(Words::SelectAll)), &QToolButton::clicked,
                 this, [this]() { m_words->markPage(); }, Qt::QueuedConnection);
     }
+    // Long words leave the pictures out.
+    if (bar->sizeHint().width() > viewport->width() - 8)
+        for (QToolButton *button : bar->findChildren<QToolButton *>()) {
+            button->setToolButtonStyle(Qt::ToolButtonTextOnly);
+            button->setText(button->text().trimmed());
+        }
     bar->adjustSize();
 
     // Above the text, below its grips, or over it when it fills the screen.

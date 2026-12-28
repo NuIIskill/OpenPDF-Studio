@@ -3,6 +3,7 @@
 #include <cmath>
 #include <utility>
 #include "ui/edit/InlineEditor.hpp"
+#include "ui/widgets/Finger.hpp"
 
 #include <QDebug>
 #include <QApplication>
@@ -234,6 +235,12 @@ void TextBoxFrame::applyBoxSize()
     if (!m_pageRect.isNull()) {
         w = qMin(w, m_pageRect.right() - x() + 1);
         h = qMin(h, m_pageRect.bottom() - y() + 1);
+#ifdef OPENPDF_MOBILE
+        // The ring around the text may reach past the page, as where it is placed.
+        const int past = m_decorations ? kPad : 0;
+        w = qMin(qCeil(m_boxPt.width() * m_scale) + 2 * past, m_pageRect.right() - x() + 1 + past);
+        h = qMin(qCeil(m_boxPt.height() * m_scale) + 2 * past, m_pageRect.bottom() - y() + 1 + past);
+#endif
     }
     const int minimum = m_decorations ? 2 * kPad + 1 : 1;
     w = qMax(w, minimum);
@@ -476,6 +483,17 @@ bool TextBoxFrame::sizesAt(const QPoint &pos) const
     const Handle h = hitTest(pos);
     return m_decorations && h != Handle::None && h != Handle::Move;
 }
+
+bool TextBoxFrame::placedAt(const QRectF &canvasBounds, const QRect &pageRect, qreal px,
+                            const TextBoxProperties &box, qreal scale) const
+{
+    const QRectF inner = innerCanvasRect();
+    const auto near = [](qreal a, qreal b) { return qAbs(a - b) < 0.01; };
+    return m_drag == Handle::None && !m_zoomPending && m_editor->hasFocus() && m_pageRect == pageRect
+        && m_box == box && qFuzzyCompare(m_scale, scale) && near(m_editor->fontPixelSizeF(), px)
+        && near(inner.x(), canvasBounds.x()) && near(inner.y(), canvasBounds.y())
+        && near(inner.width(), canvasBounds.width()) && near(inner.height(), canvasBounds.height());
+}
 #endif
 
 TextBoxFrame::Handle TextBoxFrame::hitTest(const QPoint &p) const
@@ -527,6 +545,24 @@ TextBoxFrame::Handle TextBoxFrame::hitTest(const QPoint &p) const
     if (hR && hMY) return Handle::E;
 
     return Handle::Move;
+}
+
+std::optional<QPoint> TextBoxFrame::gripNear(const QPoint &pos, int reach) const
+{
+    if (!m_decorations) return {};
+    const QRect in = innerRect();
+    const int depth = qMin(10, qMin(in.width(), in.height()) / 4);
+    if (in.adjusted(depth, depth, -depth, -depth).contains(pos)) return {};
+    QList<QPoint> grips { in.topLeft(), in.topRight(), in.bottomLeft(), in.bottomRight() };
+    if (qMin(in.width(), in.height()) >= 40)
+        grips << QPoint(in.center().x(), in.top()) << QPoint(in.center().x(), in.bottom())
+              << QPoint(in.left(), in.center().y()) << QPoint(in.right(), in.center().y());
+    return Finger::nearest(pos, grips, reach);
+}
+
+QPoint TextBoxFrame::movePoint() const
+{
+    return { innerRect().center().x(), innerRect().top() - kPad + 1 };
 }
 
 void TextBoxFrame::applyCursor(Handle h)

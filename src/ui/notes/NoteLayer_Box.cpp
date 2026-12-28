@@ -77,6 +77,13 @@ bool NoteLayer::eventFilter(QObject *watched, QEvent *event)
     auto *mouse = static_cast<QMouseEvent *>(event);
     switch (event->type()) {
     case QEvent::MouseButtonPress:
+#ifdef OPENPDF_MOBILE
+        // Read with another tool, a tap on the text goes on to writing.
+        if (!m_toolActive) {
+            Q_EMIT editRequested(m_popupId);
+            return true;
+        }
+#endif
         if (mouse->button() != Qt::LeftButton || !m_toolActive) break;
         m_popupGrab     = mouse->globalPosition().toPoint();
         m_lastGlobal    = m_popupGrab;
@@ -113,6 +120,10 @@ bool NoteLayer::eventFilter(QObject *watched, QEvent *event)
 void NoteLayer::showPopup(const QString &id)
 {
     hidePopup();
+#ifdef OPENPDF_MOBILE
+    markOpen(m_sheet ? id : QString());
+    if (m_sheet) return;
+#endif
     const int index = indexOf(id);
     if (index < 0 || !m_entries.at(index).marker) return;
     const NoteData &note = m_entries.at(index).data;
@@ -154,6 +165,18 @@ void NoteLayer::showPopup(const QString &id)
     close->setObjectName(QStringLiteral("NotesClose"));
     close->setIcon(Theme::makeIcon(QStringLiteral("x"), Theme::IconMuted));
     close->setFixedSize(24, 24);
+#ifdef OPENPDF_MOBILE
+    close->setFixedSize(40, 40);
+    grip->hide();
+    if (!m_toolActive) {
+        auto *edit = new QPushButton(m_popup);
+        edit->setObjectName(QStringLiteral("NotesClose"));
+        edit->setIcon(Theme::makeIcon(QStringLiteral("pencil"), Theme::IconMuted));
+        edit->setFixedSize(40, 40);
+        connect(edit, &QPushButton::clicked, this, [this, id]() { Q_EMIT editRequested(id); });
+        top->addWidget(edit);
+    }
+#endif
     close->setCursor(Qt::PointingHandCursor);
     connect(close, &QPushButton::clicked, this, &NoteLayer::deactivate);
     top->addWidget(close);
@@ -166,7 +189,11 @@ void NoteLayer::showPopup(const QString &id)
     body->setTextFormat(Qt::PlainText);
     body->setWordWrap(true);
     // Body and footer start under the title, after the grip and the dot.
+#ifdef OPENPDF_MOBILE
+    constexpr int kUnderTitle = 12 + 6;
+#else
     constexpr int kUnderTitle = 14 + 6 + 12 + 6;
+#endif
     body->setContentsMargins(kUnderTitle, 0, 0, 0);
     layout->addWidget(body);
 

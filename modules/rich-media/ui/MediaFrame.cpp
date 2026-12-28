@@ -85,6 +85,11 @@ void MediaFrame::setMode(Mode mode)
     m_mode = mode;
     m_selected = false;
     setCursor(mode == Mode::Removed ? Qt::ArrowCursor : Qt::PointingHandCursor);
+    if (mode == Mode::Presented) {
+        setToolTip(QString());
+        // A right click goes on to the presentation, which turns back a page.
+        setAttribute(Qt::WA_NoMousePropagation, false);
+    }
     update();
 }
 
@@ -118,13 +123,15 @@ void MediaFrame::paintEvent(QPaintEvent *)
     else if (m_mode == Mode::Placement)
         painter.fillRect(body, QColor(0x0F, 0x17, 0x2A, 30));
 
-    QPen pen(kAccent, m_mode == Mode::Placement || m_selected ? 1.0 : 2.0);
-    if (m_mode == Mode::Placement || m_selected) pen.setStyle(Qt::DashLine);
-    painter.setPen(pen);
-    painter.setBrush(Qt::NoBrush);
-    painter.drawRect(body.adjusted(0, 0, -1, -1));
+    if (m_mode != Mode::Presented) {
+        QPen pen(kAccent, m_mode == Mode::Placement || m_selected ? 1.0 : 2.0);
+        if (m_mode == Mode::Placement || m_selected) pen.setStyle(Qt::DashLine);
+        painter.setPen(pen);
+        painter.setBrush(Qt::NoBrush);
+        painter.drawRect(body.adjusted(0, 0, -1, -1));
+    }
 
-    const bool drawPlay = m_mode == Mode::Existing || m_poster.isNull();
+    const bool drawPlay = m_mode != Mode::Placement || m_poster.isNull();
     if (drawPlay) {
         const QRect button = playButtonRect();
         painter.setPen(Qt::NoPen);
@@ -202,7 +209,7 @@ void MediaFrame::mousePressEvent(QMouseEvent *event)
 
     if (m_mode == Mode::Removed) { event->accept(); return; }
 
-    if (m_mode == Mode::Existing) {
+    if (m_mode == Mode::Existing || m_mode == Mode::Presented) {
 
         if (m_interactive && !playButtonRect().contains(event->pos())) {
             setSelected(true);
@@ -276,7 +283,7 @@ void MediaFrame::mouseDoubleClickEvent(QMouseEvent *event)
 
 void MediaFrame::contextMenuEvent(QContextMenuEvent *event)
 {
-    if (m_mode == Mode::Removed) { event->ignore(); return; }
+    if (m_mode == Mode::Removed || m_mode == Mode::Presented) { event->ignore(); return; }
     if (m_mode == Mode::Existing) setSelected(true);
     Q_EMIT contextMenuRequested(event->globalPos());
     event->accept();

@@ -14,7 +14,7 @@ constexpr double MaxPageSidePt = 14400.0;
 constexpr double FallbackDpi   = 96.0;
 constexpr qint64 MaxPixels     = 200LL * 1000 * 1000;
 
-QString tr(const char *text) { return QCoreApplication::translate("DocumentImport", text); }
+QString tr(const char *text) { return QCoreApplication::translate("ImageImport", text); }
 
 QSizeF pageSizePt(const QSize &pixels, int dotsPerMeterX, int dotsPerMeterY)
 {

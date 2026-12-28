@@ -5,8 +5,10 @@
 #include "ButtonWords.hpp"
 #include "DefaultApp.hpp"
 #include "DialogFitter.hpp"
+#include "KeyboardLift.hpp"
 #include "Feel.hpp"
 #include "FileAccess.hpp"
+#include "OwnFonts.hpp"
 #include "Look.hpp"
 #include "app/AppConfig.hpp"
 #include "ui/MainWindow.hpp"
@@ -145,6 +147,7 @@ void setUp()
     qApp->installEventFilter(new Feel(qApp));
     QDirIterator fonts(QStringLiteral(":/fonts"), { QStringLiteral("*.ttf") });
     while (fonts.hasNext()) QFontDatabase::addApplicationFont(fonts.next());
+    OwnFonts::load();
     // Word files name fonts Android does not have, these have the same widths.
     for (const char *name : { "Times New Roman", "Times" })
         QFont::insertSubstitution(QLatin1String(name), QStringLiteral("Liberation Serif"));
@@ -153,7 +156,17 @@ void setUp()
     for (const char *name : { "Courier New", "Courier" })
         QFont::insertSubstitution(QLatin1String(name), QStringLiteral("Liberation Mono"));
     qApp->installEventFilter(new DialogFitter(qApp));
+    new KeyboardLift(qApp);
     qApp->installTranslator(new ButtonWords(qApp));
+}
+
+void keepAwake([[maybe_unused]] bool on)
+{
+#ifdef Q_OS_ANDROID
+    const QJniObject activity = QNativeInterface::QAndroidApplication::context();
+    QJniObject::callStaticMethod<void>(kSurroundings, "keepAwake", "(Landroid/app/Activity;Z)V",
+                                       activity.object<jobject>(), jboolean(on));
+#endif
 }
 
 void paintSurroundings([[maybe_unused]] const QColor &shade)

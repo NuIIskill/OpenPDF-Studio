@@ -99,6 +99,18 @@ DrawBar::DrawBar(QWidget *parent) : QFrame(parent)
     m_colorButtons.first()->setChecked(true);
 
     layout->addStretch(1);
+#ifdef OPENPDF_MOBILE
+    // All of it is in sight on a phone too; with more room the buttons grow to their size.
+    layout->setContentsMargins(8, 7, 8, 7);
+    layout->setSpacing(0);
+    for (int i = 0; i < layout->count(); ++i) {
+        if (QSpacerItem *gap = layout->itemAt(i)->spacerItem(); gap && !layout->stretch(i)) gap->changeSize(3, 0);
+        QWidget *button = layout->itemAt(i)->widget();
+        if (!qobject_cast<QPushButton *>(button)) continue;
+        button->setMinimumWidth(32);
+        layout->setStretch(i, 50);
+    }
+#endif
     retranslateUi();
     refreshTheme();
 }

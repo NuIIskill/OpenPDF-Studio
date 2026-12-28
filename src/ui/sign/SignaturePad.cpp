@@ -1,5 +1,9 @@
 #include "ui/sign/SignaturePad.hpp"
 
+#ifndef OPENPDF_MOBILE
+#include "ui/widgets/FingerScroll.hpp"
+#endif
+
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
@@ -9,6 +13,9 @@ SignaturePad::SignaturePad(QWidget *parent)
 {
     setAttribute(Qt::WA_StaticContents);
     setCursor(Qt::CrossCursor);
+#ifndef OPENPDF_MOBILE
+    FingerScroll::setDrags(this, FingerScroll::Drags::AtOnce);
+#endif
 }
 
 void SignaturePad::setPenColor(const QColor &color)

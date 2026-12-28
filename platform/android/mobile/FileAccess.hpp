@@ -27,9 +27,10 @@ QString refreshed(const QString &path);
 bool    writableOrTell(const QString &path);
 /// Writes a saved working file back to the document it came from.
 bool    publish(const QString &path);
-
-/// A short word at the bottom of the screen, as Android apps give it.
-void say(const QString &text);
+/// Takes away the empty file Android made at a chosen place that was never written to.
+void    dropEmpty(const QString &path);
+/// Whether the last save never reached the document.
+bool    isUnsent(const QString &path);
 
 /// A folder of its own for files on their way out, emptied first.
 QString emptyOutbox();

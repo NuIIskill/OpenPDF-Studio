@@ -2,6 +2,7 @@
 
 #include "ui/DocumentView.hpp"
 #include "ui/redact/RedactionPanel.hpp"
+#include "ui/widgets/Finger.hpp"
 
 #include "app/PdfPwStore.hpp"
 #include "engine/redact/RedactionWriter.hpp"
@@ -24,6 +25,10 @@ namespace {
 constexpr int    kPad      = 5;
 constexpr int    kBadge    = 22;
 constexpr int    kGrip     = 6;
+#ifdef OPENPDF_MOBILE
+constexpr int    kOutside  = 20;  // of a corner still means it
+constexpr int    kBeside   = 12;  // a tap beside an area still picks it
+#endif
 constexpr int    kReach    = 40;
 constexpr qreal  kSmallest = 3.0;
 
@@ -384,7 +389,21 @@ int RedactionLayer::regionAt(const QPoint &pos) const
 {
     for (int i = int(m_regions.size()) - 1; i >= 0; --i)
         if (toCanvas(m_regions.at(i)).contains(pos)) return i;
+#ifdef OPENPDF_MOBILE
+    int nearest = -1, least = kBeside + 1;
+    for (int i = 0; i < m_regions.size(); ++i) {
+        const QRect r = toCanvas(m_regions.at(i));
+        if (r.isNull()) continue;
+        const int away = std::max({ r.left() - pos.x(), pos.x() - r.right(), r.top() - pos.y(), pos.y() - r.bottom() });
+        if (away < least) {
+            least   = away;
+            nearest = i;
+        }
+    }
+    return nearest;
+#else
     return -1;
+#endif
 }
 
 int RedactionLayer::handleAt(const QPoint &pos) const
@@ -393,10 +412,27 @@ int RedactionLayer::handleAt(const QPoint &pos) const
     const QRect area = toCanvas(m_regions.at(m_selected));
     const QPoint corners[] = { area.topLeft(), area.topRight() + QPoint(1, 0),
                                area.bottomLeft() + QPoint(0, 1), area.bottomRight() + QPoint(1, 1) };
+#ifdef OPENPDF_MOBILE
+    // Reaching far out, and in only so far that the middle still moves it.
+    const int inX = qMin(kOutside, area.width() / 3), inY = qMin(kOutside, area.height() / 3);
+    for (int i = 0; i < 4; ++i) {
+        const int out = (i % 2 ? 1 : -1) * (pos.x() - corners[i].x());
+        const int off = (i > 1 ? 1 : -1) * (pos.y() - corners[i].y());
+        if (out <= kOutside && out >= -inX && off <= kOutside && off >= -inY) return i;
+    }
+    return -1;
+#endif
     for (int i = 0; i < 4; ++i)
         if (std::abs(pos.x() - corners[i].x()) <= kGrip && std::abs(pos.y() - corners[i].y()) <= kGrip)
             return i;
     return -1;
+}
+
+std::optional<QPoint> RedactionLayer::gripNear(const QPoint &canvasPos, int reach) const
+{
+    if (!m_active || m_selected < 0 || m_selected >= m_regions.size()) return {};
+    const QRect area = toCanvas(m_regions.at(m_selected));
+    return Finger::nearest(canvasPos, { area.topLeft(), area.topRight(), area.bottomLeft(), area.bottomRight() }, reach);
 }
 
 int RedactionLayer::pageNear(const QPoint &pos) const

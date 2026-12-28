@@ -61,6 +61,9 @@ public:
     void noteDocumentOpened(const DocumentHistory::Change &change);
     void openedAsWorkingCopy(const QString &targetPath);
     void contentMoved();
+#ifdef OPENPDF_MOBILE
+    void movedAside(const QString &original) { if (m_target.isEmpty()) m_target = original; }
+#endif
     void closed();
     void editsDiscarded();
 
@@ -98,6 +101,9 @@ public:
     };
     static std::optional<Resumable> readResumable(const QString &archive);
     void resume(Resumable timeline, const QString &archive);
+#ifdef OPENPDF_MOBILE
+    void resumedAsSaved();
+#endif
 
 private:
     void recordSaved(const QString &path, const QString &snapshotSource);

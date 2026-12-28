@@ -6,6 +6,7 @@
 QT_BEGIN_NAMESPACE
 class QBoxLayout;
 class QHBoxLayout;
+class QPushButton;
 class QSpacerItem;
 class QSplitter;
 QT_END_NAMESPACE
@@ -17,6 +18,7 @@ class IconButton;
 class MainWindow;
 class Shelf;
 class StartPage;
+class ToolSheets;
 
 /// Arranges the desktop's bars and panels for the screen: as on the desktop
 /// where there is room for it, stacked above and below the page on a phone.
@@ -58,8 +60,12 @@ private:
     QWidget     *m_logo    { nullptr };
     IconButton  *m_gear    { nullptr };
     IconButton  *m_search  { nullptr };  // the desktop has only a key for it
+    IconButton  *m_present { nullptr };  // and for this
+    IconButton  *m_info    { nullptr };
+    QList<QPushButton *> m_badges;  // signed, encrypted
     Shelf       *m_shelf   { nullptr };
     BookmarkSheet *m_bookmarks { nullptr };
+    ToolSheets  *m_sheets  { nullptr };
     QList<QPair<QWidget *, int>> m_pageParts;  // and their places in the desktop's bar
     BarScroller *m_tools   { nullptr };
     BarScroller *m_modes   { nullptr };

@@ -30,6 +30,8 @@ private:
     QWidget *m_content { nullptr };
     QLabel *m_title { nullptr };
     QLabel *m_hint { nullptr };
+    QLabel *m_appearance { nullptr };
+    QLabel *m_opacityLabel { nullptr };
     QSlider *m_opacity { nullptr };
     QLabel *m_opacityValue { nullptr };
     TextBoxProperties m_properties, m_defaults;

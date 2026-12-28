@@ -305,6 +305,16 @@ void DocumentJournal::resume(Resumable timeline, const QString &archive)
     SessionStore::discardSnapshot(archive);
 }
 
+#ifdef OPENPDF_MOBILE
+void DocumentJournal::resumedAsSaved()
+{
+    m_undo->setClean();
+    m_savedImageRevision = m_session->imageRevision();
+    m_savedSideRevision  = m_sideRevision;
+    m_workingCopyDirty   = false;
+}
+#endif
+
 bool DocumentJournal::adoptArchive(const QString &path)
 {
     HistoryArchive::Timeline timeline;

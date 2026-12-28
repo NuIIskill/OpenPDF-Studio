@@ -46,7 +46,11 @@ PageLayoutEngine::PageLayoutEngine(QWidget *canvas, QVBoxLayout *layout,
 
     m_staleBaseTimer = new QTimer(this);
     m_staleBaseTimer->setSingleShot(true);
+#ifdef OPENPDF_MOBILE
+    m_staleBaseTimer->setInterval(2000);
+#else
     m_staleBaseTimer->setInterval(250);
+#endif
     connect(m_staleBaseTimer, &QTimer::timeout, this, &PageLayoutEngine::catchUpBases);
 
     m_refreshTimer = new QTimer(this);
@@ -261,6 +265,9 @@ void PageLayoutEngine::wantPage(int page, const std::function<DocumentWorker::Re
 {
     auto &[textBases, tilesNow, tilesSoon, bases, changed] = pass;
     if (layersText(page)) {
+#ifdef OPENPDF_MOBILE
+        if (tiled(page)) { wantTextOnTiles(page, request, pass); return; }
+#endif
         if (!textBaseReady(page))
             textBases.append(askTextBase(page));
         else if (m_textBase.shown != m_pageVersions.value(page))
@@ -337,6 +344,9 @@ QList<DocumentWorker::Render> PageLayoutEngine::settleRenders(const QList<int> &
     if (m_worker && !m_settleTimer->isActive()) {
         for (int page : std::as_const(order)) {
             if (!m_inexact.contains(page) || !m_rendered.contains(page)) continue;
+#ifdef OPENPDF_MOBILE
+            if (layersText(page)) continue;
+#endif
             // Not while a picture is held on it, whose places come first.
             if (m_place.page == page || (m_lift.page == page && m_lift.base.isNull())) continue;
             DocumentWorker::Render render;
@@ -381,6 +391,10 @@ void PageLayoutEngine::renderPending()
         scheduleRender(5);
         return;
     }
+#ifdef OPENPDF_MOBILE
+    // Once typing pauses the worker renders the page exactly, its base with it.
+    if (m_settleTimer->isActive() && !layersText(m_preview.page))
+#endif
     catchUpBases();
 
     const auto [first, last] = m_canvas->isVisible() ? visibleRange() : std::pair { 0, -1 };
@@ -481,10 +495,18 @@ void PageLayoutEngine::showRendered(int page, int zoom, int version, const QRect
     }
     if (zoom >= kTextBaseTag) {
         if (page == m_textAsked.page && zoom - kTextBaseTag == m_zoom
+#ifdef OPENPDF_MOBILE
+                && version == m_textAsked.version && area == m_textAsked.area
+#else
                 && version == m_textAsked.version && area.isEmpty()
+#endif
                 && m_textAsked.state == stateFor(page, false).snapshotEdits()) {
             m_textBase = m_textAsked;
             m_textBase.image = image;
+#ifdef OPENPDF_MOBILE
+            // Tiles still on their way show the text as it was when they were asked for.
+            if (layersText(page) && tiled(page)) bumpVersion(page);
+#endif
             if (layersText(page)) scheduleRender(0);
         }
         return;

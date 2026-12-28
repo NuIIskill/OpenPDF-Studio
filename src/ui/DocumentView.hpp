@@ -126,7 +126,7 @@ public:
                                std::function<void(int page, const QRectF &pdfBounds)> onPlaced);
     void   addDigitalSignature(const SignRequest &request, const SignatureAppearance &appearance);
     SignError signatureError() const;
-    QString   saveRefusal() const { return m_writeGate.refusal(); }
+    QString   saveRefusal() const;
 
     QString     currentFile()      const { return m_journal.currentFile(); }
 
@@ -175,6 +175,8 @@ public:
 #else
     bool        hasUnsavedEdits()  const { return m_journal.hasUnsavedEdits(); }
 #endif
+    bool        hasEditsBesideSignatures() const;
+    const QList<PageOverlay *> &overlays() const { return m_overlays; }
     bool        pdfRenderingAvailable() const;
     QList<DocxPage> allPageContent(const QList<int> &pages, const DocxExportOptions &options,
                                    const std::function<bool(int, int)> &progress = {});
@@ -186,13 +188,15 @@ public:
     void        rerenderPage(int page);
 
     QString     selectedText() const;
+    bool        hasTextAt(const QPoint &canvasPos) const { return m_edit.hasTextAt(canvasPos); }
+    bool        scanUnread(int page) const;
+    DocumentWorker *worker() const { return m_src->worker(); }
+    std::optional<QPoint> gripNear(const QPoint &canvasPos, int reach) const;
+    void        keepClear(int belowHeight);
     void        linkSelection();
     void        copySelectedText();
 #ifdef OPENPDF_MOBILE
-    bool        hasTextAt(const QPoint &canvasPos) const { return m_edit.hasTextAt(canvasPos); }
-    DocumentWorker *worker() const { return m_src->worker(); }
-    bool        scanUnread(int page) const;
-    void        finishTyping() { if (m_editorFrame->isVisible()) commitCurrentEdit(m_editorFrame->currentText()); }
+    void        finishTyping();
 #endif
     void        openFind();
     QList<NoteData> notes() const;
@@ -377,7 +381,6 @@ private:
     bool    finishStaging(const QString &staging, bool conform);
 
     bool detachSourceFrom(const QString &saveTarget);
-    bool hasEditsBesideSignatures() const;
     QString copyContent(const QString &path) const;
 
     EditSession  *m_session     { nullptr };

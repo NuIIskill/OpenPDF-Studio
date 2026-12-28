@@ -1,5 +1,9 @@
 #include "ui/bars/TopToolbar.hpp"
 #include "ui/bars/DocTabBar.hpp"
+#ifndef OPENPDF_MOBILE
+#include "ui/bars/HeldClick.hpp"
+#include "ui/bars/HeldStep.hpp"
+#endif
 #include "ui/widgets/IconButton.hpp"
 #include "ui/theme/Theme.hpp"
 #ifdef OPENPDF_MOBILE
@@ -43,6 +47,15 @@ void TopToolbar::setUndoRedoAvailable(bool canUndo, bool canRedo)
     m_undoBtn->setEnabled(canUndo);
     m_redoBtn->setEnabled(canRedo);
 }
+
+#ifndef OPENPDF_MOBILE
+void TopToolbar::actOnHold(const std::function<DocumentView *()> &view, std::function<void()> saveAs)
+{
+    new HeldStep(m_undoBtn, false, view);
+    new HeldStep(m_redoBtn, true, view);
+    new HeldClick(m_saveBtn, std::move(saveAs));
+}
+#endif
 
 void TopToolbar::flashSaved()
 {
@@ -215,11 +228,12 @@ void TopToolbar::buildLayout()
 #ifdef OPENPDF_MOBILE
     auto *logo = new Logo(this);
 #else
-    auto *logo = new QLabel(QStringLiteral("O"), this);
+    auto *logo = new QLabel(this);
 #endif
     logo->setObjectName(QStringLiteral("AppLogo"));
     logo->setFixedSize(32, 32);
-    logo->setAlignment(Qt::AlignCenter);
+    logo->setPixmap(Theme::renderSvg(QStringLiteral("openpdf-studio"), Qt::white, 32,
+                                     logo->devicePixelRatioF()));
     layout->addWidget(logo);
     layout->addSpacing(6);
 

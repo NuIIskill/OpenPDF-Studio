@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-OpenPDF-Business
 #include "rich-media/engine/RichMediaWriter.hpp"
 
+#include "rich-media/engine/MediaPageSpace.hpp"
 #include "rich-media/engine/MediaSession.hpp"
 #include "rich-media/engine/PosterFrame.hpp"
 
@@ -20,7 +21,7 @@
 #  include <qpdf/QPDFWriter.hh>
 #  include <qpdf/QUtil.hh>
 
-#  include <algorithm>
+#  include <optional>
 #  include <string>
 #  include <vector>
 #endif
@@ -38,35 +39,26 @@ bool RichMediaWriter::available()
 
 namespace {
 
-struct PageBox { double left { 0 }, top { 0 }; bool valid { false }; };
-
-PageBox pageBox(QPDFPageObjectHelper &page)
+QPDFObjectHandle toPdfRect(const QRectF &bounds, const QTransform &pageSpace)
 {
-    PageBox box;
-    QPDFObjectHandle rect = page.getCropBox(false, true);
-    if (!rect.isArray() || rect.getArrayNItems() != 4) return box;
-    double v[4];
-    for (int i = 0; i < 4; ++i) {
-        QPDFObjectHandle n = rect.getArrayItem(i);
-        if (!n.isNumber()) return box;
-        v[i] = n.getNumericValue();
-    }
-    box.left  = std::min(v[0], v[2]);
-    box.top   = std::max(v[1], v[3]);
-    box.valid = true;
-    return box;
+    const QRectF rect = pageSpace.inverted().mapRect(bounds);
+    return QPDFObjectHandle::newArray({
+        QPDFObjectHandle::newReal(rect.left(),  4), QPDFObjectHandle::newReal(rect.top(),    4),
+        QPDFObjectHandle::newReal(rect.right(), 4), QPDFObjectHandle::newReal(rect.bottom(), 4),
+    });
 }
 
-QPDFObjectHandle toPdfRect(const QRectF &bounds, const PageBox &box)
+// Turns the poster against the page, so it stands upright on a rotated one.
+QPDFObjectHandle uprightMatrix(int quarterTurns)
 {
-    const double x0 = box.left + bounds.left();
-    const double x1 = box.left + bounds.right();
-    const double y0 = box.top  - bounds.bottom();
-    const double y1 = box.top  - bounds.top();
-    return QPDFObjectHandle::newArray({
-        QPDFObjectHandle::newReal(x0, 4), QPDFObjectHandle::newReal(y0, 4),
-        QPDFObjectHandle::newReal(x1, 4), QPDFObjectHandle::newReal(y1, 4),
-    });
+    static constexpr int kTurned[4][4] = {
+        { 1, 0, 0, 1 }, { 0, 1, -1, 0 }, { -1, 0, 0, -1 }, { 0, -1, 1, 0 } };
+    QPDFObjectHandle matrix = QPDFObjectHandle::newArray();
+    for (const int value : kTurned[quarterTurns])
+        matrix.appendItem(QPDFObjectHandle::newInteger(value));
+    matrix.appendItem(QPDFObjectHandle::newInteger(0));
+    matrix.appendItem(QPDFObjectHandle::newInteger(0));
+    return matrix;
 }
 
 QPDFObjectHandle imageXObject(QPDF &pdf, const QImage &image)
@@ -97,7 +89,7 @@ QPDFObjectHandle imageXObject(QPDF &pdf, const QImage &image)
 }
 
 QPDFObjectHandle appearanceStream(QPDF &pdf, const QImage &poster,
-                                  double width, double height)
+                                  double width, double height, int quarterTurns)
 {
     QPDFObjectHandle image = imageXObject(pdf, poster);
     if (image.isNull()) return QPDFObjectHandle::newNull();
@@ -117,10 +109,7 @@ QPDFObjectHandle appearanceStream(QPDF &pdf, const QImage &poster,
     resources.replaceKey("/ProcSet", QPDFObjectHandle::newArray({
         QPDFObjectHandle::newName("/PDF"), QPDFObjectHandle::newName("/ImageC") }));
     dict.replaceKey("/Resources", resources);
-    dict.replaceKey("/Matrix", QPDFObjectHandle::newArray({
-        QPDFObjectHandle::newInteger(1), QPDFObjectHandle::newInteger(0),
-        QPDFObjectHandle::newInteger(0), QPDFObjectHandle::newInteger(1),
-        QPDFObjectHandle::newInteger(0), QPDFObjectHandle::newInteger(0) }));
+    dict.replaceKey("/Matrix", uprightMatrix(quarterTurns));
 
     double drawW = width, drawH = height;
     if (poster.width() > 0 && poster.height() > 0) {
@@ -175,7 +164,8 @@ QPDFObjectHandle instanceParams(QPDF &pdf, const MediaSpec &spec)
     const std::string flashVars =
         "source=" + urlEncoded(spec.displayName)
         + "&volume=" + (spec.muted ? std::string("0.00") : std::string("1.00"))
-        + (spec.loop ? std::string("&loop=true") : std::string());
+        + (spec.loop ? std::string("&loop=true") : std::string())
+        + (spec.autoPlay ? std::string("&autoPlay=true") : std::string());
 
     QPDFObjectHandle params = QPDFObjectHandle::newDictionary();
     params.replaceKey("/Binding",   QPDFObjectHandle::newName("/Background"));
@@ -336,8 +326,8 @@ bool insertOne(QPDF &pdf, std::vector<QPDFPageObjectHelper> &pages,
     }
 
     QPDFPageObjectHelper &page = pages[static_cast<size_t>(placement.page)];
-    const PageBox box = pageBox(page);
-    if (!box.valid) return false;
+    const std::optional<QTransform> pageSpace = MediaPageSpace::fromUserSpace(page);
+    if (!pageSpace) return false;
 
     QPDFEFStreamObjectHelper ef = QPDFEFStreamObjectHelper::createEFStream(
         pdf, QUtil::file_provider(spec.source.toLocal8Bit().constData()));
@@ -357,7 +347,8 @@ bool insertOne(QPDF &pdf, std::vector<QPDFPageObjectHelper> &pages,
     const QSize posterPixels(qBound(160, qRound(width  * 2.0), 1600),
                              qBound(90,  qRound(height * 2.0), 1600));
     QPDFObjectHandle appearance =
-        appearanceStream(pdf, posterFor(spec, posterPixels), width, height);
+        appearanceStream(pdf, posterFor(spec, posterPixels), width, height,
+                         MediaPageSpace::quarterTurns(page));
 
     QPDFObjectHandle configuration = QPDFObjectHandle::newNull();
     QPDFObjectHandle content =
@@ -366,7 +357,7 @@ bool insertOne(QPDF &pdf, std::vector<QPDFPageObjectHelper> &pages,
     QPDFObjectHandle annot = QPDFObjectHandle::newDictionary();
     annot.replaceKey("/Type",    QPDFObjectHandle::newName("/Annot"));
     annot.replaceKey("/Subtype", QPDFObjectHandle::newName("/RichMedia"));
-    annot.replaceKey("/Rect",    toPdfRect(placement.bounds, box));
+    annot.replaceKey("/Rect",    toPdfRect(placement.bounds, *pageSpace));
 
     annot.replaceKey("/F",       QPDFObjectHandle::newInteger(68));
 

@@ -41,49 +41,44 @@ corresponding `.qm` files with Qt's `lrelease`, and rebuild so the resources
 include them. Updating `.ts` files alone does not update the shipped translations.
 Check affected screens in both themes and in languages with longer labels.
 
-## Linux RPM and DEB
+## Linux RPM, DEB and AppImage
 
-Fetch PDFium and run the package wrapper:
+Fetch PDFium and run the package wrapper. The DEB and the AppImage can be built
+on any distribution with podman, curl and `file`, the RPM only on Fedora:
 
 ```bash
 packaging/fetch-pdfium.sh
 packaging/linux/package-linux.sh
 ```
 
-The wrapper uses a separate `build-pkg/` directory, Release and `/usr` by
-default. It accepts `BUILD_DIR`, `BUILD_TYPE`, `JOBS` and additional CMake
-arguments. It invokes CPack for available generators: `rpmbuild` is needed for
-RPM, `dpkg-deb` for DEB, and at least one must be present. Use the wrapper so
-the prefix, output location and artifact collection are applied consistently.
+It writes the packages to `dist/`. `BUILD_DIR`, `DIST_DIR`, `JOBS` and
+`TOOLS_DIR` override its defaults; `BUILD_TYPE` and additional CMake arguments
+apply to the RPM.
 
-PDFium is installed in `lib/openpdf-studio` and found through the executable's
-install RPATH. RPM dependencies are derived from linked libraries, with
-PDFium excluded because it is shipped in the package. DEB dependencies are
-maintained explicitly in the root CMake file; review them when changing linked
-libraries. Qt image plugins and multimedia backends also need runtime coverage.
+The RPM is built natively in `build-pkg/` and links the Qt of the Fedora release
+it is built on, so it fits only that release. Its dependencies are derived from
+the linked libraries, with PDFium excluded because it is shipped in the package.
+Without `rpmbuild` the RPM is skipped.
 
-## Linux AppImage
+The DEB and the AppImage are built once, with podman in the container of
+`packaging/linux/Containerfile`. It is Ubuntu 24.04, because a program built on
+an old system also runs on newer ones but not the other way round. Qt, qpdf and
+Tesseract in it are pinned by version and checksum; keep Qt at the version of
+the RPM. `package-bundled.sh` runs inside and puts Qt with its plugins into
+`usr/lib/openpdf-studio`, where Qt finds them without environment variables.
 
-```bash
-./build.sh --appimage
-```
+- The DEB ships what the supported distributions lack or carry in other
+  versions. `dpkg-shlibdeps` reads the other dependencies from the packaged files.
+- The AppImage also ships every library that is not on every desktop. The list
+  of those it leaves out is in `package-bundled.sh`.
 
-This builds a Release application and stages it in `build/AppDir/` by default,
-then writes `dist/OpenPDF_Studio-<version>-x86_64.AppImage`. The script locates
-or downloads linuxdeploy, its Qt plugin, appimagetool and a cached AppImage
-runtime. `TOOLS_DIR` defaults to `~/.local/bin`; `ARCH` defaults to `x86_64`.
-The fetched PDFium binaries target x86_64, so setting `ARCH` alone does not
-produce a supported build for another architecture.
+Ubuntu 24.04 and Linux Mint 22 are supported until April 2029. After that the
+container moves to Ubuntu 26.04.
 
-The script preloads Wayland and multimedia plugins, deploys libraries and
-repatches their RPATHs with system `patchelf` when available. Use `patchelf`
-0.18 or later to avoid the bundled older patchelf's startup corruption.
-The packaging removes X11/XCB files, bundled libffi and generated `qt.conf`,
-then writes an `AppRun` using the bundled library and plugin directories.
-The resulting AppImage requires a Wayland session and host Wayland libraries.
-
-Test file dialogs and media playback in the packaged image as well as startup;
-these exercise libraries and plugins loaded only at runtime.
+Before a release, install the DEB in fresh containers of the
+[supported distributions](../user/installation.md#linux-packages) and start both
+packages on Wayland and X11. Open a file dialog, print and play a video as well;
+these load libraries and plugins only at runtime.
 
 ## Windows portable ZIP and installer
 
@@ -101,6 +96,10 @@ plugins, font configuration, OCR data and licenses, then creates:
 
 - `dist/OpenPDF-Studio-<version>-win64-portable.zip`
 - `dist/OpenPDF-Studio-<version>-Setup.exe`
+
+Before either is built, `check-imports.py` checks that every import of the
+executable, its DLLs and plugins resolves within the staging, and stops the
+packaging if one does not.
 
 ZIP creation needs `zip`. The installer uses native `makensis` when available;
 otherwise the script downloads the pinned Windows NSIS distribution and runs
@@ -124,10 +123,10 @@ export, OCR, signing and printing as included, plus media playback and conversio
 for a full build. Check settings persistence and the portable folder's behavior.
 Confirm optional runtime plugins, language data and license texts are present.
 
-![About settings showing the application name and version 0.3.7](../images/screenshots/about-version.png)
+![About settings showing the application name and version 0.4.3](../images/screenshots/about-version.png)
 
 *Open Settings → About in the installed artifact and compare its version with
-`version.txt`. This reference shows version 0.3.7.*
+`version.txt`. This reference shows version 0.4.3.*
 
 Include the [license overview](../../LICENSE), the full `LICENSES/` directory
 and the notices for shipped dependencies. The official distribution combines

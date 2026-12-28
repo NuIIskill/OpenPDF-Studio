@@ -171,7 +171,14 @@ void SignatureStatusLayer::placeCard()
         const QRect field = spot->fieldRect();
         const QSize size = m_card->sizeHint().expandedTo(m_card->minimumSize());
         int y = field.bottom() + 12;
+#ifdef OPENPDF_MOBILE
+        // On a phone most of the canvas is out of sight.
+        const QRect seen = canvas->visibleRegion().boundingRect().adjusted(0, 8, 0, -8);
+        if (y + size.height() > seen.bottom()) y = field.top() - 12 - size.height();
+        y = qMax(seen.top(), qMin(y, seen.bottom() - size.height()));
+#else
         if (y + size.height() > canvas->height() - 8) y = field.top() - 12 - size.height();
+#endif
         const int x = qBound(8, field.left(), qMax(8, canvas->width() - size.width() - 8));
         m_card->setGeometry(QRect(QPoint(x, y), size));
         m_card->raise();

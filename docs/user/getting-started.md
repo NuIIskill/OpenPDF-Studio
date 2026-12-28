@@ -3,7 +3,7 @@
 [README](../../README.md) · [User documentation](../../README.md#user-documentation)
 
 OpenPDF Studio is a native desktop PDF viewer and editor for Linux and Windows.
-Version 0.4.1 is a beta. Each save is checked for structural faults before it
+Version 0.4.3 is a beta. Each save is checked for structural faults before it
 replaces the file; if saving introduced one, the file stays unchanged.
 
 ## Open a document
@@ -40,11 +40,35 @@ See [Editing](editing.md#opening-word-opendocument-excel-and-images) for import 
   later searches are instant.
 - Use the zoom buttons, `Ctrl++`, `Ctrl+-` or Ctrl+mouse wheel to zoom.
   Wheel action, step size and zoom towards the pointer can be changed in Settings.
-- `F5` starts presentation mode. Embedded video currently shows its poster
-  there; playback is available in the document view.
+- `F5` starts presentation mode. It shows unsaved changes too, and embedded
+  video and sound play there. Escape closes a playing video, then the
+  presentation.
+- On a touch screen, use your [fingers](#touch-screens).
 - Open document information from the status bar to inspect file details,
   encryption, permissions, signatures, form fields, attachments and PDF/A status.
   The signature shield and encryption lock provide direct access to those details.
+
+## Touch screens
+
+Fingers work on tablets and touch screens without any setting. Mouse, touchpad
+and pen work as before.
+
+- Swipe to scroll and spread two fingers to zoom. With **Select** or **Pan**, a
+  double tap zooms in and back out.
+- With **Select**, hold on text to mark a word and drag on to mark more. The
+  grips at both ends adjust the marked text, and a bar offers **Copy** and
+  **Select all**.
+- With the **Text** tool, tap text to edit it or an empty place for a new box.
+  Move an open box by the round grip above it and resize it at its corners.
+- With the **Text**, **Image** and **Draw** tools, holding stands for the Shift
+  key. Lifting the finger without moving it opens the context menu, if there is
+  one.
+- Hold **Save** to save under another name. Hold **Undo** or **Redo** to frame
+  what the step changed.
+- In lists and the page organizer, swipe to scroll and hold an entry before
+  dragging it.
+
+What you type into stays above the on-screen keyboard.
 
 ## Make and save a change
 

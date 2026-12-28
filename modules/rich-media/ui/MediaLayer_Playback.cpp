@@ -24,10 +24,13 @@
 #include <QDir>
 #include <QProgressDialog>
 #include <QScopeGuard>
+#include <QTimer>
 #include <QSysInfo>
 #include <QVariant>
 #include <QWidget>
 #include <QPushButton>
+
+#include <algorithm>
 
 QString MediaLayer::playbackDiagnostics(const QString &filePath,
                                         const QString &message) const
@@ -49,8 +52,14 @@ QString MediaLayer::playbackDiagnostics(const QString &filePath,
     return lines.join(QLatin1Char('\n'));
 }
 
+QWidget *MediaLayer::dialogParent() const
+{
+    const QWidget *canvas = m_canvas ? m_canvas->canvasWidget() : nullptr;
+    return canvas ? canvas->window() : QApplication::activeWindow();
+}
+
 void MediaLayer::reportPlaybackFailure(const QString &filePath,
-                                       const QString &message)
+                                       const QString &message, const Placed &placed)
 {
 
     if (m_reportingFailure) return;
@@ -75,7 +84,7 @@ void MediaLayer::reportPlaybackFailure(const QString &filePath,
                         "document keeps the original.");
     const QString facts = sentences.join(QLatin1Char(' '));
 
-    QMessageBox box(QApplication::activeWindow());
+    QMessageBox box(dialogParent());
     box.setIcon(QMessageBox::Warning);
     box.setWindowTitle(tr("Rich Media"));
     box.setText(tr("This video could not be played here: %1").arg(message));
@@ -94,16 +103,16 @@ void MediaLayer::reportPlaybackFailure(const QString &filePath,
 
     if (box.clickedButton() == outside) {
         if (!ExternalPlayer::play(filePath, QString()))
-            QMessageBox::warning(QApplication::activeWindow(), tr("Rich Media"),
+            QMessageBox::warning(dialogParent(), tr("Rich Media"),
                                  tr("No media player was found on this system."));
         return;
     }
-    if (smaller && box.clickedButton() == smaller) playSmallerCopy(filePath);
+    if (smaller && box.clickedButton() == smaller) playSmallerCopy(filePath, placed);
 }
 
-void MediaLayer::playSmallerCopy(const QString &filePath)
+void MediaLayer::playSmallerCopy(const QString &filePath, const Placed &placed)
 {
-    QWidget *parent = QApplication::activeWindow();
+    QWidget *parent = dialogParent();
     const QString target = QDir(QFileInfo(filePath).absolutePath())
         .filePath(QFileInfo(filePath).completeBaseName() + QStringLiteral("-1080p.mp4"));
 
@@ -134,20 +143,15 @@ void MediaLayer::playSmallerCopy(const QString &filePath)
     }
 
     m_smallerCopies.insert(filePath, target);
-
-    for (const Placed &placed : m_placed) {
-        if (placed.pending || !placed.asset.isEmbedded()) continue;
-        playFile(filePath, placed);
-        return;
-    }
+    playFile(filePath, placed);
 }
 
 bool MediaLayer::confirmPlayback(const Placed &placed)
 {
 
-    if (placed.pending || m_playbackTrusted) return true;
+    if (placed.pending || placed.own || m_playbackTrusted) return true;
 
-    QMessageBox question(QApplication::activeWindow());
+    QMessageBox question(dialogParent());
     question.setIcon(QMessageBox::Question);
     question.setWindowTitle(tr("Rich Media"));
     question.setText(tr("Play \"%1\" from this document?").arg(placed.asset.name));
@@ -177,7 +181,7 @@ void MediaLayer::playPlaced(const Placed &placed)
 
     if (!placed.asset.isEmbedded()) {
         QMessageBox::information(
-            QApplication::activeWindow(), tr("Rich Media"),
+            dialogParent(), tr("Rich Media"),
             tr("This media points to a file outside the document, "
                "so OpenPDF Studio does not open it."));
         return;
@@ -185,7 +189,7 @@ void MediaLayer::playPlaced(const Placed &placed)
 
     const QString file = MediaExtractor::extract(m_documentPath, placed.asset);
     if (file.isEmpty()) {
-        QMessageBox::warning(QApplication::activeWindow(), tr("Rich Media"),
+        QMessageBox::warning(dialogParent(), tr("Rich Media"),
                              tr("The media could not be read from the document."));
         return;
     }
@@ -209,7 +213,7 @@ void MediaLayer::playFile(const QString &filePath, const Placed &placed)
         QWidget *canvasWidget = m_canvas ? m_canvas->canvasWidget() : nullptr;
         const QRect canvasRect = pdfToCanvas(placed.page, placed.bounds);
         if (!canvasWidget || canvasRect.isNull()) {
-            QMessageBox::warning(QApplication::activeWindow(), tr("Rich Media"),
+            QMessageBox::warning(dialogParent(), tr("Rich Media"),
                                  tr("The page this media sits on is not on "
                                     "screen, so it cannot be played here."));
             return;
@@ -222,29 +226,37 @@ void MediaLayer::playFile(const QString &filePath, const Placed &placed)
         connect(m_player, &MediaPlayerFrame::closeRequested,
                 this, &MediaLayer::closePlayer);
         connect(m_player, &MediaPlayerFrame::failed, this,
-                [this, playable](const QString &message) {
+                [this, playable, placed](const QString &message) {
             qWarning() << "[rich-media] in-app playback failed:" << message;
             closePlayer();
-            reportPlaybackFailure(playable, message);
+            reportPlaybackFailure(playable, message, placed);
         });
 
         if (placed.pending && !placed.spec.poster.isNull())
             m_player->setPoster(placed.spec.poster);
         else
             m_player->setPoster(pageExcerpt(placed.page, placed.bounds));
+        // The keys keep turning the pages of a presentation; only Escape is the player's.
+        if (m_presenting)
+            for (QWidget *control : m_player->findChildren<QWidget *>())
+                control->setFocusPolicy(Qt::NoFocus);
         m_player->show();
         m_player->raise();
+        if (!m_startsAlone) {
+            m_focusBefore = m_player->window()->focusWidget();
+            m_player->setFocus(Qt::OtherFocusReason);
+        }
         m_player->play(playable,
-                       placed.pending ? placed.spec.showControls : true,
-                       placed.pending ? placed.spec.loop  : false,
-                       placed.pending ? placed.spec.muted : false);
+                       placed.pending ? placed.spec.showControls : placed.asset.showControls,
+                       placed.pending ? placed.spec.loop  : placed.asset.loop,
+                       placed.pending ? placed.spec.muted : placed.asset.muted);
         return;
     }
 
     if (ExternalPlayer::play(playable, command)) return;
 
     QMessageBox::warning(
-        QApplication::activeWindow(), tr("Rich Media"),
+        dialogParent(), tr("Rich Media"),
         tr("No media player was found. Install VLC or mpv, or set a custom "
            "player under Settings, Media Playback."));
 }
@@ -252,7 +264,64 @@ void MediaLayer::playFile(const QString &filePath, const Placed &placed)
 void MediaLayer::closePlayer()
 {
     if (!m_player) return;
+    const QWidget *focused = m_player->window()->focusWidget();
+    if (m_focusBefore && focused && (focused == m_player || m_player->isAncestorOf(focused)))
+        m_focusBefore->setFocus(Qt::OtherFocusReason);
     m_player->stop();
     m_player->deleteLater();
     m_player = nullptr;
+}
+
+void MediaLayer::present(const PageOverlay *shownInView)
+{
+    m_presenting = true;
+    for (const Placed &placed : std::as_const(m_placed))
+        placed.frame->setMode(MediaFrame::Mode::Presented);
+
+    const auto *view = dynamic_cast<const MediaLayer *>(shownInView);
+    if (!view) return;
+    m_playbackTrusted = view->m_playbackTrusted;
+    m_sharesCache     = view->m_documentPath == m_documentPath;
+    // What the user put in a moment ago needs no question here either.
+    for (Placed &placed : m_placed)
+        for (const MediaSpec &spec : view->m_session.inserts())
+            if (spec.page == placed.page && spec.displayName == placed.asset.name
+                && (spec.bounds.topLeft() - placed.bounds.topLeft()).manhattanLength() < 0.1)
+                placed.own = true;
+}
+
+void MediaLayer::startPageMedia()
+{
+    const auto startsAlone = [](const Placed &placed) {
+        return placed.asset.isEmbedded()
+            && (placed.asset.activateOnPageOpen || placed.asset.autoPlay);
+    };
+    // Turning a page never opens a player outside this program.
+    if (AppSettings().mediaPlayback() != QLatin1String("inapp")) return;
+
+    QWidget *canvas = m_canvas->canvasWidget();
+    const int page = m_canvas->pageAtCanvasPos(canvas->rect().center()).first;
+    if (page < 0 || page == m_presentedPage) return;
+    const bool begins = m_presentedPage < 0;
+    m_presentedPage = page;
+    closePlayer();
+
+    // Later, for a question must not open while the window is still being laid out.
+    QTimer::singleShot(0, this, [this, page, begins, startsAlone]() {
+        // Asked at the start, so no question interrupts the presentation later.
+        if (begins) {
+            const auto asks = std::find_if(m_placed.cbegin(), m_placed.cend(),
+                [&](const Placed &placed) { return startsAlone(placed) && !placed.own; });
+            if (asks != m_placed.cend()) confirmPlayback(*asks);
+        }
+        if (page != m_presentedPage) return;
+        for (const Placed &placed : std::as_const(m_placed)) {
+            if (placed.page != page || !startsAlone(placed)) continue;
+            if (!placed.own && !m_playbackTrusted) continue;
+            m_startsAlone = true;
+            playPlaced(placed);
+            m_startsAlone = false;
+            return;
+        }
+    });
 }

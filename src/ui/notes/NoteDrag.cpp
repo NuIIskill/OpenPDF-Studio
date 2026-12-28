@@ -1,6 +1,9 @@
 #include "ui/notes/NoteDrag.hpp"
 
 #include "ui/theme/Theme.hpp"
+#ifndef OPENPDF_MOBILE
+#include "ui/widgets/FingerScroll.hpp"
+#endif
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -14,6 +17,9 @@ NoteDrag::NoteDrag(QWidget *source, Grab grab)
     , m_grab(grab)
 {
     source->installEventFilter(this);
+#ifndef OPENPDF_MOBILE
+    FingerScroll::setDrags(source, FingerScroll::Drags::Rested);
+#endif
 }
 
 bool NoteDrag::eventFilter(QObject *watched, QEvent *event)

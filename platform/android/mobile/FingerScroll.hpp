@@ -6,6 +6,8 @@
 #include <QWidget>
 
 QT_BEGIN_NAMESPACE
+class QMouseEvent;
+class QSlider;
 class QTimer;
 QT_END_NAMESPACE
 
@@ -30,10 +32,12 @@ private:
     static Drags drags(const QWidget *widget);
     static bool slides(const QWidget *widget);
     static void stopSliding(QWidget *widget);
+    static bool pull(QSlider *slider, const QMouseEvent *event);
     bool move(QWidget *widget, const QPoint &global);
 
     QTimer           *m_wait;
     QPointer<QWidget> m_first;  // what lies directly under the finger
+    QPointer<QWidget> m_menu;   // holding it opens its menu
     QPointer<QWidget> m_letGo;
     QPoint            m_from;
     bool              m_waits  { false };  // a drag begins only after the finger rested

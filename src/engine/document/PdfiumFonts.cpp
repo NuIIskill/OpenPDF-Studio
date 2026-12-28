@@ -110,6 +110,9 @@ QHash<QString, QString> &fontFiles()
     QStringList dirs = QStandardPaths::standardLocations(QStandardPaths::FontsLocation);
     dirs << QStringLiteral("/usr/share/fonts") << QStringLiteral("/usr/local/share/fonts")
          << QDir::homePath() + QStringLiteral("/.fonts");
+#ifdef OPENPDF_MOBILE
+    dirs << QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/fonts");
+#endif
     for (const QString &dir : std::as_const(dirs)) {
         QDirIterator it(dir, { QStringLiteral("*.ttf"), QStringLiteral("*.otf") }, QDir::Files,
                         QDirIterator::Subdirectories | QDirIterator::FollowSymlinks);

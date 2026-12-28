@@ -87,6 +87,9 @@ public:
 
     void clampToPdfPage(int page, QRectF &r) const;
     void placeFramePage(const QLabel *label, int page);
+#ifdef OPENPDF_MOBILE
+    bool framePlaced() const;
+#endif
 
     void handleClick(const QPoint &canvasPos);
     void handleFrame(const QPoint &from, const QPoint &to);

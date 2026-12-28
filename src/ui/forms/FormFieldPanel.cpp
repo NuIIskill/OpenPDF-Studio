@@ -5,6 +5,9 @@
 #include "ui/widgets/CheckBoxStyle.hpp"
 
 #include "engine/forms/FormScript.hpp"
+#ifdef OPENPDF_MOBILE
+#  include "Words.hpp"
+#endif
 
 #include <QApplication>
 #include <QMouseEvent>
@@ -27,6 +30,10 @@
 #include <QVariantAnimation>
 #include <QtMath>
 #include <QVBoxLayout>
+
+#ifdef OPENPDF_MOBILE
+#  include <utility>
+#endif
 
 namespace {
 
@@ -302,7 +309,31 @@ void FormFieldPanel::buildOptions()
     m_addOption->setObjectName(QStringLiteral("FormFieldSecondary"));
     m_addOption->setCursor(Qt::PointingHandCursor);
     connect(m_addOption, &QPushButton::clicked, this, &FormFieldPanel::addOption);
+#ifdef OPENPDF_MOBILE
+    // A tap renames, and the button takes away the one tapped.
+    connect(m_options, &QListWidget::itemClicked, m_options, qOverload<QListWidgetItem *>(&QListWidget::editItem));
+    m_dropOption = new QPushButton(m_optionsBox);
+    m_dropOption->setObjectName(QStringLiteral("FormFieldSecondary"));
+    m_dropOption->setFocusPolicy(Qt::NoFocus);
+    connect(m_dropOption, &QPushButton::clicked, this, [this] {
+        const int at = m_options->currentRow();
+        if (at < 0) return;
+        m_options->setCurrentRow(-1);
+        m_filling = true;
+        delete m_options->takeItem(at);
+        m_filling = false;
+        edited();
+    });
+    connect(m_options, &QListWidget::currentRowChanged, this,
+            [this](int row) { m_dropOption->setEnabled(row >= 0); });
+    auto *actions = new QHBoxLayout;
+    actions->addWidget(m_addOption);
+    actions->addWidget(m_dropOption);
+    actions->addStretch();
+    optionsLayout->addLayout(actions);
+#else
     optionsLayout->addWidget(m_addOption, 0, Qt::AlignLeft);
+#endif
 }
 
 FormFieldPanel::~FormFieldPanel() = default;
@@ -318,7 +349,22 @@ void FormFieldPanel::setPlacement(std::optional<FormSpec::Kind> kind)
     if (m_placement == kind) return;
     m_placement = kind;
     showRows();
+#ifdef OPENPDF_MOBILE
+    Q_EMIT changed();
+#endif
 }
+
+#ifdef OPENPDF_MOBILE
+QString FormFieldPanel::kindName(FormSpec::Kind kind) const
+{
+    return m_kind->itemText(int(kind));
+}
+
+QIcon FormFieldPanel::kindIcon(FormSpec::Kind kind) const
+{
+    return Theme::makeIcon(QString::fromLatin1(kKindIcons[int(kind)]), Theme::IconMuted, Theme::Primary);
+}
+#endif
 
 void FormFieldPanel::setGhostShown(bool shown)
 {
@@ -431,6 +477,9 @@ void FormFieldPanel::showField(const std::optional<FormSpec> &spec, int place)
     m_filling = false;
     fitOptions();
     showRows();
+#ifdef OPENPDF_MOBILE
+    Q_EMIT changed();
+#endif
 }
 
 void FormFieldPanel::showRows()
@@ -448,6 +497,7 @@ void FormFieldPanel::showRows()
         m_hint->setText(tr("Drag a field onto the page, or draw one on the page. Click a field "
                            "to change it, drag it to move it, drag a corner to resize it, Delete removes it."));
 #ifdef OPENPDF_MOBILE
+    m_hint->setText(Words::get(m_placement ? Words::FieldPlace : Words::FieldHow));
     // On a phone there is room for the kinds or for what the field is, not for both.
     m_kindList->setVisible(!picked || window()->width() >= 700);
 #endif
@@ -528,6 +578,12 @@ void FormFieldPanel::addOption()
 void FormFieldPanel::fitOptions()
 {
     m_options->ensurePolished();
+#ifdef OPENPDF_MOBILE
+    const bool filling = std::exchange(m_filling, true);
+    for (int i = 0; i < m_options->count(); ++i) m_options->item(i)->setSizeHint(QSize(0, 40));
+    m_filling = filling;
+    m_dropOption->setEnabled(m_options->currentRow() >= 0);
+#endif
     const int rowHeight = m_options->count() ? m_options->sizeHintForRow(0) : m_options->fontMetrics().height() + 14;
     const int rows = qBound(1, int(m_options->count()), kMaxOptionRows);
     m_options->setFixedHeight(rows * rowHeight + 2 * m_options->frameWidth());
@@ -696,6 +752,9 @@ void FormFieldPanel::refreshIcons()
     m_more->setIcon(Theme::makeIcon(m_more->isChecked() ? QStringLiteral("chevron-up") : QStringLiteral("chevron-down"),
                                     linkColor(), linkColor()));
     m_remove->setIcon(Theme::makeIcon(QStringLiteral("trash-2"), Theme::dangerColor(), Theme::dangerColor()));
+#ifdef OPENPDF_MOBILE
+    m_dropOption->setIcon(Theme::makeIcon(QStringLiteral("trash-2"), Theme::dangerColor(), Theme::dangerColor()));
+#endif
     for (int i = 0; i < m_options->count(); ++i) m_options->item(i)->setIcon(gripIcon());
     for (int i = 0; i < m_kindRows.size(); ++i) {
         const QIcon icon = Theme::makeIcon(QString::fromLatin1(kKindIcons[i]));

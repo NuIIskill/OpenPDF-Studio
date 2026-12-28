@@ -44,6 +44,9 @@ void SignaturePlacement::start(const QImage &image)
     }
     m_ghost->resize(0, 0);
     m_active = true;
+#ifdef OPENPDF_MOBILE
+    Q_EMIT activeChanged();
+#endif
     setListening(true);
     m_view->setFocus(Qt::OtherFocusReason);
 
@@ -65,6 +68,9 @@ void SignaturePlacement::cancel()
     m_swallowRelease = false;
     if (m_ghost) m_ghost->hide();
     setListening(false);
+#ifdef OPENPDF_MOBILE
+    Q_EMIT activeChanged();
+#endif
 }
 
 QRect SignaturePlacement::ghostRect(const QPoint &canvasPos) const
@@ -143,6 +149,9 @@ bool SignaturePlacement::eventFilter(QObject *obj, QEvent *e)
             return true;
 
         m_active = false;
+#ifdef OPENPDF_MOBILE
+        Q_EMIT activeChanged();
+#endif
         m_swallowRelease = true;
         m_ghost->hide();
         FieldPlaced onField = std::exchange(m_onField, {});

@@ -69,6 +69,11 @@ void FormLayer::setActiveTool(const QString &toolId)
     relayout();
 }
 
+std::optional<QPoint> FormLayer::gripNear(const QPoint &canvasPos, int reach) const
+{
+    return m_designer ? m_designer->gripNear(canvasPos, reach) : std::nullopt;
+}
+
 void FormLayer::relayout()
 {
     const bool shown = fillable() && m_view && m_view->pageCount() > 0

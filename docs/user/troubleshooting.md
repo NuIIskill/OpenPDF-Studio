@@ -3,7 +3,7 @@
 [README](../../README.md) · [User documentation](../../README.md#user-documentation)
 
 Start with the application version, operating system, package type and exact
-error. Version 0.4.1 is a beta and saving replaces the original file, so
+error. Version 0.4.3 is a beta and saving replaces the original file, so
 reproduce an editing or saving problem on a backup. For source builds, consult [Dependencies](../dev/dependencies.md).
 
 ## No PDF opens or a feature is missing
@@ -32,14 +32,15 @@ Reset to default restores the standard arrangement.*
 
 ## Linux startup and Qt platform errors
 
-The Linux application defaults to Wayland unless `QT_QPA_PLATFORM` is set.
-Check that a Wayland session and the Wayland Qt plugin are available. The
-AppImage removes X11/XCB support during packaging, so it needs Wayland.
-A native build may use another Qt platform if that platform's plugins are installed.
+If a package does not install or start, compare your system with the
+[supported systems](installation.md#linux-packages). DEB files before 0.4.3 do
+not run on Ubuntu, Linux Mint or Debian, and earlier AppImages need a Wayland
+session and glibc 2.43 or newer. A message such as `GLIBC_2.38 not found` means
+that the distribution is too old.
 
-For a source build, launch from a terminal to capture startup errors. An
-AppImage that crashes at startup may need to be rebuilt with the packaging
-script and system `patchelf` 0.18 or later; see [Releasing](../dev/releasing.md).
+The application uses Wayland and falls back to X11. Set `QT_QPA_PLATFORM` to
+`wayland` or `xcb` to choose one of them. For other errors, launch it from a
+terminal to capture the messages.
 
 ## Windows startup
 
@@ -82,7 +83,8 @@ without a timestamp.
 
 The module plays only embedded assets and asks before first playback of
 existing media in each document. A reference to an external file or URL is
-refused. Presentation mode currently displays only the poster.
+refused. In presentation mode, media that is set to start with its page starts
+by itself only when Settings → **Media Playback** is set to OpenPDF Studio.
 
 For a decoder failure, use the offered 1080p playback copy or explicitly
 choose an external player. In-app playback settings do not silently fall back
@@ -114,7 +116,7 @@ Pending protection passwords are not persisted; reapply protection before saving
 Open Settings → **About** to find the running version and the configuration file
 the application is using. Include the version when reporting a problem.
 
-![About settings showing the application name and version 0.3.7](../images/screenshots/about-version.png)
+![About settings showing the application name and version 0.4.3](../images/screenshots/about-version.png)
 
 *Check Settings → About for the running version before reporting a problem.*
 

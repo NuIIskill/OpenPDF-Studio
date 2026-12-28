@@ -6,6 +6,10 @@
 ExportCopy::ExportCopy(DocumentView *view)
 {
     if (!view || !m_dir.isValid()) return;
+#ifdef OPENPDF_MOBILE
+    // The buttons here take no focus from an open text box, so its text is taken now.
+    view->finishTyping();
+#endif
     const QString path = m_dir.filePath(QStringLiteral("export.pdf"));
     if (!view->writeRecoveryCopy(path)) return;
     const QString password = PdfPwStore::get(view->contentFile());

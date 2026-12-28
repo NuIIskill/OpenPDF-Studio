@@ -11,6 +11,17 @@
 #include <QPushButton>
 #include <QVBoxLayout>
 
+#ifdef OPENPDF_MOBILE
+#  include "KeystoreCertificates.hpp"
+#  include "Words.hpp"
+#  include "ui/widgets/PasswordDialog.hpp"
+#  include <QEventLoop>
+#  include <QFile>
+#  include <QFileDialog>
+#  include <QFileInfo>
+#  include <QThread>
+#endif
+
 namespace {
 
 QLabel *fieldLabel(const QString &text)
@@ -75,6 +86,8 @@ CreateCertificateDialog::CreateCertificateDialog(QWidget *parent)
 
 #ifdef _WIN32
     auto *where = new QLabel(tr("The certificate is stored in your Windows certificate store."));
+#elif defined(OPENPDF_MOBILE)
+    auto *where = new QLabel(Words::get(Words::KeyKept));
 #else
     auto *where = new QLabel(tr("The certificate and its key are stored in the OpenPDF Studio "
                                 "settings folder, readable only by you."));
@@ -84,6 +97,13 @@ CreateCertificateDialog::CreateCertificateDialog(QWidget *parent)
     root->addWidget(where);
 
     auto *buttons = new QHBoxLayout;
+#ifdef OPENPDF_MOBILE
+    auto *file = new QPushButton(Words::get(Words::KeyImport));
+    file->setObjectName(QStringLiteral("SCancel"));
+    file->setFixedHeight(40);
+    connect(file, &QPushButton::clicked, this, &CreateCertificateDialog::importFile);
+    buttons->addWidget(file);
+#endif
     buttons->addStretch(1);
     auto *cancel = new QPushButton(tr("Cancel"));
     cancel->setObjectName(QStringLiteral("SCancel"));
@@ -98,6 +118,10 @@ CreateCertificateDialog::CreateCertificateDialog(QWidget *parent)
     }
     root->addSpacing(4);
     root->addLayout(buttons);
+#ifdef OPENPDF_MOBILE
+    // The room left over goes below, where the keyboard opens.
+    root->addStretch(1);
+#endif
 
     adjustSize();
     setFixedSize(size());
@@ -120,7 +144,22 @@ void CreateCertificateDialog::create()
 
     QApplication::setOverrideCursor(Qt::WaitCursor);
     SignError error = SignError::None;
+#ifdef OPENPDF_MOBILE
+    // The keystore may take several seconds for a key.
+    setEnabled(false);
+    QEventLoop loop;
+    QThread *thread = QThread::create([&] {
+        m_certificateId = SignatureManager().createCertificate(request, &error);
+    });
+    connect(thread, &QThread::finished, &loop, &QEventLoop::quit);
+    thread->start();
+    loop.exec(QEventLoop::ExcludeUserInputEvents);
+    thread->wait();
+    delete thread;
+    setEnabled(true);
+#else
     m_certificateId = SignatureManager().createCertificate(request, &error);
+#endif
     QApplication::restoreOverrideCursor();
 
     if (m_certificateId.isEmpty()) {
@@ -129,3 +168,25 @@ void CreateCertificateDialog::create()
     }
     accept();
 }
+
+#ifdef OPENPDF_MOBILE
+void CreateCertificateDialog::importFile()
+{
+    const QString path = QFileDialog::getOpenFileName(this, Words::get(Words::KeyImport));
+    if (path.isEmpty()) return;
+    // Read in place: a key must not lie among the app's working copies.
+    QFile file(path);
+    constexpr qint64 kMaxBytes = 1024 * 1024;
+    const QByteArray data = file.open(QIODevice::ReadOnly) ? file.read(kMaxBytes) : QByteArray();
+
+    using Import = KeystoreCertificates::Import;
+    Import result = KeystoreCertificates::importFile(data, {}, &m_certificateId);
+    for (bool retry = false; result == Import::WrongPassword; retry = true) {
+        PasswordDialog dialog(QFileInfo(path).fileName(), retry, this);
+        if (dialog.exec() != QDialog::Accepted) return;
+        result = KeystoreCertificates::importFile(data, dialog.password(), &m_certificateId);
+    }
+    if (result == Import::Done) accept();
+    else QMessageBox::warning(this, windowTitle(), Words::get(Words::KeyMissing));
+}
+#endif

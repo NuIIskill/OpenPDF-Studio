@@ -65,7 +65,13 @@ void StatusBar::refreshInfoBadges()
         const QColor tint = InfoText::signatureColor(*m_info);
         m_signatureBadge->setIcon(Theme::makeIcon(InfoText::signatureIcon(*m_info), tint, tint,
                                                   tint, 18));
+#ifdef OPENPDF_MOBILE
+        // Between the buttons at the top there is room for the sign only.
+        const bool roomy = m_infoGroup->parentWidget() == this;
+        m_signatureBadge->setText(roomy ? QString::number(m_info->signatureCount()) : QString());
+#else
         m_signatureBadge->setText(QString::number(m_info->signatureCount()));
+#endif
         m_signatureBadge->setToolTip(InfoText::signatureSummary(*m_info));
     }
     const bool encrypted = m_info && m_info->encrypted;

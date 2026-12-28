@@ -6,6 +6,7 @@
 #include <QWidget>
 
 #include <functional>
+#include <optional>
 
 QT_BEGIN_NAMESPACE
 class QTimer;
@@ -76,10 +77,14 @@ public:
     void   pickUp(const QPoint &globalPos);
 #ifdef OPENPDF_MOBILE
     bool   sizesAt(const QPoint &pos) const;
+    bool   placedAt(const QRectF &canvasBounds, const QRect &pageRect, qreal pixelFontSize,
+                    const TextBoxProperties &box, qreal scale) const;
     void   moveNext() { m_moveNext = true; }
     // Closed only to open over other text, it stays the one that is typed into.
     void   keepFocusHidden(bool on) { m_keepsFocus = on; }
 #endif
+    std::optional<QPoint> gripNear(const QPoint &pos, int reach) const;
+    QPoint movePoint() const;
     void   setPaintHidden(bool on);
     bool   paintHidden() const { return m_paintHidden; }
     bool   renderingTurned() const { return m_renderingTurned; }

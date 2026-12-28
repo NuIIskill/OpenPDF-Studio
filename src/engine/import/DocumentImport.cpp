@@ -44,7 +44,7 @@ bool openZip(const QString &path, ZipArchive &zip, QString *error)
     QString reason;
     if (zip.open(path, &reason)) return true;
     qWarning().noquote() << "[import]" << path << reason;
-    if (error) *error = tr("The file could not be read. It may be damaged.");
+    if (error) *error = QCoreApplication::translate("DocumentImport", "The file could not be read. It may be damaged.");
     return false;
 }
 
@@ -53,11 +53,12 @@ bool workbookToPdf(const QString &path, const WriteGrant &outPdf, QString *error
                    const QString &textDumpPath)
 {
     if (!ZipArchive::available()) {
-        if (error) *error = tr("This build was made without zlib and cannot read Excel files.");
+        if (error) *error = QCoreApplication::translate("DocumentImport", "This build was made without zlib and cannot read Excel files.");
         return false;
     }
     if (isLegacyOleFile(path)) {
-        if (error) *error = tr("This is an older Excel file that only carries an .xlsx name. "
+        if (error) *error = QCoreApplication::translate("DocumentImport",
+                               "This is an older Excel file that only carries an .xlsx name. "
                                "Save it as a real .xlsx first.");
         return false;
     }

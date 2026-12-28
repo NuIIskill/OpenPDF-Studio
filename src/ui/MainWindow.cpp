@@ -38,12 +38,10 @@
 
 #include <QApplication>
 #include <QDesktopServices>
-#include <QDebug>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSplitter>
 #include <QStackedWidget>
-#include <QTranslator>
 #include <QTimer>
 #include <QVBoxLayout>
 #include <QWidget>
@@ -365,8 +363,17 @@ void MainWindow::onStartPresentation()
     DocumentView *dv = currentDocView();
     if (!dv || dv->contentFile().isEmpty()) return;
 
-    auto *pw = new PresentationWindow(dv->contentFile(), dv->currentPage());
+#ifdef OPENPDF_MOBILE
+    // The button takes no focus from an open text box, so its text is taken here.
+    dv->finishTyping();
+#endif
+    auto *pw = new PresentationWindow(dv);
+#ifdef OPENPDF_MOBILE
+    // It shows itself over the whole screen, show() would mean maximized on Android.
+    Q_UNUSED(pw)
+#else
     pw->show();
+#endif
 }
 
 void MainWindow::onZoomIn()
@@ -433,18 +440,7 @@ void MainWindow::refreshTheme()
 
 void MainWindow::applyLanguage(const QString &lang)
 {
-    static QTranslator translator;
-    QApplication::removeTranslator(&translator);
-
-    if (lang != QLatin1String("en")) {
-        const QString path = QStringLiteral(":/i18n/openpdf_%1.qm").arg(lang);
-        if (translator.load(path)) {
-            QApplication::installTranslator(&translator);
-            qDebug() << "[i18n] translator loaded:" << path;
-        } else {
-            qWarning() << "[i18n] FAILED to load translator:" << path;
-        }
-    }
+    AppSettings::installLanguage(lang);
 
     m_appSettings->setLanguage(lang);
     m_appSettings->sync();
@@ -598,6 +594,10 @@ void MainWindow::refreshBookmarkPanel()
 
 bool MainWindow::confirmAndSave(DocumentView *dv)
 {
+#ifdef OPENPDF_MOBILE
+    // Closing takes no focus from an open text box or field, so its text is taken here.
+    if (dv) dv->finishTyping();
+#endif
     if (!dv || !dv->hasUnsavedEdits()) return true;
 
     const QString name = dv->displayName().isEmpty()

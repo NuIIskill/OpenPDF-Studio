@@ -4,6 +4,10 @@
 #include "ui/settings/DownloadControl.hpp"
 #include "ui/settings/PackageControl.hpp"
 
+#ifdef OPENPDF_MOBILE
+#include "OwnFonts.hpp"
+#endif
+
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QDesktopServices>
@@ -98,7 +102,7 @@ void openFontManagement()
 QWidget *SettingsPanel::buildAddOnsPage()
 {
     QWidget *page = nullptr;
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(OPENPDF_MOBILE)
     const QString desc = tr("Optional parts that OpenPDF Studio downloads and removes.");
 #else
     const QString desc =
@@ -156,20 +160,35 @@ void SettingsPanel::buildAddOnsOcr(QVBoxLayout *vl)
     grid->addWidget(languageLabel, 1, 0);
     auto *combo = new QComboBox(card);
     combo->setObjectName(QStringLiteral("AdvancedCombo"));
+#ifdef OPENPDF_MOBILE
+    combo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+#else
     combo->setFixedWidth(220);
+#endif
     for (const OcrLanguage &language : kOcrLanguages)
         combo->addItem(tr(language.name), QLatin1String(language.code));
+#ifdef OPENPDF_MOBILE
+    grid->addWidget(combo, 1, 1, 1, 2);
+#else
     grid->addWidget(combo, 1, 1, Qt::AlignRight);
+#endif
 
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(OPENPDF_MOBILE)
     auto *control = new DownloadControl(card);
 #else
     auto *control = new PackageControl(card);
 #endif
     using Control = std::remove_pointer_t<decltype(control)>;
+#ifdef OPENPDF_MOBILE
+    // A phone is too narrow for all of it in one row.
+    grid->addWidget(control->status(), 2, 0, 1, 2);
+    grid->addWidget(control->button(), 2, 2);
+    cl->addLayout(grid);
+#else
     grid->addWidget(control->button(), 1, 2);
     cl->addLayout(grid);
     cl->addWidget(control->status());
+#endif
 
     const auto showInstalled = [this, installedList]() {
         const QStringList codes = OcrLanguages::installed();
@@ -181,7 +200,7 @@ void SettingsPanel::buildAddOnsOcr(QVBoxLayout *vl)
     };
     const auto choose = [control, combo]() {
         const QString code = combo->currentData().toString();
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(OPENPDF_MOBILE)
         control->setTarget(ocrDownload(code));
 #else
         control->setTarget(ocrPackages(code), [code]() {
@@ -205,6 +224,10 @@ void SettingsPanel::buildAddOnsOcr(QVBoxLayout *vl)
 void SettingsPanel::buildAddOnsFonts(QVBoxLayout *vl)
 {
     QVBoxLayout *cl = addSettingsCard(vl, tr("Fonts"));
+#ifdef OPENPDF_MOBILE
+    OwnFonts::fill(cl);
+    return;
+#endif
     QWidget *card = cl->parentWidget();
 
     auto *row = new QHBoxLayout;

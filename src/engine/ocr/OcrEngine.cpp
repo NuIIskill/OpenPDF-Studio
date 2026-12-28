@@ -119,14 +119,10 @@ void OcrEngine::refresh()
 
     auto *api = new tesseract::TessBaseAPI();
 
-    // The Windows packages carry the language data next to the executable;
-    // the path compiled into Tesseract points into the build machine's sysroot.
-#ifdef Q_OS_WIN
-    const QByteArray dataDir = (OcrLanguages::dataDir() + u'/').toLocal8Bit();
-    const char *dataPath = dataDir.constData();
-#else
-    const char *dataPath = nullptr;
-#endif
+    // The path compiled into a Tesseract that is shipped along is the one of
+    // the build machine.
+    const QByteArray dataDir = OcrLanguages::dataDir().toLocal8Bit();
+    const char *dataPath = dataDir.isEmpty() ? nullptr : dataDir.constData();
 
     // Languages kept somewhere OcrLanguages does not look are still found by
     // Tesseract's own search path.

@@ -131,6 +131,19 @@ void EditController::refreshAdvanceMeasure()
     });
 }
 
+#ifdef OPENPDF_MOBILE
+bool EditController::framePlaced() const
+{
+    const QLabel *lbl = activeEditPage >= 0 && !activeEditTurned && m_frame->isVisible()
+                            ? m_canvas->pageLabel(activeEditPage) : nullptr;
+    if (!lbl) return false;
+    const qreal scale = PdfRenderer::screenScale(m_zoom->zoom());
+    return m_frame->placedAt(QRectF(activeEditBounds.topLeft() * scale + QPointF(lbl->pos()),
+                                    activeEditBounds.size() * scale),
+                             lbl->geometry(), qMax(1.0, currentEditorFontSizePt * scale), currentBox, scale);
+}
+#endif
+
 void EditController::syncBoundsFromFrame()
 {
     if (activeEditPage < 0 || !m_frame->isVisible()) return;

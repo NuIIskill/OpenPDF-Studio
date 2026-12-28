@@ -104,9 +104,8 @@ void ZoomController::finishWaiting()
 
 void ZoomController::setZoom(int percent)
 {
-    finishWaiting();
     QWidget *vp = m_area->viewport();
-    applyZoom(percent, QPoint(vp->width() / 2, vp->height() / 2));
+    zoomAt(percent, QPoint(vp->width() / 2, vp->height() / 2));
 }
 
 void ZoomController::zoomAt(int percent, const QPoint &viewportAnchor)

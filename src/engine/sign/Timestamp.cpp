@@ -12,6 +12,10 @@
 
 #include <memory>
 
+#ifdef OPENPDF_MOBILE
+#include "HttpsNetwork.hpp"
+#endif
+
 namespace {
 
 constexpr int    kTimeoutMs     = 15000;
@@ -181,7 +185,11 @@ QByteArray queryFor(const QByteArray &hash, const QByteArray &nonce)
 
 QByteArray post(const QUrl &server, const QByteArray &query)
 {
+#ifdef OPENPDF_MOBILE
+    HttpsNetwork network;
+#else
     QNetworkAccessManager network;
+#endif
     QNetworkRequest request(server);
     request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/timestamp-query"));
     request.setRawHeader("Accept", "application/timestamp-reply");

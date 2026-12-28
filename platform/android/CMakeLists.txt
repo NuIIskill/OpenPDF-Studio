@@ -39,6 +39,7 @@ qt_add_executable(OpenPDFStudio MANUAL_FINALIZATION
     resources/icons.qrc
     resources/licenses.qrc
 )
+set(OPENPDF_MOBILE ON)
 add_subdirectory(${DESKTOP}/src desktop-src)
 add_subdirectory(mobile)
 
@@ -74,6 +75,17 @@ else()
     target_link_libraries(OpenPDFStudio PRIVATE PkgConfig::QPDF)
 endif()
 target_compile_definitions(OpenPDFStudio PRIVATE HAVE_QPDF)
+
+# Digital signatures: Android's keystore, on the host the desktop's own provider.
+if(ANDROID)
+    target_compile_definitions(OpenPDFStudio PRIVATE HAVE_DIGITAL_SIGNATURE)
+else()
+    pkg_check_modules(SIGNING IMPORTED_TARGET gnutls p11-kit-1)
+    if(SIGNING_FOUND)
+        target_link_libraries(OpenPDFStudio PRIVATE PkgConfig::SIGNING)
+        target_compile_definitions(OpenPDFStudio PRIVATE HAVE_DIGITAL_SIGNATURE)
+    endif()
+endif()
 
 # Text recognition: built by scripts/build-ocr.sh, on the host the system's own.
 if(ANDROID)

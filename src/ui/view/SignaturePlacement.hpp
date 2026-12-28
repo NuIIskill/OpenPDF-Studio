@@ -28,12 +28,13 @@ public:
     void start(const QImage &image);
     void startField(const QImage &preview, FieldPlaced onPlaced);
     void cancel();
-#ifdef OPENPDF_MOBILE
     bool isActive() const { return m_active; }
-#endif
 
 Q_SIGNALS:
     void placed(const QImage &image, const QRect &canvasRect);
+#ifdef OPENPDF_MOBILE
+    void activeChanged();
+#endif
 
 protected:
     bool eventFilter(QObject *obj, QEvent *e) override;

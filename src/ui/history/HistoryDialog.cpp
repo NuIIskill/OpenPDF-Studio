@@ -2,6 +2,9 @@
 #include "ui/history/HistoryRow.hpp"
 #include "ui/DocumentView.hpp"
 #include "ui/theme/Theme.hpp"
+#ifdef OPENPDF_MOBILE
+#  include "ui/widgets/ContextMenu.hpp"
+#endif
 
 #include <QAction>
 #include <QApplication>
@@ -254,9 +257,15 @@ void HistoryDialog::rebuildList()
         connect(row, &HistoryRow::doubleClicked, this, &HistoryDialog::requestRestore);
         connect(row, &HistoryRow::menuRequested, this,
                 [this](int index, const QPoint &globalPos) {
+#ifdef OPENPDF_MOBILE
+            ContextMenu menu(this);
+            QAction *back = menu.addAction("rotate-ccw", tr("Go back to this state"));
+            QAction *copy = menu.addAction("copy", tr("Copy details"));
+#else
             QMenu menu(this);
             QAction *back = menu.addAction(tr("Go back to this state"));
             QAction *copy = menu.addAction(tr("Copy details"));
+#endif
             back->setEnabled(m_history && index != m_history->currentIndex()
                              && m_history->canRestore(index));
             QAction *chosen = menu.exec(globalPos);

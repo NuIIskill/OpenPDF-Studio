@@ -138,6 +138,7 @@ void MainWindow::onToolSelected(const QString &tool)
     }
 
     if (needsEditMode(tool) && !m_editMode) {
+#ifndef OPENPDF_MOBILE
         const auto ans = QMessageBox::question(
             this,
             tr("Edit Mode"),
@@ -149,6 +150,7 @@ void MainWindow::onToolSelected(const QString &tool)
             fallBackToSelect();
             return;
         }
+#endif
 
         setEditMode(true);
     }

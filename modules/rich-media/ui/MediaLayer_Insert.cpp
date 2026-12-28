@@ -74,15 +74,23 @@ QString MediaLayer::ensurePlayableSource(const QString &source, QStringList *tem
     if (!info.readable || info.playsEverywhere()) return source;
 
     QWidget *parent = QApplication::activeWindow();
-    const QString what = info.videoCodec.isEmpty()
+    // An H.264 MP4 gets here only because of its sound.
+    const bool soundOnly = info.container == QLatin1String("mp4") && info.videoIsH264();
+    const QString what = soundOnly
+        ? tr("%1 with %2 sound").arg(info.videoCodec.toUpper(), info.audioCodec.toUpper())
+        : info.videoCodec.isEmpty()
         ? tr("%1, an unsupported format").arg(info.container.toUpper())
         : tr("%1 in %2").arg(info.videoCodec.toUpper(), info.container.toUpper());
 
     if (!MediaConvert::available()) {
         QMessageBox warning(QMessageBox::Warning, tr("Rich Media"),
-            tr("This file is %1. Most PDF viewers play only H.264 video in an "
-               "MP4 container, so for many people the video will be a still "
-               "image.\n\nInstall ffmpeg to convert it, or embed it as it is.")
+            (soundOnly
+                ? tr("This file is %1. Many PDF viewers play only AAC sound, so for "
+                     "many people the video will be silent.\n\nInstall ffmpeg to "
+                     "convert it, or embed it as it is.")
+                : tr("This file is %1. Most PDF viewers play only H.264 video in an "
+                     "MP4 container, so for many people the video will be a still "
+                     "image.\n\nInstall ffmpeg to convert it, or embed it as it is."))
                 .arg(what),
             QMessageBox::Ok | QMessageBox::Cancel, parent);
         warning.setDefaultButton(QMessageBox::Cancel);
@@ -101,8 +109,11 @@ QString MediaLayer::ensurePlayableSource(const QString &source, QStringList *tem
     question.setIcon(QMessageBox::Question);
     question.setWindowTitle(tr("Rich Media"));
     question.setText(tr("This file is %1.").arg(what));
-    question.setInformativeText(
-        tr("H.264 in an MP4 container is what plays everywhere: in PDF "
+    question.setInformativeText(soundOnly
+        ? tr("AAC is the sound that plays everywhere: in PDF viewers, in browsers "
+             "and on phones. Convert it now so the video works for everyone who "
+             "opens the document?")
+        : tr("H.264 in an MP4 container is what plays everywhere: in PDF "
            "viewers, in browsers and on phones. Convert it now so the video "
            "works for everyone who opens the document?"));
     QAbstractButton *convert = question.addButton(tr("Convert"), QMessageBox::AcceptRole);
@@ -114,10 +125,12 @@ QString MediaLayer::ensurePlayableSource(const QString &source, QStringList *tem
     if (question.clickedButton() == asIs)  return source;
     if (question.clickedButton() != convert) return QString();
 
+    // Numbered, for two sources may share a name.
+    static int converted = 0;
     const QString target = QDir(QDir::tempPath()).filePath(
-        QStringLiteral("openpdf-media-%1-%2.mp4")
-            .arg(QCoreApplication::applicationPid())
-            .arg(QFileInfo(source).completeBaseName()));
+        QStringLiteral("openpdf-media-%1-%2-%3.mp4")
+            .arg(QString::number(QCoreApplication::applicationPid()),
+                 QString::number(++converted), QFileInfo(source).completeBaseName()));
 
     QProgressDialog progress(tr("Converting %1...").arg(QFileInfo(source).fileName()),
                              tr("Cancel"), 0, 100, parent);

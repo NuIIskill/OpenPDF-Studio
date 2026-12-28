@@ -26,6 +26,19 @@ QAction *ContextMenu::addDangerAction(const char *icon, const QString &text)
     return m_danger;
 }
 
+#ifdef OPENPDF_MOBILE
+QAction *ContextMenu::exec(const QPoint &global)
+{
+    bool any = false;
+    for (QAction *action : actions()) {
+        if (action->isSeparator()) continue;
+        action->setVisible(action->isEnabled());
+        any = any || action->isEnabled();
+    }
+    return any ? QMenu::exec(global) : nullptr;
+}
+#endif
+
 void ContextMenu::initStyleOption(QStyleOptionMenuItem *option, const QAction *action) const
 {
     QMenu::initStyleOption(option, action);

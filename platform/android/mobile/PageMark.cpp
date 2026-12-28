@@ -23,7 +23,8 @@ constexpr double kLineCost = 8;   // the line the finger is in counts before the
 bool PageMark::takes(const QPointF &at) const
 {
     const QString tool = m_view->activeToolId();
-    return (tool.isEmpty() || tool == QLatin1String("select") || tool == QLatin1String("attach"))
+    return (tool.isEmpty() || tool == QLatin1String("select") || tool == QLatin1String("attach")
+            || tool == QLatin1String("comment"))
         && m_view->pageCount() > 0 && m_view->viewMode() == DocumentView::ViewMode::Single
         && HeldShift::onPage(m_view, at);
 }
@@ -91,6 +92,12 @@ void PageMark::markPage()
 {
     const int page = m_shown.first.page;
     show({ { page, 0 }, { page, textOf(page).text.size() - 1 } });
+}
+
+void PageMark::again()
+{
+    m_texts.clear();
+    if (!m_marked.isEmpty()) show(m_shown);
 }
 
 TextSelectionController *PageMark::selection() const

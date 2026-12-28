@@ -23,7 +23,11 @@
 
 namespace {
 
+#ifdef OPENPDF_MOBILE
+constexpr int kSwatch = 36;
+#else
 constexpr int kSwatch = 22;
+#endif
 
 class Swatch : public QAbstractButton
 {
@@ -87,6 +91,9 @@ protected:
             painter.drawEllipse(box);
         }
         QRectF dot = box.adjusted(4, 4, -4, -4).translated(m_shift, 0);
+#ifdef OPENPDF_MOBILE
+        dot.adjust(1.5, 1.5, -1.5, -1.5);
+#endif
         if (!m_mixer && !m_color.isValid()) {
             // An empty place: a grey dashed ring where a color can be let go.
             QPen dash(Theme::DarkMode ? QColor(0x6B, 0x72, 0x80) : QColor(0xC4, 0xC8, 0xCE), 1.2);
@@ -168,6 +175,7 @@ protected:
     void enterEvent(QEnterEvent *event) override
     {
         QAbstractButton::enterEvent(event);
+#ifndef OPENPDF_MOBILE  // a finger holds the bubble for its menu
         // The x comes only after resting on the bubble, so passing over to click it never hits it.
         if (m_remove) QTimer::singleShot(700, this, [this]() {
             if (underMouse()) {
@@ -175,6 +183,7 @@ protected:
                 update();
             }
         });
+#endif
         update();
     }
 
@@ -198,6 +207,7 @@ private:
     qreal  m_scale { 1 };
 };
 
+#ifndef OPENPDF_MOBILE
 QPixmap ghostOf(const QColor &color, qreal dpr)
 {
     QPixmap pixmap(QSize(kSwatch, kSwatch) * dpr);
@@ -210,6 +220,7 @@ QPixmap ghostOf(const QColor &color, qreal dpr)
     painter.drawEllipse(QRectF(1.5, 1.5, kSwatch - 3, kSwatch - 3));
     return pixmap;
 }
+#endif
 
 }
 
@@ -366,7 +377,9 @@ void NoteColorRow::rebuild()
 
     // Twelve places in two lines of six, the mixer at the end of the first;
     // a place without a color is a grey ring where one can be dropped.
+#ifndef OPENPDF_MOBILE
     constexpr int kPerLine = 6;
+#endif
     m_empties.clear();
     QList<QWidget *> places;
     for (int i = 0; i < MaxColors; ++i) {
@@ -374,6 +387,7 @@ void NoteColorRow::rebuild()
             places << addSwatch(m_palette.at(i), i);
             continue;
         }
+#ifndef OPENPDF_MOBILE  // a color mixed takes the next place by itself
         auto *empty = new Swatch(QColor(), false, this);
         empty->setObjectName(QStringLiteral("NoteColorEmpty"));
         empty->setProperty("swatchSlot", i);
@@ -391,11 +405,13 @@ void NoteColorRow::rebuild()
         });
         m_empties.append(empty);
         places << empty;
+#endif
     }
 
     auto *mixer = new Swatch(m_mixed, true, this);
     mixer->setToolTip(tr("Own color: click to mix one, then drag it onto a note or into the colors to keep it"));
     connect(mixer, &QAbstractButton::clicked, this, &NoteColorRow::mix);
+#ifndef OPENPDF_MOBILE
     auto *drag = new NoteDrag(mixer);
     if (m_mixed.isValid()) drag->setGhost(ghostOf(m_mixed, devicePixelRatioF()));
     else drag->setEnabled(false);
@@ -404,8 +420,23 @@ void NoteColorRow::rebuild()
         Q_EMIT dragEnded();
         Q_EMIT dropped(m_mixed, at + QPoint(kSwatch / 2, kSwatch / 2), -1);
     });
+#endif
     m_mixer = mixer;
 
+#ifdef OPENPDF_MOBILE
+    places << mixer;
+    for (int i = 0; i < places.size(); ++i) {
+        constexpr int kAcross = 8;
+        if (i % kAcross == 0) {
+            auto *line = new QHBoxLayout;
+            line->setSpacing(1);
+            line->addStretch();
+            m_lines->addLayout(line);
+        }
+        auto *line = static_cast<QHBoxLayout *>(m_lines->itemAt(i / kAcross)->layout());
+        line->insertWidget(i % kAcross, places.at(i));
+    }
+#else
     for (int start = 0; start < places.size(); start += kPerLine) {
         auto *line = new QHBoxLayout;
         line->setSpacing(2);
@@ -414,6 +445,7 @@ void NoteColorRow::rebuild()
         line->addStretch();
         m_lines->addLayout(line);
     }
+#endif
 
     if (m_hint > 0) {
         auto *hint = new QLabel(m_hint == 1 ? tr("Click the colorful bubble to mix a color")
@@ -445,6 +477,7 @@ QAbstractButton *NoteColorRow::addSwatch(const QColor &color, int slot)
         Q_EMIT picked(color);
     });
     swatch->setRemovable([this, slot]() { Q_EMIT removed(slot); });
+#ifndef OPENPDF_MOBILE
     auto *drag = new NoteDrag(swatch);
     drag->setGhost(ghostOf(color, devicePixelRatioF()));
     connect(drag, &NoteDrag::started, this, &NoteColorRow::dragStarted);
@@ -452,6 +485,7 @@ QAbstractButton *NoteColorRow::addSwatch(const QColor &color, int slot)
         Q_EMIT dragEnded();
         Q_EMIT dropped(color, at + QPoint(kSwatch / 2, kSwatch / 2), slot);
     });
+#endif
     swatch->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(swatch, &QWidget::customContextMenuRequested, this, [this, swatch, slot](const QPoint &at) {
         ContextMenu menu(this);

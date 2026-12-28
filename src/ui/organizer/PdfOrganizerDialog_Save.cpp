@@ -98,7 +98,12 @@ void PdfOrganizerDialog::saveAs()
     const QString outPath = QFileDialog::getSaveFileName(
 #endif
         this, tr("Save PDF As"), m_targetPath, tr("PDF files (*.pdf)"));
-    if (outPath.isEmpty() || !m_workingCopy || !writePdf(*m_workingCopy)) return;
+    if (outPath.isEmpty() || !m_workingCopy || !writePdf(*m_workingCopy)) {
+#ifdef OPENPDF_MOBILE
+        if (!outPath.isEmpty()) FileAccess::dropEmpty(outPath);
+#endif
+        return;
+    }
     m_resultPath = m_workingCopy->path();
     m_saveAsPath = outPath;
     accept();

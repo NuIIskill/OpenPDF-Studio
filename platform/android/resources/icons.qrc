@@ -1,4 +1,4 @@
 <RCC><qresource prefix="/icons">
   <file alias="smartphone.svg">icons/smartphone.svg</file>
-  <file alias="logo.svg">icons/logo.svg</file>
+  <file alias="presentation.svg">icons/presentation.svg</file>
 </qresource></RCC>

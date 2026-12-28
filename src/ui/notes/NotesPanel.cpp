@@ -3,6 +3,11 @@
 #include "ui/notes/NoteColorRow.hpp"
 #include "ui/notes/NoteDrag.hpp"
 #include "ui/theme/Theme.hpp"
+#ifdef OPENPDF_MOBILE
+#  include "Words.hpp"
+#else
+#include "ui/widgets/FingerScroll.hpp"
+#endif
 
 #include <QApplication>
 #include <QEnterEvent>
@@ -252,6 +257,9 @@ QLabel *gripLabel(const QString &tip, QWidget *parent)
     grip->setAlignment(Qt::AlignCenter);
     grip->setCursor(Qt::OpenHandCursor);
     grip->setToolTip(tip);
+#ifndef OPENPDF_MOBILE
+    FingerScroll::setDrags(grip, FingerScroll::Drags::AtOnce);
+#endif
     return grip;
 }
 
@@ -652,6 +660,18 @@ void NotesPanel::addCardFooter(QWidget *card, QVBoxLayout *content, const NoteDa
 QWidget *NotesPanel::makeCard(const NoteData &note)
 {
     const QString id = note.id;
+#ifdef OPENPDF_MOBILE
+    if (m_listOnly) {
+        auto *card = new NoteCard(false, [this, id]() { select(id); }, m_listWidget);
+        card->setAccent(note.color);
+        auto *content = new QVBoxLayout(card);
+        content->setContentsMargins(14, 12, 12, 12);
+        content->setSpacing(6);
+        fillCard(card, content, note, false);
+        addCardFooter(card, content, note, false);
+        return card;
+    }
+#endif
     const bool selected = id == m_selectedId;
     auto *card = new NoteCard(selected, [this, id]() {
         if (id != m_selectedId) select(id);
@@ -697,6 +717,9 @@ void NotesPanel::rebuildList()
         delete item;
     }
 
+#ifdef OPENPDF_MOBILE
+    if (m_listOnly) m_draft = false;
+#endif
     if (m_draft) m_listLayout->addWidget(makeDraft());
     int visible = 0;
     for (const NoteData &note : std::as_const(m_notes)) {
@@ -718,6 +741,9 @@ void NotesPanel::rebuildList()
             tr("No notes yet.\nClick + and drag the new note onto the page. Let go over text to link it."),
             empty);
         text->setObjectName(QStringLiteral("NotesEmpty"));
+#ifdef OPENPDF_MOBILE
+        text->setText(Words::get(Words::NoteHow));
+#endif
         text->setAlignment(Qt::AlignCenter);
         text->setWordWrap(true);
         column->addWidget(text);
@@ -734,6 +760,17 @@ void NotesPanel::retranslateUi()
     m_new->setToolTip(tr("New note: click, then drag it onto the page"));
     rebuildList();
 }
+
+#ifdef OPENPDF_MOBILE
+void NotesPanel::setListOnly(bool on)
+{
+    if (m_listOnly == on) return;
+    m_listOnly = on;
+    m_new->setHidden(on);
+    m_close->setFixedSize(on ? QSize(40, 40) : QSize(30, 30));
+    rebuildList();
+}
+#endif
 
 void NotesPanel::refreshTheme()
 {

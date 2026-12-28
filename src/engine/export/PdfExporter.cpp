@@ -10,6 +10,7 @@
 #include <QFile>
 #include <QImage>
 
+#include <algorithm>
 #include <cstring>
 #include <set>
 
@@ -58,6 +59,30 @@ void filterAnnotations(QPDFPageObjectHelper &page, bool keepComments, bool keepF
     }
     if (kept.getArrayNItems() == 0) dict.removeKey("/Annots");
     else                            dict.replaceKey("/Annots", kept);
+}
+
+QPDFObjectHandle::Rectangle ordered(const QPDFObjectHandle::Rectangle &r)
+{
+    return { std::min(r.llx, r.urx), std::min(r.lly, r.ury),
+             std::max(r.llx, r.urx), std::max(r.lly, r.ury) };
+}
+
+void writePrintBoxes(QPDFPageObjectHelper &page)
+{
+    QPDFObjectHandle dict = page.getObjectHandle();
+    const bool trim  = dict.getKey("/TrimBox").isRectangle();
+    const bool bleed = dict.getKey("/BleedBox").isRectangle();
+    if (trim && bleed) return;
+
+    const auto media = ordered(page.getMediaBox().getArrayAsRectangle());
+    if (media.llx >= media.urx || media.lly >= media.ury) return;
+    const auto crop  = ordered(page.getCropBox(false, true).getArrayAsRectangle());
+    QPDFObjectHandle::Rectangle visible { std::max(crop.llx, media.llx), std::max(crop.lly, media.lly),
+                                          std::min(crop.urx, media.urx), std::min(crop.ury, media.ury) };
+    if (visible.llx >= visible.urx || visible.lly >= visible.ury) visible = media;
+
+    if (!trim)  dict.replaceKey("/TrimBox",  QPDFObjectHandle::newFromRectangle(visible));
+    if (!bleed) dict.replaceKey("/BleedBox", QPDFObjectHandle::newFromRectangle(visible));
 }
 
 void stripEmbeddedFonts(QPDF &pdf)
@@ -236,6 +261,7 @@ bool exportPdf(const QString &sourcePath, const WriteGrant &outPathGrant,
             outForms.fixCopiedAnnotations(page.getObjectHandle(),
                                           source[idx].getObjectHandle(), inForms);
             filterAnnotations(page, options.includeComments, options.keepForms);
+            writePrintBoxes(page);
         }
         if (outPages.getAllPages().empty()) return false;
 

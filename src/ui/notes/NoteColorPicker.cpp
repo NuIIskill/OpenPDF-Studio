@@ -121,6 +121,10 @@ NoteColorPicker::NoteColorPicker(const QColor &start, QWidget *parent)
         setHsv(qRound(x * 359), m_saturation, m_value);
     }, card);
     m_strip->setFixedSize(208, 18);
+#ifdef OPENPDF_MOBILE
+    m_field->setFixedSize(264, 160);
+    m_strip->setFixedSize(264, 30);
+#endif
     column->addWidget(m_strip);
 
     auto *row = new QHBoxLayout;
@@ -189,6 +193,13 @@ void NoteColorPicker::showBelow(QWidget *anchor)
         if (at.y() + height() > room.bottom())
             at.setY(anchor->mapToGlobal(QPoint(0, 0)).y() - height() - 6);
     }
+#ifdef OPENPDF_MOBILE
+    // The keyboard may lie over what is below, and typing the number is rare.
+    if (const int above = anchor->mapToGlobal(QPoint(0, 0)).y() - height() - 6; above > 0) at.setY(above);
+    move(at);
+    show();
+    return;
+#endif
     move(at);
     show();
     m_hex->setFocus(Qt::PopupFocusReason);

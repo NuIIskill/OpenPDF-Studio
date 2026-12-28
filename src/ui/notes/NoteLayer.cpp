@@ -282,6 +282,9 @@ bool NoteLayer::addNote(const Target &target, const QString &title, const QStrin
 void NoteLayer::press(const QPoint &canvasPos)
 {
     m_pressAt = canvasPos;
+#ifdef OPENPDF_MOBILE
+    m_unmarks = m_selection && m_selection->hasSelection();
+#endif
     if (m_selection) m_selection->handlePress(canvasPos);
 }
 
@@ -294,6 +297,11 @@ void NoteLayer::release()
                      && m_selection->hasSelection();
     if (!marked) {
         if (m_selection) m_selection->clear();
+#ifdef OPENPDF_MOBILE
+        // A tap beside marked text only unmarks it.
+        if (m_unmarks) return;
+        if (!openId().isEmpty()) return deactivate();
+#endif
         // With a note open, a click on the page only closes it, so clicking
         // away never leaves a trail of new notes.
         if (m_popup) {
@@ -644,6 +652,13 @@ void NoteLayer::restoreState(const QList<NoteData> &restored)
     for (const Entry &entry : std::as_const(m_entries)) delete entry.marker;
     m_entries.clear();
     for (const NoteData &note : restored) addEntry(note, false);
+#ifdef OPENPDF_MOBILE
+    if (const QString open = openId(); !open.isEmpty()) {
+        const int index = indexOf(open);
+        if (index >= 0 && !m_entries.at(index).data.removed) markOpen(open);
+        else deactivate();
+    }
+#endif
     relayout();
     syncSession();
     notifyChanged();
@@ -770,4 +785,62 @@ void NoteLayer::deactivate()
     // Taken back through the document's own undo, so the history follows.
     if (pristine(id)) Q_EMIT undoRequested();
     m_clickedId.clear();
+#ifdef OPENPDF_MOBILE
+    if (id.isEmpty()) return;
+    if (const int index = indexOf(id); index >= 0 && m_entries.at(index).marker)
+        paintMarker(m_entries.at(index).marker, m_entries.at(index).data.color);
+    Q_EMIT noteLeft();
+#endif
 }
+
+#ifdef OPENPDF_MOBILE
+void NoteLayer::setSheet(bool on)
+{
+    if (m_sheet == on) return;
+    m_sheet = on;
+    if (!m_activeId.isEmpty()) showPopup(m_activeId);
+}
+
+void NoteLayer::leave(bool keep)
+{
+    if (keep) m_clickedId.clear();
+    deactivate();
+}
+
+bool NoteLayer::closeBox()
+{
+    if (!m_popup) return false;
+    deactivate();
+    return true;
+}
+
+bool NoteLayer::noteSelection()
+{
+    if (!m_selection || !m_selection->hasSelection()) return false;
+    const QList<TextSelectionController::SelectionPart> parts = m_selection->selectedParts();
+    const QString quote = m_selection->selectedText().simplified();
+    m_selection->clear();
+    for (const auto &part : parts) {
+        if (part.rects.isEmpty()) continue;
+        Target target;
+        target.page      = part.page;
+        target.textRects = part.rects;
+        target.quote     = quote;
+        target.topLeft   = onPage(part.page, markerBeside(part.rects).topLeft());
+        const QString open = openId();
+        return open.isEmpty() ? addNote(target, {}, {}, {}) : placeAt(open, target, tr("Link note"));
+    }
+    return false;
+}
+
+void NoteLayer::markOpen(const QString &id)
+{
+    // Its text is away from the page, so the marker says which note that is.
+    for (const Entry &entry : std::as_const(m_entries)) {
+        paintMarker(entry.marker, entry.data.color);
+        if (entry.data.id == id)
+            entry.marker->setStyleSheet(entry.marker->styleSheet()
+                + QStringLiteral("QPushButton#NoteMarker { border-color: %1; }").arg(Theme::Primary.name()));
+    }
+}
+#endif

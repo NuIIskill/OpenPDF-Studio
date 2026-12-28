@@ -20,6 +20,9 @@ public:
 
 private:
     void create();
+#ifdef OPENPDF_MOBILE
+    void importFile();
+#endif
 
     QString      m_certificateId;
     QLineEdit   *m_name         { nullptr };

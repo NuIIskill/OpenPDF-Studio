@@ -55,6 +55,9 @@ public:
     bool handlePress(const QPoint &canvasPos);
     bool handleMove(const QPoint &canvasPos, const QPoint &scroll);
     bool handleRelease(const QPoint &scroll);
+#ifdef OPENPDF_MOBILE
+    void setTapInserts(bool inserts) { m_tapInserts = inserts; }
+#endif
 
     void showContextMenu(ImageAnnotation *ann, const QPoint &globalPos);
 
@@ -91,6 +94,9 @@ Q_SIGNALS:
 
 private:
     void connectAnnotation(ImageAnnotation *ann);
+#ifdef OPENPDF_MOBILE
+    void placeAround(const QImage &img, const QPoint &canvasPos);
+#endif
 
     void addEntry(int page, const QRectF &pdfBounds, const QImage &img,
                   const QRect &canvasRect = QRect(), const QList<int> &key = {});
@@ -206,6 +212,9 @@ private:
     QRubberBand *m_band { nullptr };
     bool   m_tracking { false };
     bool   m_dragging { false };
+#ifdef OPENPDF_MOBILE
+    bool m_tapInserts { true };
+#endif
     QPoint m_dragStart;
     QRect  m_dragPageRect;
 

@@ -54,3 +54,21 @@ target_sources(OpenPDFStudio PRIVATE
     ZoomController.cpp
     ZoomController.hpp
 )
+
+# Android has a touch layer of its own, see platform/android/mobile.
+if(NOT OPENPDF_MOBILE)
+    target_sources(OpenPDFStudio PRIVATE
+        DocumentTouch.cpp
+        DocumentTouch.hpp
+        HeldShift.cpp
+        HeldShift.hpp
+        MarkGrips.cpp
+        MarkGrips.hpp
+        PageFit.cpp
+        PageFit.hpp
+        PageMark.cpp
+        PageMark.hpp
+        PinchView.cpp
+        PinchView.hpp
+    )
+endif()

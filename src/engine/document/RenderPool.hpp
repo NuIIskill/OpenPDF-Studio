@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef OPENPDF_MOBILE
+#include "RenderThreads.hpp"
+#else
+
 #include <QByteArray>
 #include <QList>
 #include <QObject>
@@ -64,3 +68,5 @@ private:
     quint64           m_nextJob { 1 };
     std::atomic<int>  m_live { 0 };
 };
+
+#endif

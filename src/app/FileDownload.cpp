@@ -7,9 +7,17 @@
 #include <QNetworkRequest>
 #include <QSaveFile>
 
+#ifdef OPENPDF_MOBILE
+#include "HttpsNetwork.hpp"
+#endif
+
 FileDownload::FileDownload(QObject *parent)
     : QObject(parent)
+#ifdef OPENPDF_MOBILE
+    , m_nam(new HttpsNetwork(this))
+#else
     , m_nam(new QNetworkAccessManager(this))
+#endif
 {
 }
 

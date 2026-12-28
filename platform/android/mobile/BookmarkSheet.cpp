@@ -23,6 +23,7 @@ BookmarkSheet::BookmarkSheet(BookmarkPanel *panel, QSplitter *splitter, QWidget 
     auto *tree = panel->findChild<QTreeWidget *>();
     m_indent = tree->indentation();
     tree->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    tree->setStyleSheet(QStringLiteral("QTreeWidget::item { min-height: 40px; }"));
     tree->viewport()->installEventFilter(this);
     central->installEventFilter(this);
     panel->installEventFilter(this);

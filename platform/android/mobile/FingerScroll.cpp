@@ -11,10 +11,14 @@
 #include <QAbstractScrollArea>
 #include <QAbstractSlider>
 #include <QApplication>
+#include <QComboBox>
+#include <QContextMenuEvent>
 #include <QLineEdit>
 #include <QMouseEvent>
 #include <QScrollBar>
 #include <QScroller>
+#include <QSlider>
+#include <QStyle>
 #include <QTextEdit>
 #include <QTimer>
 
@@ -23,6 +27,7 @@
 namespace {
 
 constexpr int kHoldMs = 450;
+constexpr int kKnob   = 16;
 
 }
 
@@ -85,13 +90,24 @@ void FingerScroll::press(QWidget *widget, const QPoint &global)
     const Drags drags = FingerScroll::drags(widget);
     m_sorts = drags == Drags::AtOnce && RowDrag::listAt(widget);
     m_waits = drags == Drags::Rested && slides(widget);
-    if (drags == Drags::AtOnce)      stopSliding(widget);
-    else if (drags == Drags::Rested) m_wait->start();
+    // A list to pick from opens at the press, its menu would lie over it.
+    m_menu  = widget->contextMenuPolicy() == Qt::CustomContextMenu && !qobject_cast<QComboBox *>(widget)
+            ? widget : nullptr;
+    if (drags == Drags::AtOnce)                stopSliding(widget);
+    else if (drags == Drags::Rested || m_menu) m_wait->start();
 }
 
 void FingerScroll::rest()
 {
     if (!m_first) return;
+    if (m_menu) {
+        const QPointer<QWidget> widget = m_menu;
+        letGo();
+        Feel::pulse(Feel::Hold);
+        QContextMenuEvent menu(QContextMenuEvent::Mouse, widget->mapFromGlobal(m_from), m_from);
+        QApplication::sendEvent(widget, &menu);
+        return;
+    }
     stopSliding(m_first);
     m_waits  = false;
     m_rested = true;
@@ -128,6 +144,17 @@ bool FingerScroll::move(QWidget *widget, const QPoint &global)
     return false;
 }
 
+// The desktop's knob and groove are a few points high. Here the knob comes to the finger.
+bool FingerScroll::pull(QSlider *slider, const QMouseEvent *event)
+{
+    if (slider->orientation() != Qt::Horizontal || !slider->isEnabled()) return false;
+    slider->setSliderDown(event->type() != QEvent::MouseButtonRelease);
+    if (slider->isSliderDown())
+        slider->setSliderPosition(QStyle::sliderValueFromPosition(slider->minimum(), slider->maximum(),
+            qRound(event->position().x()) - kKnob / 2, slider->width() - kKnob));
+    return true;
+}
+
 bool FingerScroll::eventFilter(QObject *watched, QEvent *event)
 {
     switch (event->type()) {
@@ -143,9 +170,12 @@ bool FingerScroll::eventFilter(QObject *watched, QEvent *event)
         // Offered to the parents too when the widget itself does not want it.
         if (!m_first) press(widget, static_cast<QMouseEvent *>(event)->globalPosition().toPoint());
         m_letGo = nullptr;
+        if (auto *slider = qobject_cast<QSlider *>(widget)) return pull(slider, static_cast<QMouseEvent *>(event));
         return false;
     }
     case QEvent::MouseMove:
+        if (auto *slider = qobject_cast<QSlider *>(watched); slider && slider->isSliderDown())
+            return pull(slider, static_cast<QMouseEvent *>(event));
         return watched->isWidgetType()
             && move(static_cast<QWidget *>(watched), static_cast<QMouseEvent *>(event)->globalPosition().toPoint());
     case QEvent::MouseButtonRelease: {
@@ -159,6 +189,8 @@ bool FingerScroll::eventFilter(QObject *watched, QEvent *event)
             return true;
         }
         if (!watched->isWidgetType()) return false;
+        if (auto *slider = qobject_cast<QSlider *>(watched); slider && slider->isSliderDown())
+            pull(slider, static_cast<QMouseEvent *>(event));
         const bool swallow = m_letGo && watched == m_letGo;
         m_letGo = nullptr;
         m_first = nullptr;

@@ -51,6 +51,10 @@ without a matching installed font, or the Symbol or ZapfDingbats fonts. Fonts
 the document already embeds are checked too; one that lacks characters the
 document shows, or whose widths do not match its program, stops the export.
 
+Exported PDF and PDF/A files carry a trim box and a bleed box on every page
+for print shops. A page without them gets its visible area as both; boxes the
+file already has stay unchanged.
+
 Without **Compress images**, Word and OpenDocument keep pictures at their
 original resolution as PNG and the quality setting is unavailable.
 

@@ -16,6 +16,7 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScroller>
+#include <QSet>
 #include <QSize>
 
 namespace {
@@ -193,6 +194,31 @@ bool shareAmongCards(QBoxLayout *row, int room)
     return true;
 }
 
+/// Where names and fields do not fit beside each other the name goes above, only buttons stay in their row.
+void fieldsBelowNames(QGridLayout *grid, int room)
+{
+    if (grid->minimumSize().width() <= room) return;
+    struct Cell { QLayoutItem *item; int row, column, rows, columns; };
+    QList<Cell> cells;
+    QSet<int> buttonRows;
+    const int columns = grid->columnCount();
+    while (grid->count() > 0) {
+        Cell cell {};
+        grid->getItemPosition(0, &cell.row, &cell.column, &cell.rows, &cell.columns);
+        cell.item = grid->takeAt(0);
+        if (qobject_cast<QAbstractButton *>(cell.item->widget())) buttonRows.insert(cell.row);
+        cells << cell;
+    }
+    for (const Cell &cell : std::as_const(cells)) {
+        if (buttonRows.contains(cell.row)) {
+            grid->addItem(cell.item, cell.row * 2, cell.column, 1, cell.columns, cell.item->alignment());
+            continue;
+        }
+        if (auto *label = qobject_cast<QLabel *>(cell.item->widget())) label->setAlignment(Qt::AlignLeft);
+        grid->addItem(cell.item, cell.row * 2 + (cell.column > 0 ? 1 : 0), 0, 1, columns);
+    }
+}
+
 /// Boxes to tick in two columns go below each other rather than lose the end of their words.
 void listBoxes(QGridLayout *grid, int room)
 {
@@ -216,7 +242,10 @@ void squeeze(QLayout *layout, int room)
         layout->setContentsMargins(margins);
     }
     int inner = room - margins.left() - margins.right();
-    if (auto *grid = qobject_cast<QGridLayout *>(layout)) listBoxes(grid, inner);
+    if (auto *grid = qobject_cast<QGridLayout *>(layout)) {
+        listBoxes(grid, inner);
+        fieldsBelowNames(grid, inner);
+    }
     auto *box = qobject_cast<QBoxLayout *>(layout);
     bool stacked = false;
     bool rail = false;

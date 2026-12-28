@@ -1,5 +1,6 @@
 # Fails the build when a PDF can be written past the history manager (CLAUDE.md, rule 6).
 # Run as: cmake -DROOT=<source dir> -P cmake/CheckWritePaths.cmake
+cmake_minimum_required(VERSION 3.20)
 
 # Files that may use the low-level writers. Each takes a WriteGrant or writes no PDF.
 set(WRITERS

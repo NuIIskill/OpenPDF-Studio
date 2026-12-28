@@ -3,6 +3,9 @@
 #include "engine/forms/FormSpec.hpp"
 
 #include <QHash>
+#ifdef OPENPDF_MOBILE
+#  include <QIcon>
+#endif
 #include <QList>
 #include <QPointer>
 #include <QWidget>
@@ -42,6 +45,12 @@ public:
     void setHint(bool shake, bool repeat);
     void setDocumentAvailable(bool available);
     void showField(const std::optional<FormSpec> &spec, int place);
+#ifdef OPENPDF_MOBILE
+    const std::optional<FormSpec> &spec() const { return m_spec; }
+    std::optional<FormSpec::Kind> placement() const { return m_placement; }
+    QString kindName(FormSpec::Kind kind) const;
+    QIcon kindIcon(FormSpec::Kind kind) const;
+#endif
 
 Q_SIGNALS:
     void closeRequested();
@@ -51,6 +60,9 @@ Q_SIGNALS:
     void specEdited(const FormSpec &spec);
     void removeRequested();
     void kindHintSeen();
+#ifdef OPENPDF_MOBILE
+    void changed();
+#endif
 
 protected:
     void changeEvent(QEvent *event) override;
@@ -95,6 +107,9 @@ private:
     QWidget        *m_optionsBox { nullptr };
     QListWidget    *m_options { nullptr };
     QPushButton    *m_addOption { nullptr };
+#ifdef OPENPDF_MOBILE
+    QPushButton    *m_dropOption { nullptr };
+#endif
     QLineEdit      *m_exportValue { nullptr };
     QCheckBox      *m_required { nullptr };
     QCheckBox      *m_multiline { nullptr };

@@ -59,30 +59,36 @@ QString codecFromSampleEntry(const QByteArray &fourcc)
         { "hvc1", "hevc" },  { "hev1", "hevc" },
         { "av01", "av1" },   { "vp09", "vp9" },   { "vp08", "vp8" },
         { "mp4v", "mpeg4" }, { "s263", "h263" },  { "jpeg", "mjpeg" },
+        { "mp4a", "aac" },   { ".mp3", "mp3" },
     };
     for (const auto &c : kCodecs)
         if (fourcc == c.tag) return QLatin1String(c.name);
     return QString::fromLatin1(fourcc).trimmed();
 }
 
-bool readVideoTrack(QFile &file, const Box &trak, MediaFormat::Info *info)
+void readTrack(QFile &file, const Box &trak, MediaFormat::Info *info)
 {
     const Box mdia = findBox(file, "mdia", trak.payloadStart, trak.payloadEnd);
-    if (mdia.type.isEmpty()) return false;
+    if (mdia.type.isEmpty()) return;
     const Box minf = findBox(file, "minf", mdia.payloadStart, mdia.payloadEnd);
-    if (minf.type.isEmpty()) return false;
+    if (minf.type.isEmpty()) return;
 
-    if (findBox(file, "vmhd", minf.payloadStart, minf.payloadEnd).type.isEmpty())
-        return false;
+    const auto holds = [&](const char *header) {
+        return !findBox(file, header, minf.payloadStart, minf.payloadEnd).type.isEmpty();
+    };
+    const bool video = holds("vmhd");
+    QString *codec = video ? &info->videoCodec : holds("smhd") ? &info->audioCodec : nullptr;
+    if (!codec || !codec->isEmpty()) return;
     const Box stbl = findBox(file, "stbl", minf.payloadStart, minf.payloadEnd);
-    if (stbl.type.isEmpty()) return false;
+    if (stbl.type.isEmpty()) return;
     const Box stsd = findBox(file, "stsd", stbl.payloadStart, stbl.payloadEnd);
-    if (stsd.type.isEmpty()) return false;
+    if (stsd.type.isEmpty()) return;
 
-    if (!file.seek(stsd.payloadStart + 8)) return false;
+    if (!file.seek(stsd.payloadStart + 8)) return;
     const QByteArray entry = file.read(16);
-    if (entry.size() < 16) return false;
-    info->videoCodec = codecFromSampleEntry(entry.mid(4, 4));
+    if (entry.size() < 16) return;
+    *codec = codecFromSampleEntry(entry.mid(4, 4));
+    if (!video) return;
 
     const Box tkhd = findBox(file, "tkhd", trak.payloadStart, trak.payloadEnd);
     if (!tkhd.type.isEmpty() && file.seek(tkhd.payloadEnd - 8)) {
@@ -94,7 +100,6 @@ bool readVideoTrack(QFile &file, const Box &trak, MediaFormat::Info *info)
             if (w > 0 && h > 0) info->size = QSize(w, h);
         }
     }
-    return true;
 }
 
 void readMp4(QFile &file, MediaFormat::Info *info)
@@ -121,9 +126,21 @@ void readMp4(QFile &file, MediaFormat::Info *info)
     while (at + 8 <= moov.payloadEnd) {
         const Box box = readBox(file, at, moov.payloadEnd);
         if (box.type.isEmpty()) break;
-        if (box.type == "trak" && readVideoTrack(file, box, info)) return;
+        if (box.type == "trak") readTrack(file, box, info);
         at = box.payloadEnd;
     }
+}
+
+// A transport stream starts every packet with 0x47; m2ts puts a time stamp before it.
+bool isTransportStream(const QByteArray &head)
+{
+    const auto synced = [&head](int start, int packet) {
+        for (int i = 0; i < 3; ++i)
+            if (head.size() <= start + i * packet || head.at(start + i * packet) != 0x47)
+                return false;
+        return true;
+    };
+    return synced(0, 188) || synced(4, 192);
 }
 
 QString containerFromSignature(const QByteArray &head)
@@ -136,6 +153,7 @@ QString containerFromSignature(const QByteArray &head)
     if (head.startsWith("FLV"))  return QStringLiteral("flv");
     if (head.startsWith(QByteArray::fromHex("000001BA"))
      || head.startsWith(QByteArray::fromHex("000001B3"))) return QStringLiteral("mpeg");
+    if (isTransportStream(head)) return QStringLiteral("mpeg-ts");
     return QString();
 }
 
@@ -146,9 +164,15 @@ bool MediaFormat::Info::videoIsH264() const
     return videoCodec == QLatin1String("h264");
 }
 
+bool MediaFormat::Info::soundIsCommon() const
+{
+    return audioCodec.isEmpty() || audioCodec == QLatin1String("aac")
+        || audioCodec == QLatin1String("mp3");
+}
+
 bool MediaFormat::Info::playsEverywhere() const
 {
-    return readable && container == QLatin1String("mp4") && videoIsH264();
+    return readable && container == QLatin1String("mp4") && videoIsH264() && soundIsCommon();
 }
 
 MediaFormat::Info MediaFormat::inspect(const QString &path)
@@ -159,7 +183,7 @@ MediaFormat::Info MediaFormat::inspect(const QString &path)
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) return info;
 
-    const QByteArray head = file.read(16);
+    const QByteArray head = file.read(512);
     const QString container = containerFromSignature(head);
     if (container.isEmpty()) return info;
 

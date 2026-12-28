@@ -9,6 +9,9 @@
 #include "engine/edit/InkMetrics.hpp"
 #include "app/SafeWrite.hpp"
 #include "ui/view/DocumentInfoLoader.hpp"
+#ifndef OPENPDF_MOBILE
+#include "ui/view/DocumentTouch.hpp"
+#endif
 #include "ui/view/ProtectionLayer.hpp"
 #include "ui/view/ImageAnnotation.hpp"
 #include "ui/view/AnnotationLoader.hpp"
@@ -33,6 +36,9 @@
 #include "ui/view/SmoothScroll.hpp"
 #include "ui/view/ZoomController.hpp"
 #include "ui/view/TextSelectionController.hpp"
+#ifndef OPENPDF_MOBILE
+#include "ui/widgets/FingerScroll.hpp"
+#endif
 #include "ui/widgets/PasswordDialog.hpp"
 
 #include <QFileInfo>
@@ -84,6 +90,9 @@ DocumentView::DocumentView(QWidget *parent)
 void DocumentView::buildCanvas()
 {
     setObjectName(QStringLiteral("DocumentView"));
+#ifndef OPENPDF_MOBILE
+    FingerScroll::leaveOut(this);
+#endif
     setFrameShape(QFrame::NoFrame);
     setWidgetResizable(true);
     setAlignment(Qt::AlignCenter);
@@ -288,6 +297,9 @@ void DocumentView::createEditor()
 {
     m_session     = new EditSession();
     m_editorFrame = new TextBoxFrame(m_canvas);
+#ifndef OPENPDF_MOBILE
+    new DocumentTouch(this, m_editorFrame);
+#endif
     connect(m_editorFrame, &TextBoxFrame::committed, this, &DocumentView::commitCurrentEdit);
     connect(m_editorFrame, &TextBoxFrame::cancelled,  this, &DocumentView::cancelCurrentEdit);
     connect(m_editorFrame, &TextBoxFrame::changed, this, [this]() {
@@ -417,6 +429,12 @@ DocumentView::~DocumentView()
 
     m_undoStack->disconnect(this);
 
+    // The layers watch the canvas and must let go of it while the view is still whole.
+    qDeleteAll(std::exchange(m_overlays, {}));
+    delete m_signaturePlacement;
+    delete m_linkLayer;
+    delete m_noteLayer;
+
     delete m_ocrEngine;
 
     delete m_session;
@@ -433,14 +451,29 @@ void DocumentView::setEditMode(bool on)
     else if (m_tool == Tool::Text) m_edit.readScansNear(currentPage());
 }
 
-#ifdef OPENPDF_MOBILE
+void DocumentView::zoomAt(int percent, const QPoint &viewportAnchor)
+{
+    m_zoomCtl->zoomAt(percent, viewportAnchor);
+}
+
 bool DocumentView::scanUnread(int page) const
 {
     const PdfBackend *backend = m_src->backend();
     return backend && m_src->worker() && m_ocrEngine && m_ocrEngine->isReady() && !backend->hasScanText(page)
         && (!backend->hasSelectableText(page) || backend->scanBelowText(page));
 }
-#endif
+
+std::optional<QPoint> DocumentView::gripNear(const QPoint &canvasPos, int reach) const
+{
+    for (const PageOverlay *overlay : m_overlays)
+        if (const auto grip = overlay->gripNear(canvasPos, reach)) return grip;
+    return {};
+}
+
+void DocumentView::keepClear(int belowHeight)
+{
+    if (viewportMargins().bottom() != belowHeight) setViewportMargins(0, 0, 0, belowHeight);
+}
 
 QRectF DocumentView::editBounds() const
 {
@@ -554,6 +587,14 @@ void DocumentView::commitCurrentEdit(const QString &newText)
 {
     keepScroll([this, &newText] { m_edit.commit(newText); });
 }
+
+#ifdef OPENPDF_MOBILE
+void DocumentView::finishTyping()
+{
+    if (m_editorFrame->isVisible()) commitCurrentEdit(m_editorFrame->currentText());
+    m_formLayer->finishTyping();
+}
+#endif
 
 void DocumentView::cancelCurrentEdit()
 {

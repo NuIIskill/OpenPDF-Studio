@@ -47,6 +47,7 @@ public:
     void setDocument(const QString &path) override;
     void setActiveTool(const QString &toolId) override;
     void relayout() override;
+    std::optional<QPoint> gripNear(const QPoint &canvasPos, int reach) const override;
     QString stateKey() const override;
     QByteArray state() const override;
     void restoreState(const QByteArray &state) override;
@@ -57,6 +58,9 @@ public:
     QString addField(FormSpec::Kind kind, int page, const QRectF &bounds, const QString &group);
     void removeField(const QString &field);
     bool hasField(const QString &field) const;
+#ifdef OPENPDF_MOBILE
+    void finishTyping() { commitEditor(false); }
+#endif
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;

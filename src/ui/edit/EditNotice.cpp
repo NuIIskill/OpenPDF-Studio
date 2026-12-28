@@ -56,7 +56,7 @@ EditNotice::EditNotice(QWidget *host)
 #endif
     row->addWidget(m_text, 1);
 
-    m_action = new QPushButton(tr("Add-on Packages"), this);
+    m_action = new QPushButton(this);
     m_action->setObjectName(QStringLiteral("EditNoticeNever"));
     m_action->setCursor(Qt::PointingHandCursor);
     m_action->setFlat(true);
@@ -66,24 +66,24 @@ EditNotice::EditNotice(QWidget *host)
         AddOns::open(this);
     });
 
-    auto *never = new QPushButton(tr("Don't show again"), this);
-    never->setObjectName(QStringLiteral("EditNoticeNever"));
-    never->setCursor(Qt::PointingHandCursor);
-    never->setFlat(true);
-    buttons->addWidget(never, 0, Qt::AlignVCenter);
-    connect(never, &QPushButton::clicked, this, [this]() {
+    m_never = new QPushButton(this);
+    m_never->setObjectName(QStringLiteral("EditNoticeNever"));
+    m_never->setCursor(Qt::PointingHandCursor);
+    m_never->setFlat(true);
+    buttons->addWidget(m_never, 0, Qt::AlignVCenter);
+    connect(m_never, &QPushButton::clicked, this, [this]() {
         AppSettings().setNoticeHidden(keyOf(m_kind), true);
         hide();
     });
 
-    auto *close = new QToolButton(this);
-    close->setObjectName(QStringLiteral("EditNoticeClose"));
-    close->setText(QStringLiteral("×"));
-    close->setToolTip(tr("Close"));
-    close->setCursor(Qt::PointingHandCursor);
-    close->setAutoRaise(true);
-    row->addWidget(close, 0, Qt::AlignTop);
-    connect(close, &QToolButton::clicked, this, &QWidget::hide);
+    m_close = new QToolButton(this);
+    m_close->setObjectName(QStringLiteral("EditNoticeClose"));
+    m_close->setText(QStringLiteral("×"));
+    m_close->setCursor(Qt::PointingHandCursor);
+    m_close->setAutoRaise(true);
+    row->addWidget(m_close, 0, Qt::AlignTop);
+    connect(m_close, &QToolButton::clicked, this, &QWidget::hide);
+    retranslateUi();
 
     m_hold = new QTimer(this);
     m_hold->setSingleShot(true);
@@ -92,6 +92,13 @@ EditNotice::EditNotice(QWidget *host)
 
     host->installEventFilter(this);
     hide();
+}
+
+void EditNotice::retranslateUi()
+{
+    m_action->setText(tr("Add-on Packages"));
+    m_never->setText(tr("Don't show again"));
+    m_close->setToolTip(tr("Close"));
 }
 
 QString EditNotice::keyOf(Kind kind)

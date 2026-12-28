@@ -21,6 +21,9 @@ NoteColorRow *NotesPanel::makeColorRow(QWidget *parent)
     });
     row->setMixedColor(m_mixedColor);
     connect(row, &NoteColorRow::mixed, this, [this](const QColor &color) { m_mixedColor = color; });
+#ifdef OPENPDF_MOBILE
+    connect(row, &NoteColorRow::mixed, this, &NotesPanel::keepColor);
+#endif
     connect(row, &NoteColorRow::dropped, this, &NotesPanel::colorDropped);
     connect(row, &NoteColorRow::removed, this, [this](int slot) {
         if (slot < 0 || slot >= m_palette.size()) return;
@@ -45,6 +48,9 @@ NoteColorRow *NotesPanel::makeColorRow(QWidget *parent)
 void NotesPanel::setHints(bool colorHint, bool draftNudge, bool repeat)
 {
     m_colorHint = colorHint;
+#ifdef OPENPDF_MOBILE
+    m_colorHint = repeat = false;  // it tells how colors are dragged
+#endif
     m_hintStage = 1;
     m_draftNudge = draftNudge;
     m_repeatHints = repeat;

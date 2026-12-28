@@ -99,8 +99,18 @@ DocumentWorker::DocumentWorker(PdfBackend *backend)
 
 DocumentWorker::~DocumentWorker()
 {
+#ifdef OPENPDF_MOBILE
+    // The worker's thread still asks for the pool, so it goes out of its sight first.
+    RenderPool *pool = nullptr;
+    {
+        std::lock_guard lock(m_mutex);
+        std::swap(pool, m_pool);
+    }
+    delete pool;
+#else
     delete m_pool;
     m_pool = nullptr;
+#endif
     {
         std::lock_guard lock(m_mutex);
         m_quit = true;
@@ -374,7 +384,11 @@ void DocumentWorker::runRender(const Render &render, quint64 generation)
     if (image.isNull() || m_cancelRender) return;
     const int ms = int(clock.elapsed());
     // Pages this slow make the document worth rendering in parallel.
+#ifdef OPENPDF_MOBILE
+    constexpr int kSlowRenderMs = 50;
+#else
     constexpr int kSlowRenderMs = 120;
+#endif
     if (ms >= kSlowRenderMs && ++m_slowRenders == 2)
         QMetaObject::invokeMethod(this, [this] { useHelpers(); }, Qt::QueuedConnection);
     post(generation, [this, render, image, ms] {

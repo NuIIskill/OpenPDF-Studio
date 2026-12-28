@@ -675,6 +675,8 @@ QVariant InlineEditor::inputMethodQuery(Qt::InputMethodQuery query) const
 #ifdef OPENPDF_MOBILE
     if (usesEngineLayout() && query == Qt::ImAnchorRectangle)
         return caretRectPx(textCursor().anchor()).translated(viewport()->pos());
+    // Asked several times per key; Qt would put together data for the clipboard for it.
+    if (query == Qt::ImCurrentSelection && !textCursor().hasSelection()) return QString();
 #endif
     return QTextEdit::inputMethodQuery(query);
 }

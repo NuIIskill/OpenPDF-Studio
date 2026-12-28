@@ -5,6 +5,7 @@
 #  include "Logo.hpp"
 #  include "Notices.hpp"
 #endif
+#include "ui/theme/Theme.hpp"
 
 #include <QAbstractButton>
 #include <QLabel>
@@ -22,11 +23,12 @@ QWidget *SettingsPanel::buildAboutPage()
 #ifdef OPENPDF_MOBILE
     auto *logo = new Logo(page);
 #else
-    auto *logo = new QLabel(QStringLiteral("O"), page);
+    auto *logo = new QLabel(page);
 #endif
     logo->setObjectName(QStringLiteral("AppLogo"));
     logo->setFixedSize(56, 56);
-    logo->setAlignment(Qt::AlignCenter);
+    logo->setPixmap(Theme::renderSvg(QStringLiteral("openpdf-studio"), Qt::white, 56,
+                                     logo->devicePixelRatioF()));
     vbox->addWidget(logo, 0, Qt::AlignHCenter);
     vbox->addSpacing(8);
 

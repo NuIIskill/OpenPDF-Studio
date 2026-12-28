@@ -76,17 +76,20 @@ private:
     void markOn();
     void pullPage();
     bool takesFinger(const QPointF &at) const;
+    QPointF aimed(const QPointF &at) const;
 
     void mark(const QPointF &at);
     QPointF speed() const;
     void glide();
     void scrollBy(const QPointF &by);
+    QWidget *typedInto() const;
     void showCaret();
     void moveHandle();
 
     DocumentView     *m_view  { nullptr };
     State             m_state { State::Idle };
     QPointF           m_start;
+    QPointF           m_aim;  // what the finger means there
     QPointF           m_last;
     QPointF           m_rest;
     QPointF           m_speed;

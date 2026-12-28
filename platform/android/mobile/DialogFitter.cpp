@@ -12,9 +12,12 @@
 #include <QComboBox>
 #include <QDialog>
 #include <QEvent>
+#include <QFileDialog>
 #include <QInputDialog>
+#include <QInputMethod>
 #include <QLayout>
 #include <QMessageBox>
+#include <QPointer>
 #include <QScreen>
 #include <QScrollArea>
 #include <QTextEdit>
@@ -50,7 +53,8 @@ DialogFitter::DialogFitter(QObject *parent)
             if (open && !QApplication::activePopupWidget()) open->activateWindow();
         });
     });
-    // Turning the screen leaves an open dialog another shape.
+    // Turning the screen leaves an open dialog another shape, and so does the keyboard
+    // before Android 15, which makes the screen smaller there.
     connect(qApp->primaryScreen(), &QScreen::availableGeometryChanged, this, [this]() {
         for (QWidget *window : QApplication::topLevelWidgets())
             if (auto *dialog = qobject_cast<QDialog *>(window); dialog && dialog->isVisible()) refit(dialog);
@@ -70,6 +74,13 @@ bool DialogFitter::eventFilter(QObject *watched, QEvent *event)
             fit(dialog);
             DialogLook::dress(dialog);
         }
+    } else if (event->type() == QEvent::Hide) {
+        // With Android's picker closed Qt takes its window for inactive, and nothing gets the focus.
+        if (auto *picker = qobject_cast<QFileDialog *>(watched); picker && picker->parentWidget())
+            QTimer::singleShot(0, picker->parentWidget()->window(), [below = picker->parentWidget()->window()]() {
+                QWidget *open = QApplication::activeModalWidget();
+                if (!QApplication::activeWindow()) QApplication::setActiveWindow(open ? open : below);
+            });
     }
     return QObject::eventFilter(watched, event);
 }
@@ -99,7 +110,14 @@ void DialogFitter::fit(QDialog *dialog)
 
 void DialogFitter::refit(QDialog *dialog)
 {
+    const QPointer<QWidget> field = dialog->focusWidget();
+    const bool typing = field && field->hasFocus() && field->testAttribute(Qt::WA_InputMethodEnabled);
     fit(dialog);
+    // Content that slides from now on has lost the focus, and with it the keyboard.
+    if (typing && field && !field->hasFocus()) {
+        field->setFocus();
+        QGuiApplication::inputMethod()->show();
+    }
     if (dialog->property("squeezed").toBool() || isQuestion(dialog)) return;
     QRect place = dialog->rect();
     place.moveCenter(dialog->screen()->availableGeometry().center());

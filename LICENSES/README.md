@@ -38,17 +38,19 @@ RPM `License:` field says.
 - `GPL-3.0.txt` - the GNU General Public License v3, verbatim.
 - `OPENPDF-COMMERCIAL.txt` - the commercial option for the Core.
 - `OPENPDF-BUSINESS.txt` - the license of the source-available components.
-- `TESSERACT.txt` - Tesseract, its language data and Leptonica, as shipped in the Windows packages.
+- `TESSERACT.txt` - Tesseract, its language data and Leptonica; the Windows packages ship all of it, DEB and AppImage the two libraries.
+- `LGPL-3.0.txt` - the license of Qt, shipped in every package but the RPM.
 - `FFMPEG.txt` - FFmpeg, shipped as ffmpeg.exe in the Windows packages.
 
 ## Third-party dependencies
 
-None of these is vendored except nanosvg and Monocypher; the rest are linked
-from the system.
+None of these is vendored except nanosvg and Monocypher. PDFium is shipped with
+every package. The RPM links the rest from the system; the DEB, the AppImage and
+the Windows packages bring them as separate shared libraries.
 
 | Component | License | Notes |
 | --- | --- | --- |
-| Qt 6 (Core, Widgets, Gui, PrintSupport) | LGPL-3.0-or-later | dynamically linked, open-source edition |
+| Qt 6 (Core, Gui, Widgets, Network, PrintSupport, Multimedia with its FFmpeg libraries) | LGPL-3.0-or-later (FFmpeg LGPL-2.1-or-later) | dynamically linked, open-source edition; text in `LGPL-3.0.txt` |
 | PDFium (+ FreeType, libjpeg-turbo, lcms, OpenJPEG, libpng, zlib, ICU, AGG 2.3, abseil, simdutf, fast_float) | BSD-3-Clause and other permissive licenses | the PDF engine; complete collection in `PDFIUM.txt` |
 | qpdf | Apache-2.0 | optional, vector PDF save and export options |
 | Tesseract (+ Leptonica) | Apache-2.0 / BSD-2-Clause | optional, OCR; texts in `TESSERACT.txt` |

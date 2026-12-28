@@ -28,6 +28,9 @@ Q_SIGNALS:
     void closeRequested();
     void regionActivated(int index);
     void removeRequested(int index);
+#ifdef OPENPDF_MOBILE
+    void regionsShown(const QList<int> &pages, int selected);
+#endif
 
 protected:
     void changeEvent(QEvent *event) override;

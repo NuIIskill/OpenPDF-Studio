@@ -32,6 +32,7 @@ modules/rich-media/
   engine/
     MediaAsset.hpp         a find: page, rect, name, MIME, object number
     MediaScanner.*         qpdf: /RichMedia, /Screen + Rendition, /Movie
+    MediaPageSpace.*       PDF user space to the page as shown: CropBox, /Rotate
     MediaExtractor.*       the bytes onto disk, on click rather than on open
     MediaSpec.hpp          an insert: source, poster, trigger, playback, place
     MediaSession.*         what is inserted or dropped but not yet saved
@@ -123,6 +124,16 @@ into `/FlashVars` that it resolves from its own installation and does not embed,
 and it puts the file into `/EF` under both `/F` and `/UF`. The first is a
 promise nobody here can keep; the second is redundant.
 
+*Loop* and *Autoplay* are `loop=true` and `autoPlay=true` in `/FlashVars` and
+are read back from there. The poster is turned against `/Rotate`, so it stands
+upright on a turned page.
+
+When reading, a `/RichMedia` annotation can hold several assets. The one its
+`source=` names is taken, then the first media file; a Flash player or a 3D
+model is never offered as the video, and an annotation with nothing else shows
+no frame. A `/Screen` is followed through `/A`, `/AA`, `/Next` and selector
+renditions.
+
 The `/AP` appearance stream is not decoration. PDFium draws it, and so does
 every other viewer. Without it the place a video sits is a white hole in
 anything that cannot play the video.
@@ -136,7 +147,8 @@ stream that is already H.264 is only repackaged; on Windows Media Foundation
 encodes the same thing). The question put to the user
 is about reach, not about one product: naming a single viewer would be both
 narrower and less true. Without an encoder the user is told what will happen
-and can embed anyway.
+and can embed anyway. The sound counts too: H.264 with anything but AAC, such
+as Opus, is offered for conversion, and so is an MPEG transport stream.
 
 Two rules the code keeps:
 
@@ -145,7 +157,7 @@ Two rules the code keeps:
   that follows addresses out of a stranger's document betrays its reader.
 - Nothing starts by itself. `/RichMediaSettings /Activation /Condition` is
   written as `/XA` (on click) unless the user asks for `/PO`, and the reading
-  side never auto-plays.
+  view never auto-plays. The presentation does, see below.
 
 **Inserting** works like the image tool: drag a frame on the page and the
 file dialog opens; the new medium takes the panel's options and is selected.
@@ -193,6 +205,21 @@ or do not play. The careful answer is the preset one, and trust
 lasts for the session and covers exactly that document. Media the user has just
 inserted is exempt; they picked the file a moment ago.
 
+**Presenting (F5).** `PresentationWindow` is a `PageCanvas` with overlays of
+its own, so the media layer places and plays there as it does in the view.
+`PageOverlay::present()` tells the layer that it is being presented and hands it
+the view's layer, from which it takes the trust decision and which media the
+user has just inserted. A medium set to start with the page or to autoplay
+starts when its page appears, one per page and only in the built-in player; the
+trust question for it comes once, before the first page. Everything else plays
+on click. Turning the page stops the player, and a player that started by itself
+takes no keys, so the arrow keys keep turning pages.
+
+**Closing the player.** Escape, the cross in the bar and the right-click menu
+close it; the menu is the way out for a mouse when the controls are hidden. In
+the presentation the first Escape closes a clicked player, the next one ends
+the presentation.
+
 **Two engines, chosen at compile time.** `PlayerEngine::create()` returns Qt
 Multimedia everywhere and a Windows engine on Windows. The frame above them is
 the same: transport bar, poster, geometry. An engine that hands over pictures
@@ -230,6 +257,9 @@ picture over the toolbar because it may take a native window that knows nothing
 about the scroll area's clip. Converting once per frame and scaling lazily
 while painting keeps the cost off the paint path.
 
+A playback counts as failed when no picture arrives in time. A medium without
+video is judged by its position instead, or sound would be stopped.
+
 When an engine does give up, the dialog names what the file actually is and
 offers two ways on that the user picks: a 1080p copy, made the same way as a
 conversion and played in the program, or the system player. The copy exists only for playback;
@@ -242,13 +272,18 @@ of playing it; `Delete` and the context menu remove it. A medium that is
 already in the document cannot disappear before the next save, so its frame
 switches to covering the spot in the page's own colour, sampled from the
 rendered page around it: the same approach the Core uses for text that has
-been deleted but not yet written out.
+been deleted but not yet written out. Both ways of deleting ask the document's
+permissions first.
 
 The selected frame's eight handles resize it, and dragging its body moves it.
 While an existing medium is selected, its page appearance scales with the
 frame on a transparent editing layer. Moving or resizing therefore never
 covers the PDF page with a synthetic background. Posters fill their frame by
-cropping excess image area instead of adding dark bars.
+cropping excess image area instead of adding dark bars. A saved medium keeps its
+poster when it is moved: the layer renders it from the file.
+
+An inserted file is read when the document is saved. If it was moved or deleted
+by then, `writeProblem()` names it and its page, and nothing is written.
 
 Media changes, including removal, use `MediaLayer::noteChanged()` and
 `PageOverlay::reportChange()` to enter the document history. `state()` and
@@ -256,7 +291,6 @@ Media changes, including removal, use `MediaLayer::noteChanged()` and
 
 ### Not built yet
 
-- Presentation mode plays nothing; the poster is what the projector shows.
 - The export dialog has no "keep or drop media" option.
 
 ## What belongs here

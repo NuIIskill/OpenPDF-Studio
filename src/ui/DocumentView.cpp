@@ -25,6 +25,7 @@
 #include "ui/view/ZoomController.hpp"
 #include "ui/view/TextSelectionController.hpp"
 #include "ui/widgets/ContextMenu.hpp"
+#include "ui/widgets/Finger.hpp"
 #include "ui/widgets/PasswordDialog.hpp"
 
 #include <QFileInfo>
@@ -66,11 +67,6 @@
 void DocumentView::setZoom(int percent)
 {
     m_zoomCtl->setZoom(percent);
-}
-
-void DocumentView::zoomAt(int percent, const QPoint &viewportAnchor)
-{
-    m_zoomCtl->zoomAt(percent, viewportAnchor);
 }
 
 void DocumentView::zoomSharply(int percent)
@@ -329,6 +325,7 @@ void DocumentView::retranslateUi()
 {
     m_dropHint->setText(tr("Drop a document here or click a tab to open"));
     if (m_find) m_find->retranslateUi();
+    if (m_editNotice) m_editNotice->retranslateUi();
 }
 
 void DocumentView::refreshTheme()
@@ -416,6 +413,11 @@ void DocumentView::repositionPageOverlays()
     m_drawingLayer->relayout();
     for (PageOverlay *overlay : std::as_const(m_overlays))
         overlay->relayout();
+#ifdef OPENPDF_MOBILE
+    // Every rendered tile leads here; styling and breaking the text anew for each held up typing.
+    if (m_layout) m_layout->activate();
+    if (m_edit.framePlaced()) return;
+#endif
     repositionEditorFrame();
 }
 
@@ -607,7 +609,8 @@ bool DocumentView::pressOnPage(QMouseEvent *me, const QPoint &cvsPos, bool textT
         // The room for fingers around the open box may lie over other text.
         const QRect box = m_editorFrame->innerCanvasRect().toAlignedRect();
 #else
-        const QRect box = m_editorFrame->geometry();
+        // A finger beside the text of the open box may mean the text below it.
+        const QRect box = Finger::is(me) ? m_editorFrame->innerCanvasRect().toAlignedRect() : m_editorFrame->geometry();
 #endif
         if (m_editorFrame->isVisible() && box.contains(cvsPos))
             return false;
@@ -620,6 +623,10 @@ bool DocumentView::pressOnPage(QMouseEvent *me, const QPoint &cvsPos, bool textT
         return true;
     }
 
+#ifdef OPENPDF_MOBILE
+    // A tap beside a selected image only lets go of it.
+    m_imageLayer->setTapInserts(!qobject_cast<ImageAnnotation *>(QApplication::focusWidget()));
+#endif
     setFocus(Qt::MouseFocusReason);
     switch (m_tool) {
     case Tool::Image:

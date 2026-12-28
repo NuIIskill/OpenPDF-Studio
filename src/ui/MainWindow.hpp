@@ -42,6 +42,7 @@ public:
     [[nodiscard]] RightSidebar *rightSidebar() const { return m_rightSidebar; }
 #ifdef OPENPDF_MOBILE
     void saveAs() { onSaveAs(); }
+    void startPresentation() { onStartPresentation(); }
     int  tabOf(const QString &path) const;
 #endif
     [[nodiscard]] StatusBar    *statusBar()    const { return m_statusBar;    }

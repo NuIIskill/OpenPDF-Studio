@@ -11,6 +11,9 @@ public:
     using QMenu::addAction;
     QAction *addAction(const char *icon, const QString &text);
     QAction *addDangerAction(const char *icon, const QString &text);
+#ifdef OPENPDF_MOBILE
+    QAction *exec(const QPoint &global);  // only with what can be done now
+#endif
 
 protected:
     void initStyleOption(QStyleOptionMenuItem *option, const QAction *action) const override;

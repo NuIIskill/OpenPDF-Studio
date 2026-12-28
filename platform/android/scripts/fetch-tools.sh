@@ -48,7 +48,8 @@ fi
 
 # --- Qt for Android (archives of the official online repository) ---
 for abi in "${ABIS[@]}"; do
-    [ -f "$TC/qt/$QT_VERSION/android_$abi/lib/cmake/Qt6/qt.toolchain.cmake" ] && continue
+    [ -f "$TC/qt/$QT_VERSION/android_$abi/lib/cmake/Qt6/qt.toolchain.cmake" ] \
+        && ls "$TC/qt/$QT_VERSION/android_$abi/plugins/imageformats/"*qtiff* >/dev/null 2>&1 && continue
     echo "==> Qt $QT_VERSION android_$abi"
     repo="https://download.qt.io/online/qtsdkrepository/all_os/android/qt6_${QT_TAG}/qt6_${QT_TAG}_${abi}"
     pkgdir="$repo"
@@ -60,7 +61,8 @@ abi, tag = sys.argv[2], sys.argv[3]
 for p in root.iter('PackageUpdate'):
     name = p.findtext('Name')
     files = [f.strip() for f in (p.findtext('DownloadableArchives') or '').split(',') if f.strip()]
-    if name != f'qt.qt6.{tag}.android_{abi}':
+    # TIFF and WebP come as an add-on of their own.
+    if name not in (f'qt.qt6.{tag}.android_{abi}', f'qt.qt6.{tag}.addons.qtimageformats.android_{abi}'):
         continue
     for f in files:
         if f.startswith(('qtbase', 'qtsvg', 'qtimageformats')):

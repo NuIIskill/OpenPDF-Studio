@@ -8,6 +8,9 @@
 #include "ui/sign/SignerTrust.hpp"
 #include "ui/theme/Theme.hpp"
 #include "ui/view/DocumentInfoLoader.hpp"
+#ifdef OPENPDF_MOBILE
+#include "DocumentPlace.hpp"
+#endif
 
 #include <QApplication>
 #include <QGraphicsDropShadowEffect>
@@ -248,6 +251,12 @@ QWidget *fileRow(const QString &name, const QString &path, QWidget *parent)
     auto *names = new QVBoxLayout;
     names->setSpacing(2);
     names->addWidget(textLabel(name, "InfoFileName", file));
+#ifdef OPENPDF_MOBILE
+    if (path.isEmpty()) {
+        row->addLayout(names, 1);
+        return file;
+    }
+#endif
     QLabel *where = textLabel(QString(), "InfoFilePath", file);
     where->setWordWrap(false);
     where->setText(where->fontMetrics().elidedText(path, Qt::ElideMiddle, cardWidth(parent->window()) - 90));
@@ -429,6 +438,9 @@ InfoCenter::InfoCenter(DocumentView *view, QWidget *host, QWidget *anchor,
     m_scroll->setObjectName(QStringLiteral("InfoCenterScroll"));
     m_scroll->setFrameShape(QFrame::NoFrame);
     m_scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+#ifdef OPENPDF_MOBILE
+    m_scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+#endif
     m_scroll->setWidgetResizable(true);
     root->addWidget(m_scroll);
 
@@ -466,7 +478,11 @@ void InfoCenter::rebuild()
         });
     };
 
+#ifdef OPENPDF_MOBILE
+    const QString shownPath = DocumentPlace::of(m_view->currentFile().isEmpty() ? info.path : m_view->currentFile());
+#else
     const QString shownPath = m_view->currentFile().isEmpty() ? info.path : m_view->currentFile();
+#endif
     m_rows->addWidget(fileRow(m_view->displayName(), shownPath, m_body));
     m_rows->addWidget(generalSection(info, m_view->pageCount(), m_body));
 

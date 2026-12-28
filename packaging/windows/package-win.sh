@@ -80,6 +80,14 @@ INI
 SIZE="$(du -sh "$APP_DIR" | cut -f1)"
 echo "==> Staging: $APP_DIR ($SIZE)"
 
+# A missing or outdated DLL only shows when Windows loads the program, so
+# nothing is built from a staging whose imports do not all resolve.
+echo "==> Checking imports"
+python3 "$ROOT/packaging/windows/check-imports.py" "$APP_DIR" \
+        /usr/x86_64-w64-mingw32/sys-root/mingw/bin \
+        "$ROOT/third_party/mingw64/bin" "$ROOT/third_party/pdfium/win-x64/bin" \
+    || { echo "ERROR: this package would not start on Windows, no ZIP or setup built"; exit 1; }
+
 # ── 2. Portable ZIP ───────────────────────────────────────────────────────────
 PORTABLE_ZIP="$DIST_DIR/OpenPDF-Studio-$VERSION-win64-portable.zip"
 rm -f "$PORTABLE_ZIP"

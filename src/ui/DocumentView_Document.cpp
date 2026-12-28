@@ -30,6 +30,9 @@
 #include "ui/view/ZoomController.hpp"
 #include "ui/view/TextSelectionController.hpp"
 #include "ui/widgets/PasswordDialog.hpp"
+#ifdef OPENPDF_MOBILE
+#include "FileAccess.hpp"
+#endif
 
 #include <QFile>
 #include <QEventLoop>
@@ -471,6 +474,13 @@ void DocumentView::writeRecoveryCopyInBackground(const QString &path,
     m_src->worker()->writeCopy(WriteGrant(staging), session);
 }
 
+QString DocumentView::saveRefusal() const
+{
+    for (const PageOverlay *overlay : std::as_const(m_overlays))
+        if (const QString problem = overlay->writeProblem(); !problem.isEmpty()) return problem;
+    return m_writeGate.refusal();
+}
+
 bool DocumentView::hasEditsBesideSignatures() const
 {
     if (m_journal.hasUnsavedSessionEdits() || m_bookmarksDirty) return true;
@@ -511,6 +521,10 @@ bool DocumentView::detachSourceFrom(const QString &saveTarget)
     }
 
     m_journal.contentMoved();
+#ifdef OPENPDF_MOBILE
+    // Should this save fail, the next one still goes to the user's file.
+    m_journal.movedAside(original);
+#endif
     resetContentProvider();
     return true;
 }
@@ -650,9 +664,19 @@ bool DocumentView::resumeTimeline(const QString &archive, const QString &target)
     }
 
     const DocumentHistory::DocumentState now = entries[timeline->current].state;
+#ifdef OPENPDF_MOBILE
+    const bool saved = entries[timeline->current].kind == DocumentHistory::Kind::Saved;
+#endif
     m_journal.resume(std::move(*timeline), archive);
     const DocumentJournal::RestoreGuard guard = m_journal.restoring();
     applyState(now);
+#ifdef OPENPDF_MOBILE
+    // Android ends the app all the time. Closing what was saved before must not ask to save it.
+    if (saved) {
+        m_journal.resumedAsSaved();
+        m_unsent = FileAccess::isUnsent(target);
+    }
+#endif
     return true;
 }
 

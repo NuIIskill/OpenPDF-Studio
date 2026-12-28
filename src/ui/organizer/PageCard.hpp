@@ -1,6 +1,10 @@
 #pragma once
 
 #include "ui/theme/Theme.hpp"
+#include "ui/widgets/Finger.hpp"
+#ifndef OPENPDF_MOBILE
+#include "ui/widgets/FingerScroll.hpp"
+#endif
 
 #include <QApplication>
 #include <QFrame>
@@ -55,6 +59,9 @@ public:
     {
         setFixedSize(16, 22);
         setCursor(Qt::SizeAllCursor);
+#ifndef OPENPDF_MOBILE
+        FingerScroll::setDrags(this, FingerScroll::Drags::AtOnce);
+#endif
     }
 protected:
     void paintEvent(QPaintEvent *) override
@@ -86,6 +93,9 @@ public:
         setObjectName(QStringLiteral("PageCard"));
         setFixedSize(OrgConst::CARD_W, OrgConst::CARD_H);
         setCursor(Qt::ArrowCursor);
+#ifndef OPENPDF_MOBILE
+        FingerScroll::setDrags(this, FingerScroll::Drags::Rested);
+#endif
 
         auto *root = new QVBoxLayout(this);
         root->setContentsMargins(0, 0, 0, 0);
@@ -154,7 +164,8 @@ protected:
             m_dragStart = e->pos();
             m_dragArmed = true;
 #ifndef OPENPDF_MOBILE
-            Q_EMIT clicked(m_index, e->modifiers());
+            // A finger that slides the pages leaves the selection alone.
+            if (!Finger::is(e)) Q_EMIT clicked(m_index, e->modifiers());
 #endif
         }
         QFrame::mousePressEvent(e);
@@ -165,6 +176,15 @@ protected:
     void mouseReleaseEvent(QMouseEvent *e) override
     {
         if (m_dragArmed && rect().contains(e->pos())) Q_EMIT clicked(m_index, e->modifiers());
+        m_dragArmed = false;
+        QFrame::mouseReleaseEvent(e);
+    }
+#else
+    void mouseReleaseEvent(QMouseEvent *e) override
+    {
+        // One that rested first is a click with Shift.
+        if (m_dragArmed && Finger::is(e) && rect().contains(e->pos()))
+            Q_EMIT clicked(m_index, FingerScroll::rested() ? Qt::ShiftModifier : e->modifiers());
         m_dragArmed = false;
         QFrame::mouseReleaseEvent(e);
     }

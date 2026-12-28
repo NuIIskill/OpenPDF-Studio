@@ -52,6 +52,9 @@ public:
         remove->setIcon(Theme::makeIcon(QStringLiteral("trash-2"), Theme::IconMuted));
         remove->setToolTip(RedactionPanel::tr("Remove region"));
         remove->setFixedSize(28, 30);
+#ifdef OPENPDF_MOBILE
+        remove->setFixedSize(40, 40);
+#endif
         connect(remove, &QPushButton::clicked, this, std::move(removed));
         row->addWidget(remove);
     }
@@ -123,6 +126,9 @@ void RedactionPanel::setRegions(const QList<int> &pages, int selected)
 {
     m_pages    = pages;
     m_selected = selected;
+#ifdef OPENPDF_MOBILE
+    Q_EMIT regionsShown(pages, selected);
+#endif
     rebuildList();
 }
 

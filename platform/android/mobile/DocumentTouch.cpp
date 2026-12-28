@@ -11,6 +11,7 @@
 #include "ui/edit/EditNotice.hpp"
 #include "ui/edit/InlineEditor.hpp"
 #include "ui/edit/TurnedFrame.hpp"
+#include "ui/notes/NoteLayer.hpp"
 #include "ui/view/ImageAnnotation.hpp"
 #include "ui/view/SignaturePlacement.hpp"
 
@@ -51,6 +52,7 @@ constexpr int    kTwiceMs    = 300;
 constexpr int    kTwiceApart = 40;
 constexpr int    kZoomMs     = 200;
 constexpr int    kSnapMs     = 120;
+constexpr double kMarkReach  = 26.0;
 constexpr int    kPullEdge   = 44;  // how close to the edge a finger that marks pulls the page on
 constexpr int    kPullMs     = 16;
 constexpr double kMostPull   = 14.0;
@@ -175,6 +177,25 @@ bool DocumentTouch::takesFinger(const QPointF &at) const
     return false;
 }
 
+// The mark of a note is smaller than a fingertip.
+QPointF DocumentTouch::aimed(const QPointF &at) const
+{
+    if (takesFinger(at)) return at;
+    QPointF best = at;
+    double least = kMarkReach;
+    for (const QWidget *mark : m_view->canvasWidget()->findChildren<QWidget *>(
+             QStringLiteral("NoteMarker"), Qt::FindDirectChildrenOnly)) {
+        if (!mark->isVisible()) continue;
+        const QPointF middle = mark->mapTo(m_view->viewport(), QPointF(mark->rect().center()));
+        const double far = QLineF(at, middle).length();
+        if (far < least) {
+            least = far;
+            best  = middle;
+        }
+    }
+    return best;
+}
+
 void DocumentTouch::begin(const QPointF &at)
 {
     m_glideTimer->stop();
@@ -182,6 +203,7 @@ void DocumentTouch::begin(const QPointF &at)
     m_clock.start();
     m_lastMs = 0;
     m_start  = at;
+    m_aim    = aimed(at);
     m_last   = at;
     m_rest   = {};
     m_speed  = {};
@@ -215,10 +237,12 @@ void DocumentTouch::slideTo(const QPointF &at)
         // Dragging from beside the text starts at the nearest of it.
         if (m_held && !m_marks && !m_marksPage && m_words.takes(m_start))
             m_marksPage = m_words.mark(m_start, true);
+        const bool notes = m_view->activeToolId() == QLatin1String("comment");
+        const QPointF from = notes ? m_aim : m_start;
         QWidget *const grabbed = m_marks ? nullptr : m_text->grabbed(m_start);
         // Over the text of an open box a finger scrolls like anywhere else.
         if (m_marks || m_marksPage)                                     m_state = State::Marking;
-        else if (grabbed || m_held || (takesFinger(m_start) && !m_text->onBox(m_start))) startDrag(m_start, grabbed);
+        else if (grabbed || m_held || (takesFinger(from) && !m_text->onBox(m_start))) startDrag(from, grabbed);
         else                                                            m_state = State::Sliding;
         if (m_state != State::Mouse) m_grips->setBusy(true);
     }
@@ -344,7 +368,7 @@ void DocumentTouch::end(const QPointF &at)
     } else if (was == State::Waiting && m_held) {
         if (!m_reading) rest(m_start);
     } else if (was == State::Waiting) {
-        tap(m_start);
+        tap(m_aim);
     } else if (was == State::Sliding && m_clock.elapsed() - m_lastMs < 60) {
         m_speed  = speed();
         m_lastMs = m_clock.elapsed();
@@ -460,6 +484,14 @@ bool DocumentTouch::waitsForText(const QPointF &at, const std::function<void(con
 
 void DocumentTouch::tap(const QPointF &at, bool waited)
 {
+    // A signature lands where it was tapped, whatever lies there and whichever tool is in hand.
+    if (placing()) {
+        startMouse(m_start, m_view->viewport());
+        m_state = State::Idle;
+        sendMouse(QEvent::MouseButtonRelease, m_start);
+        Q_EMIT tapped();
+        return;
+    }
     const bool twice = !waited && m_tapClock.isValid() && m_tapClock.elapsed() < kTwiceMs
                     && (at - m_tapAt).manhattanLength() < kTwiceApart;
     m_tapAt = at;
@@ -479,6 +511,7 @@ void DocumentTouch::tap(const QPointF &at, bool waited)
     }
     m_tapClock.start();
     Q_EMIT tapped();
+    if (!takesFinger(at)) m_view->noteLayer()->closeBox();
     const bool wasOpen = m_text->box();
     // Text too small to aim at and to read while typing is brought closer first.
     if (m_view->activeToolId() == QLatin1String("text") && !takesFinger(at)
@@ -509,10 +542,10 @@ void DocumentTouch::drawFrame(const QRectF &frame)
     sendMouse(QEvent::MouseButtonRelease, frame.bottomRight());
 }
 
-// Brings the keyboard for an open box, and its line above it.
+// Brings the keyboard for an open box or field, and its line above it.
 void DocumentTouch::type()
 {
-    if (qobject_cast<InlineEditor *>(m_view->window()->focusWidget())) QGuiApplication::inputMethod()->show();
+    if (typedInto()) QGuiApplication::inputMethod()->show();
     showCaret();
     // Once the zoom has its scroll bars, and once the keyboard is there.
     QTimer::singleShot(0, this, &DocumentTouch::showCaret);
@@ -527,6 +560,8 @@ void DocumentTouch::startMouse(const QPointF &at, QWidget *target)
     QWidget *child = viewport->childAt(at.toPoint());
     m_target = target ? target : child ? child : viewport;
     m_last   = at;
+    // Only a real click would select it.
+    if (qobject_cast<ImageAnnotation *>(m_target)) m_target->setFocus(Qt::MouseFocusReason);
     sendMouse(QEvent::MouseButtonPress, at);
 }
 
@@ -613,12 +648,20 @@ void DocumentTouch::glide()
     if (std::hypot(m_speed.x(), m_speed.y()) < kLeastSpeed) m_glideTimer->stop();
 }
 
+// What is typed into on the page: a text box or a form field.
+QWidget *DocumentTouch::typedInto() const
+{
+    QWidget *focus = m_view->window()->focusWidget();
+    return focus && focus->testAttribute(Qt::WA_InputMethodEnabled)
+            && m_view->canvasWidget()->isAncestorOf(focus) ? focus : nullptr;
+}
+
 void DocumentTouch::showCaret()
 {
     // The keyboard takes half the screen; the line being typed stays above it.
-    auto *editor = qobject_cast<InlineEditor *>(m_view->window()->focusWidget());
-    if (m_quiet || m_state != State::Idle || !editor || !m_view->isAncestorOf(editor)) return;
-    const QRectF caret = static_cast<QWidget *>(editor)->inputMethodQuery(Qt::ImCursorRectangle).toRectF();
+    const QWidget *editor = typedInto();
+    if (m_quiet || m_state != State::Idle || !editor) return;
+    const QRectF caret = editor->inputMethodQuery(Qt::ImCursorRectangle).toRectF();
     const QPoint top = editor->mapTo(m_view->canvasWidget(), caret.topLeft().toPoint());
     const int height = qRound(caret.height());
     const QRect box(editor->mapTo(m_view->canvasWidget(), QPoint()), editor->size());
@@ -635,8 +678,8 @@ void DocumentTouch::showCaret()
 // not when the whole box or the page does.
 void DocumentTouch::moveHandle()
 {
-    auto *editor = qobject_cast<InlineEditor *>(m_view->window()->focusWidget());
-    if (!editor || !m_view->isAncestorOf(editor)) return;
+    const QWidget *editor = typedInto();
+    if (!editor) return;
     const QPoint at = editor->mapTo(editor->window(), QPoint());
     const QTransform to = QTransform::fromTranslate(at.x(), at.y());
     QInputMethod *method = QGuiApplication::inputMethod();

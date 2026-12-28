@@ -9,6 +9,7 @@
 #include <QtGlobal>
 
 #include <functional>
+#include <optional>
 
 QT_BEGIN_NAMESPACE
 class QObject;
@@ -43,7 +44,17 @@ public:
         return false;
     }
 
+    virtual std::optional<QPoint> gripNear(const QPoint &canvasPos, int reach) const
+    {
+        Q_UNUSED(canvasPos) Q_UNUSED(reach)
+        return {};
+    }
+
+    virtual void present(const PageOverlay *shownInView) { Q_UNUSED(shownInView) }
+
     virtual bool writeTo(const WriteGrant &staging) { Q_UNUSED(staging) return true; }
+
+    virtual QString writeProblem() const { return {}; }
 
     virtual QString stateKey() const { return {}; }
 

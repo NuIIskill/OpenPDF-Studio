@@ -11,7 +11,11 @@ namespace {
 
 QString bundledDir()
 {
+#ifdef Q_OS_ANDROID
+    return QStringLiteral("assets:/tessdata");
+#else
     return QCoreApplication::applicationDirPath() + QStringLiteral("/share/tessdata");
+#endif
 }
 
 }
@@ -30,12 +34,10 @@ const QStringList &OcrLanguages::offered()
 
 QString OcrLanguages::dataDir()
 {
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
     // Once the user changed the languages, their own folder holds all of them.
     const QString own = userDir();
     return QFileInfo(own).isDir() ? own : bundledDir();
-#elif defined(Q_OS_ANDROID)
-    return QStringLiteral("assets:/tessdata");
 #else
     QStringList candidates;
     const QString prefix = qEnvironmentVariable("TESSDATA_PREFIX");

@@ -7,6 +7,8 @@ target_sources(OpenPDFStudio PRIVATE
     CopyList.hpp
     Divider.cpp
     Divider.hpp
+    Finger.cpp
+    Finger.hpp
     IconButton.cpp
     IconButton.hpp
     IconTabBar.cpp
@@ -16,3 +18,13 @@ target_sources(OpenPDFStudio PRIVATE
     SaveIndicator.cpp
     SaveIndicator.hpp
 )
+
+# Android has a touch layer of its own, see platform/android/mobile.
+if(NOT OPENPDF_MOBILE)
+    target_sources(OpenPDFStudio PRIVATE
+        FingerScroll.cpp
+        FingerScroll.hpp
+        PickList.cpp
+        PickList.hpp
+    )
+endif()

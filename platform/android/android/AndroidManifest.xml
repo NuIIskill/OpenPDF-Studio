@@ -8,6 +8,10 @@
         android:largeScreens="true"
         android:normalScreens="true"
         android:smallScreens="true" />
+    <!-- Touch feedback, see Touch.java. Granted without asking. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- For timestamps on digital signatures and languages for text recognition. Granted without asking. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- To see which app opens PDFs. -->
     <queries>
         <intent>
@@ -42,6 +46,32 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="content" android:mimeType="application/pdf" />
             </intent-filter>
+            <!-- What the app turns into a PDF. -->
+            <intent-filter android:label="-- %%INSERT_APP_NAME%% --">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+                <data android:mimeType="application/vnd.oasis.opendocument.text" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+                <data android:mimeType="application/vnd.ms-excel.sheet.macroEnabled.12" />
+            </intent-filter>
+            <intent-filter android:label="-- %%INSERT_APP_NAME%% --">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/pdf" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+                <data android:mimeType="application/vnd.oasis.opendocument.text" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+                <data android:mimeType="application/vnd.ms-excel.sheet.macroEnabled.12" />
+                <data android:mimeType="image/jpeg" />
+                <data android:mimeType="image/png" />
+                <data android:mimeType="image/webp" />
+                <data android:mimeType="image/gif" />
+                <data android:mimeType="image/tiff" />
+                <data android:mimeType="image/bmp" />
+                <data android:mimeType="image/x-ms-bmp" />
+            </intent-filter>
 
             <meta-data
                 android:name="android.app.lib_name"
@@ -50,19 +80,6 @@
                 android:name="android.app.arguments"
                 android:value="-- %%INSERT_APP_ARGUMENTS%% --" />
         </activity>
-        <!-- Off. Turned on for a moment it makes Android ask again what opens PDFs, see DefaultApp. -->
-        <activity-alias
-            android:name="com.openpdfstudio.android.NewForPdf"
-            android:targetActivity="org.qtproject.qt.android.bindings.QtActivity"
-            android:enabled="false"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:scheme="content" android:mimeType="application/pdf" />
-            </intent-filter>
-        </activity-alias>
-
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.qtprovider"

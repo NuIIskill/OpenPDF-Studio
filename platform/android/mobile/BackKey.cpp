@@ -1,8 +1,11 @@
 #include "BackKey.hpp"
 
+#include "ToolSheets.hpp"
 #include "ui/DocumentView.hpp"
 #include "ui/MainWindow.hpp"
+#include "ui/bars/FormatBar.hpp"
 #include "ui/bookmarks/BookmarkPanel.hpp"
+#include "ui/panels/TextPropertiesPanel.hpp"
 
 #include <QApplication>
 #include <QKeyEvent>
@@ -55,9 +58,19 @@ bool BackKey::leaveInnermost()
         return true;
     }
     if (QWidget *dialog = QApplication::activeModalWidget()) return escape(dialog);
+    // A presentation has a window of its own over the app.
+    for (QWidget *front : QApplication::topLevelWidgets())
+        if (front != m_window && front->isVisible() && front->windowType() == Qt::Window) return escape(front);
 
     if (auto *bookmarks = m_window->findChild<BookmarkPanel *>(); bookmarks && bookmarks->isVisible()) {
         Q_EMIT bookmarks->closeRequested();
+        return true;
+    }
+    if (m_window->findChild<ToolSheets *>()->leave()) return true;
+    if (const QWidget *text = m_window->findChild<TextPropertiesPanel *>(); text && text->isVisible()) {
+        auto *bar = m_window->findChild<FormatBar *>();
+        bar->setAdvancedChecked(false);
+        Q_EMIT bar->advancedToggled(false);
         return true;
     }
     DocumentView *view = nullptr;

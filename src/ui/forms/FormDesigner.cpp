@@ -4,6 +4,7 @@
 #include "ui/forms/FormFieldPanel.hpp"
 #include "ui/forms/FormLayer.hpp"
 #include "ui/theme/Theme.hpp"
+#include "ui/widgets/Finger.hpp"
 
 #include <QKeyEvent>
 #include <QLabel>
@@ -35,7 +36,11 @@ QSizeF defaultSize(FormSpec::Kind kind)
 class FormFrame : public QWidget
 {
 public:
+#ifdef OPENPDF_MOBILE
+    static constexpr int kMargin = 18;  // room for a finger at the corners
+#else
     static constexpr int kMargin = 7;
+#endif
 
     FormFrame(FormDesigner *designer, int index, const FormLayer::Place &place, QWidget *parent)
         : QWidget(parent), m_designer(designer), m_index(index), m_place(place)
@@ -66,6 +71,15 @@ public:
         if (!m_selected) return -1;
         const QRect f = field();
         const QPoint corners[] = { f.topLeft(), f.topRight(), f.bottomLeft(), f.bottomRight() };
+#ifdef OPENPDF_MOBILE
+        const int inX = f.width() / 3, inY = f.height() / 3;
+        for (int i = 0; i < 4; ++i) {
+            const int out = (i % 2 ? 1 : -1) * (pos.x() - corners[i].x());
+            const int off = (i > 1 ? 1 : -1) * (pos.y() - corners[i].y());
+            if (out >= -inX && off >= -inY) return i;
+        }
+        return -1;
+#endif
         for (int i = 0; i < 4; ++i)
             if ((pos - corners[i]).manhattanLength() <= kGrip * 2) return i;
         return -1;
@@ -211,6 +225,17 @@ void FormDesigner::relayout()
             m_sketch->raise();
         }
     }
+}
+
+std::optional<QPoint> FormDesigner::gripNear(const QPoint &canvasPos, int reach) const
+{
+    if (!shown()) return {};
+    for (const QPointer<FormFrame> &frame : m_frames) {
+        if (!frame || !frame->isVisible() || !frame->selected()) continue;
+        const QRect f = frame->field().translated(frame->pos());
+        return Finger::nearest(canvasPos, { f.topLeft(), f.topRight(), f.bottomLeft(), f.bottomRight() }, reach);
+    }
+    return {};
 }
 
 void FormDesigner::select(const QString &field, int index)

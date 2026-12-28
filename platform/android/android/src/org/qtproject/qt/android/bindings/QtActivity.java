@@ -21,14 +21,23 @@ public class QtActivity extends QtActivityBase
         if (savedInstanceState != null
                 || (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0)
             setIntent(new Intent(Intent.ACTION_MAIN));
+        setIntent(com.openpdfstudio.android.Documents.shared(getIntent()));
         super.onCreate(savedInstanceState);
     }
 
     @Override
-    protected void onNewIntent(Intent intent)
+    protected void onNewIntent(Intent sent)
     {
+        Intent intent = com.openpdfstudio.android.Documents.shared(sent);
         // Qt looks at the intent of the activity once it has started, until then nobody listens.
         setIntent(intent);
         super.onNewIntent(intent);
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data)
+    {
+        com.openpdfstudio.android.Documents.note(data);
+        super.onActivityResult(request, result, data);
     }
 }

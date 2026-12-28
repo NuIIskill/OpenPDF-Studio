@@ -43,13 +43,13 @@ src/
     document/     PdfBackend + the PDFium implementation: opening, rendering,
                   text lookup, selection, the content model and saving
     edit/         content model, ink metrics, edit session
-    export/       the document into another format: PDF options, DOCX, images,
-                  printing
+    export/       the document into another format: PDF options, DOCX, XLSX,
+                  images, printing
     forms/        form scripts (formats, ranges, calculations), a text
                   field's layout and the designed fields' writer
     historymanager/
                   change log, journal, restore, timeline archive
-    import/       another format into a PDF: docx, odt, images
+    import/       another format into a PDF: docx, odt, xlsx, images
     ocr/          Tesseract wrapper
     redact/       redaction: takes what the marked areas cover out of the pages
     render/       PdfRenderer - zoom and point-to-pixel, asks the backend
@@ -74,7 +74,7 @@ src/
     export/       the export dialog, running an export, printing
     forms/        filling in and designing forms: the overlay, the design
                   tool and its panel
-    import/       turning a Word, OpenDocument or image file into a PDF
+    import/       turning a Word, OpenDocument, Excel or image file into a PDF
     sign/         signing: the sign dialog and the digital signing flow
     widgets/      shared widgets only - see the rule below
   3rdparty/       vendored (nanosvg, Monocypher)

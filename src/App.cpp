@@ -6,6 +6,9 @@
 #include "ui/DocumentView.hpp"
 #include "ui/bars/TopToolbar.hpp"
 #include "ui/bars/StatusBar.hpp"
+#ifndef OPENPDF_MOBILE
+#include "ui/widgets/FingerScroll.hpp"
+#endif
 
 #include <QApplication>
 #include <QDebug>
@@ -26,6 +29,9 @@ void App::startup()
 
     SessionStore::pruneSnapshots();
 
+#ifndef OPENPDF_MOBILE
+    FingerScroll::start();
+#endif
     m_mainWindow = std::make_unique<MainWindow>(m_settings.get());
     loadSettings();
     m_mainWindow->show();

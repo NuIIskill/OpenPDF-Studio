@@ -224,6 +224,9 @@ QWidget *DigitalSignPage::buildServerRow()
     hl->setSpacing(12);
 
     m_server = new QLineEdit(AppSettings().timestampServer());
+#ifdef OPENPDF_MOBILE
+    m_server->setInputMethodHints(Qt::ImhUrlCharactersOnly | Qt::ImhNoAutoUppercase | Qt::ImhNoPredictiveText);
+#endif
     m_server->setObjectName(QStringLiteral("SInput"));
     m_server->setPlaceholderText(AppSettings::defaultTimestampServer());
     m_server->setToolTip(tr("When you save, this server receives a checksum of the signature, "
@@ -454,6 +457,9 @@ void DigitalSignPage::onCertificateActivated(int index)
         const QSignalBlocker block(m_certCombo);
         m_certCombo->setCurrentIndex(m_currentCert);
     }
+#ifdef OPENPDF_MOBILE
+    updateDeleteButton();
+#endif
     CreateCertificateDialog dlg(this);
     if (dlg.exec() == QDialog::Accepted) {
         loadCertificates(dlg.certificateId());

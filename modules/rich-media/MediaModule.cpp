@@ -34,7 +34,7 @@ struct Registration
         LeftSidebar::registerTool({
             QStringLiteral("video"),
             QStringLiteral("film"),
-            QStringLiteral(QT_TR_NOOP("Rich Media")),
+            QStringLiteral(QT_TRANSLATE_NOOP("LeftSidebar", "Rich Media")),
              true,
         });
 

@@ -26,11 +26,8 @@ QSplitter::handle:vertical   { height: 1px; }
 }
 
 #AppLogo {
-    background-color: #2563EB;
-    border-radius: 8px;
-    color: #FFFFFF;
-    font-size: 14px;
-    font-weight: 800;
+    background: transparent;
+    border: none;
 }
 
 #AppNameLabel {

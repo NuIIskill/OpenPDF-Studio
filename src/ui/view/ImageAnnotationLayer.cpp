@@ -618,6 +618,23 @@ void ImageAnnotationLayer::changeEntry(Entry &e, const QRectF &pdfBounds, const 
     Q_EMIT pageNeedsRerender(e.page);
 }
 
+#ifdef OPENPDF_MOBILE
+// At most half the page wide and high, whole on the page and selected to be resized.
+void ImageAnnotationLayer::placeAround(const QImage &img, const QPoint &canvasPos)
+{
+    const QSize most = m_dragPageRect.size() / 2;
+    QRect rect(QPoint(), img.size());
+    if (rect.width() > most.width() || rect.height() > most.height())
+        rect.setSize(img.size().scaled(most, Qt::KeepAspectRatio).expandedTo(QSize(1, 1)));
+    rect.moveCenter(canvasPos);
+    rect.moveLeft(qBound(m_dragPageRect.left(), rect.left(), m_dragPageRect.right() + 1 - rect.width()));
+    rect.moveTop(qBound(m_dragPageRect.top(), rect.top(), m_dragPageRect.bottom() + 1 - rect.height()));
+    const qsizetype before = m_placed.size();
+    placeInRect(img, rect);
+    if (m_placed.size() > before) m_placed.last().widget->setFocus(Qt::OtherFocusReason);
+}
+#endif
+
 bool ImageAnnotationLayer::handlePress(const QPoint &canvasPos)
 {
     if (pluck(canvasPos)) return true;
@@ -654,11 +671,19 @@ bool ImageAnnotationLayer::handleRelease(const QPoint &scroll)
 {
     if (!m_tracking) return false;
     m_tracking = false;
+#ifdef OPENPDF_MOBILE
+    const bool tapped = !m_dragging && m_tapInserts;
+    if (!m_dragging && !tapped) return true;
+#else
     if (!m_dragging) return true;
+#endif
     m_dragging = false;
 
     const QRect band = m_band->geometry();
     m_band->hide();
+#ifdef OPENPDF_MOBILE
+    if (!tapped)
+#endif
     if (band.width() <= 20 || band.height() <= 20) return true;
 #ifdef OPENPDF_MOBILE
     const QString path = FileAccess::openFile(m_canvas->canvasWidget(),
@@ -671,6 +696,12 @@ bool ImageAnnotationLayer::handleRelease(const QPoint &scroll)
     QImageReader reader(path);
     reader.setAutoTransform(true);
     const QImage img = reader.read();
+#ifdef OPENPDF_MOBILE
+    if (tapped) {
+        if (!img.isNull()) placeAround(img, m_dragStart);
+        return true;
+    }
+#endif
     if (!img.isNull()) placeInRect(img, band.translated(scroll));
     return true;
 }

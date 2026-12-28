@@ -66,6 +66,13 @@ public:
     void setColor(const QString &id, const QColor &color);
     bool colorAt(const QPoint &globalPos, const QColor &color);
     QList<NoteData> notes() const;
+#ifdef OPENPDF_MOBILE
+    void setSheet(bool on);
+    void leave(bool keep);
+    bool closeBox();
+    bool noteSelection();
+    QString openId() const { return m_sheet ? m_activeId : QString(); }
+#endif
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -78,6 +85,10 @@ Q_SIGNALS:
     void noteRemoved(int page);
     void pageNeedsRerender(int page);
     void undoRequested();
+#ifdef OPENPDF_MOBILE
+    void noteLeft();
+    void editRequested(const QString &id);
+#endif
 
 private:
     struct Entry {
@@ -152,6 +163,11 @@ private:
     QPoint       m_pressAt { -1, -1 };
     bool         m_toolActive { false };
     std::function<void()> m_beforeChange;
+#ifdef OPENPDF_MOBILE
+    void markOpen(const QString &id);
+    bool m_sheet { false };  // the open note is shown away from the page
+    bool m_unmarks { false };
+#endif
 
     PdfBackend  *m_backend { nullptr };
     EditSession *m_session { nullptr };

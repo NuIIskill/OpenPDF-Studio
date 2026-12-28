@@ -30,6 +30,7 @@ public:
     void moveEnd(const QPointF &at);
     /// Everything on the page the marked text begins on.
     void markPage();
+    void again();  // what another tool took away
 
     /// Whether the page shows what was marked here.
     bool isShown() const;

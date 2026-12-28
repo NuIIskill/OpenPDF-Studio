@@ -2,6 +2,9 @@
 
 #include "app/AppSettings.hpp"
 #include "ui/theme/Theme.hpp"
+#ifdef OPENPDF_MOBILE
+#  include "ui/widgets/ContextMenu.hpp"
+#endif
 
 #include <QCoreApplication>
 #include <QDateTime>
@@ -251,13 +254,15 @@ void StartPage::rebuild()
         row->setContextMenuPolicy(Qt::CustomContextMenu);
         connect(row, &QWidget::customContextMenuRequested, this,
                 [this, row, path = recent.path](const QPoint &at) {
-            QMenu menu(this);
 #ifdef OPENPDF_MOBILE
+            ContextMenu menu(this);
             QAction *location = nullptr;
+            QAction *remove   = menu.addDangerAction("trash-2", tr("Remove from List"));
 #else
+            QMenu menu(this);
             QAction *location = menu.addAction(tr("Open File Location"));
-#endif
             QAction *remove   = menu.addAction(tr("Remove from List"));
+#endif
             QAction *chosen   = menu.exec(row->mapToGlobal(at));
             if (!chosen) return;
             if (chosen == location) showInFolder(path);

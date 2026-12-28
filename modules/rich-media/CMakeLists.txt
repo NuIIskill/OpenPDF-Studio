@@ -20,6 +20,8 @@ target_sources(OpenPDFStudio PRIVATE
     engine/MediaConvert.hpp
     engine/MediaFormat.cpp
     engine/MediaFormat.hpp
+    engine/MediaPageSpace.cpp
+    engine/MediaPageSpace.hpp
     engine/MediaScanner.cpp
     engine/MediaScanner.hpp
     engine/MediaSession.cpp

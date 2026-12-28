@@ -21,7 +21,7 @@ namespace {
 constexpr int MaxTableDepth = 5;
 constexpr int MaxListDepth  = 9;
 
-QString tr(const char *text) { return QCoreApplication::translate("DocumentImport", text); }
+QString tr(const char *text) { return QCoreApplication::translate("OdtReader", text); }
 
 struct Context {
     const ZipArchive &zip;

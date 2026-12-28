@@ -227,6 +227,9 @@ private:
         QImage image;
         QRect  drawn;
         int    shown = -1;
+#ifdef OPENPDF_MOBILE
+        QRect  area;  // of a tiled page, in its pixels
+#endif
     };
     TextBase m_textBase;
     TextBase m_textAsked;
@@ -235,6 +238,10 @@ private:
     DocumentWorker::Render askTextBase(int page);
     DocumentWorker::Render askTextLayer(int page);
     void layText(int page, const QRect &pixels, const QImage &layer, int version);
+#ifdef OPENPDF_MOBILE
+    void wantTextOnTiles(int page, const std::function<DocumentWorker::Render(int)> &request, PassRenders &pass);
+    void layTextOnTiles(QLabel *lbl, int page, const QRect &pixels, const QImage &layer, int version);
+#endif
 
     /// The state the renders of the edited page show; a newer one waits until they are on screen.
     struct EditRender { int page = -1; int version = 0; std::shared_ptr<const EditSession> state; bool newer = false; };

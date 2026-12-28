@@ -29,6 +29,10 @@ public:
 
     /// While a finger marks, scrolls or zooms the bar stays away.
     void setBusy(bool busy);
+    void markAgain();
+
+Q_SIGNALS:
+    void noteRequested();
 
 private:
     void follow();

@@ -1,5 +1,7 @@
 #include "engine/document/RenderPool.hpp"
 
+#ifndef OPENPDF_MOBILE  // else RenderThreads.cpp
+
 #include "engine/document/DocumentWorker.hpp"
 #include "engine/document/RenderServer.hpp"
 #include "app/SystemMemory.hpp"
@@ -322,3 +324,5 @@ void RenderPool::countLive()
     m_live = live;
     m_worker->helpersChanged();
 }
+
+#endif

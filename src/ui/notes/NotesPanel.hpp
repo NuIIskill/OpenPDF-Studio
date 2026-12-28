@@ -34,6 +34,11 @@ public:
     void setHints(bool colorHint, bool draftNudge, bool repeat);
     void retranslateUi();
     void refreshTheme();
+#ifdef OPENPDF_MOBILE
+    void setListOnly(bool on);
+    void keepColor(const QColor &color);
+    QList<QColor> palette() const { return m_palette; }
+#endif
 
 Q_SIGNALS:
     void closeRequested();
@@ -71,7 +76,9 @@ private:
     QWidget *makeDraft();
     NoteColorRow *makeColorRow(QWidget *parent);
     void colorDropped(const QColor &color, const QPoint &globalPos, int fromSlot);
+#ifndef OPENPDF_MOBILE
     void keepColor(const QColor &color);
+#endif
     void colorLearned();
     void markHintsShown();
     void tookColor(const QColor &color);
@@ -105,4 +112,7 @@ private:
     QColor              m_mixedColor;
     QPointer<QWidget>   m_draftSlot;
     QPointer<QTextEdit> m_draftTextEdit;
+#ifdef OPENPDF_MOBILE
+    bool                m_listOnly { false };
+#endif
 };

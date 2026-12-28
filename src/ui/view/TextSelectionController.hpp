@@ -44,18 +44,14 @@ public:
     QString selectedText() const;
     QList<SelectionPart> selectedParts() const;
     void    copyToClipboard() const;
-#ifdef OPENPDF_MOBILE
-    // For fingers: the text of a page with the place of each character, and marking from one to another.
+
     PdfBackend::Selection textOf(int page) const;
-    void mark(int fromPage, const QPointF &from, int toPage, const QPointF &to);
-#endif
+    void    mark(int fromPage, const QPointF &from, int toPage, const QPointF &to);
 
 Q_SIGNALS:
 
     void focusRequested();
-#ifdef OPENPDF_MOBILE
-    void shown();  // the marks changed, moved or went
-#endif
+    void shown();
 
 private:
     struct Part {
@@ -68,9 +64,7 @@ private:
 
     bool anchorAt(const QPoint &canvasPos, int *page, QPointF *pdfPt) const;
     void updateSelection(const QPoint &canvasTo);
-#ifdef OPENPDF_MOBILE
     void selectBetween(int pageA, const QPointF &ptA, int pageB, const QPointF &ptB);
-#endif
     void updateOverlays();
     PageCanvas *m_canvas { nullptr };
 

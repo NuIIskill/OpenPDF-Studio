@@ -2,6 +2,7 @@
 
 #include "BarScroller.hpp"
 #include "DocumentTouch.hpp"
+#include "FingerSize.hpp"
 #include "BookmarkSheet.hpp"
 #include "HeldClick.hpp"
 #include "HeldStep.hpp"
@@ -9,6 +10,7 @@
 #include "Mobile.hpp"
 #include "PageFit.hpp"
 #include "Shelf.hpp"
+#include "ToolSheets.hpp"
 #include "ui/DocumentView.hpp"
 #include "ui/MainWindow.hpp"
 #include "ui/bars/DocTabBar.hpp"
@@ -25,6 +27,7 @@
 #include "ui/widgets/IconButton.hpp"
 
 #include <QEvent>
+#include <QScrollArea>
 #include <QScrollBar>
 #include <QFrame>
 #include <QAbstractButton>
@@ -38,6 +41,7 @@
 #include <QSplitter>
 #include <QStackedWidget>
 #include <QTimer>
+#include <QPushButton>
 #include <QToolButton>
 
 namespace {
@@ -49,6 +53,8 @@ constexpr int kLowMode      = 64;
 constexpr int kLeastMode    = 44;
 constexpr int kWordRoom     = 6;   // beside the words of a task
 constexpr int kButton       = 36;  // the desktop's
+constexpr int kLeastButton  = 28;
+constexpr int kBadge        = 24;
 constexpr int kMostButton   = 44;
 constexpr int kToolPitch    = 46;
 constexpr int kLeastPitch   = 34;
@@ -100,8 +106,9 @@ AdaptiveLayout::AdaptiveLayout(MainWindow *window)
 
     m_bookmarks = new BookmarkSheet(m_splitter->findChild<BookmarkPanel *>(), m_splitter, central);
     m_row->removeWidget(window->rightSidebar());
+    m_sheets = new ToolSheets(window, m_row, central->findChild<QStackedWidget *>());
     for (int i = 0; i < m_row->count(); ++i)
-        if (QWidget *panel = m_row->itemAt(i)->widget(); panel && panel != m_splitter) {
+        if (QWidget *panel = m_row->itemAt(i)->widget(); panel && panel != m_splitter && !m_sheets->holds(panel)) {
             m_panels << panel;
             panel->installEventFilter(this);
         }
@@ -126,6 +133,17 @@ AdaptiveLayout::AdaptiveLayout(MainWindow *window)
         // Qt opens the keyboard only for a tap into the field itself.
         QTimer::singleShot(0, this, []() { QGuiApplication::inputMethod()->show(); });
     });
+    // The third way to look at the pages, beside one and all of them.
+    m_present = new IconButton(window->topToolbar());
+    window->topToolbar()->layout()->addWidget(m_present);
+    connect(m_present, &QPushButton::clicked, window, &MainWindow::startPresentation);
+    // The information shows with a document only.
+    for (IconButton *button : window->statusBar()->findChildren<IconButton *>())
+        if (button->iconName() == QLatin1String("info")) m_info = button;
+    m_info->installEventFilter(this);
+    m_badges = window->statusBar()->findChildren<QPushButton *>(QStringLiteral("StatusBadge"));
+    for (QPushButton *badge : std::as_const(m_badges)) badge->installEventFilter(this);
+    m_present->setEnabled(!m_info->isHidden());
     // Digits to type, the old number gives way, and the keyboard leaves with the jump.
     auto *page = window->statusBar()->findChild<QLineEdit *>(QStringLiteral("PageInput"));
     page->setInputMethodHints(Qt::ImhDigitsOnly);
@@ -152,6 +170,9 @@ AdaptiveLayout::AdaptiveLayout(MainWindow *window)
             this, &AdaptiveLayout::followKeyboard);
     connect(QGuiApplication::inputMethod(), &QInputMethod::keyboardRectangleChanged,
             this, &AdaptiveLayout::followKeyboard);
+    // The keyboard may close with the window, which is no whole one any more by then.
+    connect(qApp, &QCoreApplication::aboutToQuit, this,
+            [this]() { disconnect(QGuiApplication::inputMethod(), nullptr, this, nullptr); });
     connect(Look::instance(), &Look::changed, this, [this]() {
         m_width = 0;
         for (DocumentView *view : m_window->findChildren<DocumentView *>())
@@ -159,6 +180,7 @@ AdaptiveLayout::AdaptiveLayout(MainWindow *window)
         update();
     });
     window->installEventFilter(this);
+    new FingerSize(window);
     update();
 }
 
@@ -168,6 +190,11 @@ bool AdaptiveLayout::eventFilter(QObject *watched, QEvent *event)
         if (event->type() == QEvent::Resize) update();
         else if (event->type() == QEvent::StyleChange || event->type() == QEvent::PaletteChange)
             styleBars();
+    } else if (watched == m_info) {
+        if (event->type() == QEvent::ShowToParent || event->type() == QEvent::HideToParent)
+            m_present->setEnabled(!m_info->isHidden());
+    } else if (watched->objectName() == QLatin1String("StatusBadge")) {
+        if (event->type() == QEvent::ShowToParent || event->type() == QEvent::HideToParent) sizeButtons();
     } else if (watched->property("opens").toBool()) {
         if (event->type() == QEvent::MouseButtonRelease)
             Q_EMIT m_window->topToolbar()->openFileRequested();
@@ -234,6 +261,7 @@ void AdaptiveLayout::arrange(bool compact)
     m_row->setDirection(compact ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
     m_splitter->setOrientation(compact ? Qt::Vertical : Qt::Horizontal);
     m_bookmarks->setOn(compact);
+    m_sheets->setOn(compact, m_low);
     styleBars();
     for (DocumentView *view : m_window->findChildren<DocumentView *>()) setUpView(view);
 }
@@ -356,6 +384,13 @@ void AdaptiveLayout::arrangePages(bool up)
         for (const auto &part : std::as_const(m_pageParts)) below->insertWidget(part.second, part.first);
         m_pageParts.clear();
     }
+    for (QPushButton *badge : std::as_const(m_badges)) {
+        badge->setStyleSheet(up ? QStringLiteral("padding: 0;") : QString());
+        badge->setMinimumWidth(up ? kBadge : 0);
+        badge->setMaximumWidth(up ? kBadge : QWIDGETSIZE_MAX);
+        badge->setFixedHeight(up ? 40 : 32);
+    }
+    m_window->statusBar()->refreshTheme();
 }
 
 void AdaptiveLayout::sizeButtons()
@@ -363,8 +398,9 @@ void AdaptiveLayout::sizeButtons()
     const QList<IconButton *> top = barButtons();
     int shown = 0;
     for (const IconButton *button : top) shown += button->iconName().startsWith(QLatin1String("zoom-")) ? 0 : 1;
-    const int width = m_compact ? qBound(kButton, (m_window->width() - 90) / qMax(1, shown), kMostButton)
-                                : kButton;
+    int room = m_window->width() - 90;
+    for (const QPushButton *badge : std::as_const(m_badges)) room -= badge->isHidden() ? 0 : kBadge;
+    const int width = m_compact ? qBound(kLeastButton, room / qMax(1, shown), kMostButton) : kButton;
     for (IconButton *button : top)
         button->setFixedSize(width, m_compact ? kTopHeight - 8 : kButton);
     for (IconButton *button : { m_search, m_gear })
@@ -465,7 +501,12 @@ void AdaptiveLayout::sizePanel(QWidget *panel)
     }
     panel->setMinimumWidth(0);
     panel->setMaximumWidth(QWIDGETSIZE_MAX);
-    panel->setFixedHeight((m_window->height() - m_root->contentsMargins().bottom()) * 2 / 5);
+    int height = (m_window->height() - m_root->contentsMargins().bottom()) * 2 / 5;
+    // One with little in it leaves the rest to the page.
+    if (QLayout *all = panel->layout(); all && all->count() == 1)
+        if (auto *area = qobject_cast<QScrollArea *>(all->itemAt(0)->widget()); area && area->widget())
+            height = qMin(height, area->widget()->sizeHint().height() + 2);
+    panel->setFixedHeight(height);
 }
 
 void AdaptiveLayout::styleBars()
@@ -474,12 +515,18 @@ void AdaptiveLayout::styleBars()
     m_styling = true;
     m_search->setIconName(QStringLiteral("search"), Theme::IconMuted);
     m_search->setToolTip(QCoreApplication::translate("FindController", "Find in document"));
+    m_present->setIconName(QStringLiteral("presentation"), Theme::IconNormal);
+    m_present->setToolTip(QCoreApplication::translate("PresentationWindow", "Presentation"));
     // On a phone the rails lie below the page, so their line moves to the top edge.
     const QString line = Theme::DarkMode ? QStringLiteral("#484848") : QStringLiteral("#E5E7EB");
     const QString rule = QStringLiteral("#%1 { border: none; border-top: 1px solid %2; }");
     for (const BarScroller *scroller : { m_tools, m_modes })
         scroller->bar()->setStyleSheet(m_compact ? rule.arg(scroller->bar()->objectName(), line)
                                                  : QString());
+    for (QWidget *panel : std::as_const(m_panels))
+        panel->setStyleSheet(m_compact && !panel->objectName().isEmpty() ? rule.arg(panel->objectName(), line)
+                                                                         : QString());
+    m_sheets->refreshTheme();
     Mobile::paintSurroundings();
     m_styling = false;
 }
@@ -506,6 +553,7 @@ void AdaptiveLayout::followKeyboard()
 
     m_root->setContentsMargins(0, 0, 0, covered);
     m_bookmarks->setCovered(covered);
+    m_sheets->setCovered(covered);
     for (QWidget *panel : std::as_const(m_panels))
         if (!panel->isHidden()) sizePanel(panel);
 }
@@ -513,6 +561,7 @@ void AdaptiveLayout::followKeyboard()
 void AdaptiveLayout::takeView(DocumentView *view)
 {
     auto *touch = new DocumentTouch(view);
+    m_sheets->take(view);
     connect(touch, &DocumentTouch::slid, this, [this, view](int by) { slid(view, by); });
     connect(touch, &DocumentTouch::tapped, m_shelf, [this]() { m_shelf->setOpen(true); });
     connect(view, &DocumentView::viewModeChanged, m_shelf, [this]() { m_shelf->setOpen(true); });
