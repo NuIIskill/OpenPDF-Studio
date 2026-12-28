@@ -5,7 +5,7 @@ Read PDFs, edit existing text, fill in forms, organize pages, annotate, redact,
 sign and export documents in one application. Word, OpenDocument, Excel and
 image files open as PDF working copies, converted locally.
 
-Current version: **0.4.1, beta**. Each save is checked for structural faults
+Current version: **0.4.3, beta**. Each save is checked for structural faults
 before it replaces the file; if saving introduced one, the file stays unchanged.
 The [roadmap](docs/ROADMAP.md) lists the stages up to 1.0.
 
@@ -21,6 +21,8 @@ A [70-second trailer](https://youtu.be/pCZNVfIaFIk) on YouTube shows the main fe
 - Read several documents in tabs, which can be pulled out into windows of their
   own and dropped back, search text, also on scanned pages, browse
   bookmarks and present pages; an empty tab lists the recently opened files.
+- Use fingers on tablets and touch screens: swipe, zoom with two fingers, hold
+  on text to mark it, and move and resize with grips.
 - Edit text in place, also turned text, with font, size, style and colour for a
   whole box or only the selected characters; add text and images, drag images
   from page to page, take stacked copies of an image apart, draw and highlight.
@@ -41,7 +43,8 @@ A [70-second trailer](https://youtu.be/pCZNVfIaFIk) on YouTube shows the main fe
 - Export to PDF, PDF/A-2b, Word, OpenDocument, Excel, PNG, JPEG, TIFF, WebP,
   plain text, Markdown or HTML, and print with a preview, several pages per
   sheet or as a poster over 2, 4 or 9 sheets.
-- Play, embed and open video and audio through the separately licensed Rich Media module.
+- Play, embed and open video and audio, also in presentation mode, through the
+  separately licensed Rich Media module.
 - Add or remove OCR languages and ffmpeg in Settings > Add-on Packages, through
   the package manager on Linux and as a verified download on Windows.
 - Choose light or dark themes, customize shortcuts and tools, and use English
@@ -54,9 +57,14 @@ Feature availability depends on the components included in a build. The
 
 | System | Packages |
 | --- | --- |
-| Linux, x86_64 | RPM, DEB and AppImage; the AppImage requires a Wayland session |
-| Windows, x86_64 | Installer and portable ZIP |
+| Fedora 45, x86_64 | RPM |
+| Ubuntu 24.04 and 26.04, Linux Mint 22 and 27, Debian 13, LMDE 7, x86_64 | DEB |
+| openSUSE Leap 16 and Tumbleweed, RHEL 10, Arch Linux and other distributions with glibc 2.38 or newer, x86_64 | AppImage |
+| Windows 10 (1809 or later) and Windows 11, x86_64 | Installer and portable ZIP |
 | Android 9 or newer, ARM64 | APK (preview) |
+
+Wayland is the main platform on Linux; X11 works, but is not a priority. Ubuntu
+24.04 and Linux Mint 22 are supported until April 2029.
 
 ## Installation
 
@@ -66,19 +74,19 @@ or the [website](https://openpdf-studio.com/).
 On Linux, install the RPM or DEB with your package manager, or run the AppImage:
 
 ```bash
-sudo dnf install ./openpdf-studio-0.4.1-1.x86_64.rpm
-sudo apt install ./openpdf-studio_0.4.1_amd64.deb
+sudo dnf install ./openpdf-studio-0.4.3-1.x86_64.rpm
+sudo apt install ./openpdf-studio_0.4.3_amd64.deb
 # Alternatively:
-chmod +x OpenPDF_Studio-0.4.1-x86_64.AppImage
-./OpenPDF_Studio-0.4.1-x86_64.AppImage
+chmod +x OpenPDF_Studio-0.4.3-x86_64.AppImage
+./OpenPDF_Studio-0.4.3-x86_64.AppImage
 ```
 
-On Windows, run `OpenPDF-Studio-0.4.1-Setup.exe`, or extract
-`OpenPDF-Studio-0.4.1-win64-portable.zip` and start `OpenPDFStudio.exe`.
+On Windows, run `OpenPDF-Studio-0.4.3-Setup.exe`, or extract
+`OpenPDF-Studio-0.4.3-win64-portable.zip` and start `OpenPDFStudio.exe`.
 The setup offers ffmpeg as an optional component. See
 [Installation](docs/user/installation.md) for details.
 
-On Android, open `OpenPDF-Studio-0.4.1-preview.1-arm64-v8a.apk` and allow the
+On Android, open `OpenPDF-Studio-0.4.2-preview.1-arm64-v8a.apk` and allow the
 installation when Android asks. See [Android](docs/user/android.md) for what
 differs on a phone.
 

@@ -6,44 +6,59 @@ Packages are provided for Linux x86_64 and Windows x86_64, and a preview for
 Android, see [Android](android.md). Download them from
 [GitHub Releases](https://github.com/NuIIskill/OpenPDF-Studio/releases) or the
 [download page](https://openpdf-studio.com/download.html).
-The examples below use version 0.4.1; use the filename of the package you downloaded.
+The examples below use version 0.4.3; use the filename of the package you downloaded.
 
 ## Linux packages
 
-Install an RPM with your distribution's package manager. For Fedora:
+| System | Package |
+| --- | --- |
+| Fedora 45 | RPM |
+| Ubuntu 24.04 and 26.04, Linux Mint 22 and 27, Debian 13, LMDE 7 | DEB |
+| openSUSE Leap 16 and Tumbleweed, RHEL 10, Arch Linux and other distributions with glibc 2.38 or newer | [AppImage](#linux-appimage) |
+
+Ubuntu 24.04 and Linux Mint 22 are supported until April 2029. Older releases
+such as Ubuntu 22.04, Linux Mint 21 and Debian 12 are not supported.
+
+Wayland is the main platform. The packages also start on X11, but problems that
+occur only there have a lower priority.
+
+On Fedora, install the RPM:
 
 ```bash
-sudo dnf install ./openpdf-studio-0.4.1-1.x86_64.rpm
+sudo dnf install ./openpdf-studio-0.4.3-1.x86_64.rpm
 ```
 
-For Debian or Ubuntu:
+On Ubuntu, Linux Mint and Debian, install the DEB:
 
 ```bash
-sudo apt install ./openpdf-studio_0.4.1_amd64.deb
+sudo apt install ./openpdf-studio_0.4.3_amd64.deb
 ```
 
-The package manager resolves the declared runtime dependencies. Installing a
-package built on another distribution still requires compatible library versions.
-OCR languages and ffmpeg come from the distribution as well; Settings →
-**Add-on Packages** installs them.
+The RPM uses the distribution's Qt, the DEB brings its own. OCR languages and
+ffmpeg come from the distribution; Settings → **Add-on Packages** installs them.
 
 ## Linux AppImage
 
 Make the file executable and run it:
 
 ```bash
-chmod +x OpenPDF_Studio-0.4.1-x86_64.AppImage
-./OpenPDF_Studio-0.4.1-x86_64.AppImage
+chmod +x OpenPDF_Studio-0.4.3-x86_64.AppImage
+./OpenPDF_Studio-0.4.3-x86_64.AppImage
 ```
 
-The AppImage bundles application libraries and Qt plugins. Its packaging removes
-the X11/XCB platform plugin, so it requires a Wayland session and the host's
-Wayland client libraries. See [Troubleshooting](troubleshooting.md#linux-startup-and-qt-platform-errors)
-if it fails to start.
+The AppImage brings its own Qt and libraries. It is tested on Ubuntu, Linux
+Mint, Debian, LMDE, Fedora, openSUSE, RHEL, AlmaLinux and Arch Linux. If it
+fails to start, see
+[Troubleshooting](troubleshooting.md#linux-startup-and-qt-platform-errors).
+
+On openSUSE, **Add-on Packages** has no install button; use zypper, for example
+`sudo zypper install tesseract-ocr-traineddata-deu ffmpeg`. On RHEL, ffmpeg
+comes from EPEL.
 
 ## Windows installer
 
-Run `OpenPDF-Studio-0.4.1-Setup.exe` and follow the installer. The packaged build
+Windows 10 (version 1809 or later) or Windows 11 is required. Run
+`OpenPDF-Studio-0.4.3-Setup.exe` and follow the installer. The packaged build
 includes PDFium, qpdf and Tesseract with German, English and French OCR data.
 ffmpeg is an optional component, ticked by default; `Setup.exe /S /NOFFMPEG`
 leaves it out of a silent install. Settings → **Add-on Packages** downloads
@@ -56,7 +71,7 @@ components; Windows N installations may need the Media Feature Pack for playback
 
 ## Windows portable ZIP
 
-Extract `OpenPDF-Studio-0.4.1-win64-portable.zip` into a writable folder and
+Extract `OpenPDF-Studio-0.4.3-win64-portable.zip` into a writable folder and
 start `OpenPDFStudio.exe` inside it. Keep the DLLs and subfolders alongside the
 executable; copying only the executable leaves out its dependencies.
 

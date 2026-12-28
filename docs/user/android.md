@@ -9,7 +9,7 @@ guides describe. This page lists what is different.
 ## Installation
 
 The app needs Android 9 or newer on ARM64. Download
-`OpenPDF-Studio-0.4.1-preview.1-arm64-v8a.apk` from
+`OpenPDF-Studio-0.4.2-preview.1-arm64-v8a.apk` from
 [GitHub Releases](https://github.com/NuIIskill/OpenPDF-Studio/releases), open
 it and allow the installation when Android asks. Earlier test builds are signed
 with another key: uninstall them first.

@@ -9,7 +9,7 @@ the build commands; [Releasing](releasing.md) covers runtime packaging.
 ## Required toolchain
 
 - CMake 3.20 or later and a C++20 compiler.
-- Qt 6 Core, Widgets, Gui and Network. Network is used for the update check
+- Qt 6.12 Core, Widgets, Gui and Network. Network is used for the update check
   and is part of qtbase.
 - PDFium, fetched by `packaging/fetch-pdfium.sh`. It opens, renders, reads and
   saves every document and is the only PDF backend; configuring stops without
@@ -17,8 +17,8 @@ the build commands; [Releasing](releasing.md) covers runtime packaging.
 
 ## Feature dependencies
 
-The Fedora names below are those used by the repository's build guidance.
-Other distributions use their own development package names.
+The table names the Fedora packages. [Building](building.md#linux) has the
+install commands for Fedora, Ubuntu and Debian. qpdf 11 is too old.
 
 | Dependency | Definition or target | Enables | Fedora package or source |
 | --- | --- | --- | --- |
@@ -45,7 +45,7 @@ with `-DOPENPDF_RICH_MEDIA=OFF`.
 | Qt image format plugins | TIFF and WebP import; Fedora `qt6-qtimageformats`, Windows cross-build `mingw64-qt6-qtimageformats` |
 | Qt Multimedia backend plugins | Actual Linux playback and decoding; shipping only the Qt Multimedia library is insufficient |
 | ffmpeg executable | Video conversion on Linux and fallback or remuxing on Windows, where the packages ship an LGPL build (`packaging/windows/build-ffmpeg-mingw.sh`); not needed to open a PDF |
-| Wayland platform plugin and client libraries | Default Linux display platform; required by the packaged AppImage |
+| Wayland platform plugin and client libraries | Default Linux display platform; the `xcb` plugin is the fallback for X11 |
 
 Windows uses system H.264/AAC encoders when available. Media Foundation DLLs
 are loaded at runtime, allowing the application to start on Windows N even

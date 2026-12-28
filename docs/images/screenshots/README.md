@@ -1,7 +1,6 @@
 # Documentation screenshots
 
-The overview, export and About captures show OpenPDF Studio **0.3.7** on Linux
-with the English interface. Other examples were captured in earlier releases.
+The captures match OpenPDF Studio **0.4.3** on Linux with the English interface.
 Most use the light theme; `overview-dark.png` provides a dark-theme reference.
 Some captures focus on the relevant controls or panel; others show the complete
 window or dialog.

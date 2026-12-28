@@ -48,7 +48,7 @@ int main(int argc, char *argv[])
 
 #ifdef DEFAULT_QPA_PLATFORM
     if (qgetenv("QT_QPA_PLATFORM").isEmpty())
-        qputenv("QT_QPA_PLATFORM", "wayland");
+        qputenv("QT_QPA_PLATFORM", "wayland;xcb");
 #endif
 
     // A helper that renders pages for the application, see RenderPool.
@@ -83,6 +83,8 @@ int main(int argc, char *argv[])
     qapp.setOrganizationName(QStringLiteral("OpenPDF"));
     qapp.setOrganizationDomain(QStringLiteral("openpdf.io"));
     qapp.setApplicationVersion(QStringLiteral(APP_VERSION));
+    // The launcher's file name, by which Wayland desktops find the icon.
+    qapp.setDesktopFileName(QStringLiteral("openpdf-studio"));
 
     {
         const AppSettings settings;

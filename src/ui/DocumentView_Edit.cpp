@@ -421,6 +421,12 @@ DocumentView::~DocumentView()
 
     m_undoStack->disconnect(this);
 
+    // The layers watch the canvas and must let go of it while the view is still whole.
+    qDeleteAll(std::exchange(m_overlays, {}));
+    delete m_signaturePlacement;
+    delete m_linkLayer;
+    delete m_noteLayer;
+
     delete m_ocrEngine;
 
     delete m_session;

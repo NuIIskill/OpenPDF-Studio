@@ -2,13 +2,39 @@
 
 [README](../../README.md) · [Developer documentation](../../README.md#developer-documentation)
 
-Build requirements are CMake 3.20 or later, a C++20 compiler and Qt 6 Core,
-Widgets, Gui and Network. Optional libraries and the features they enable are
-listed in [Dependencies](dependencies.md).
+Build requirements are CMake 3.20 or later, a C++20 compiler and Qt 6.12 Core,
+Widgets, Gui and Network; Qt 6.10 is too old. Optional libraries and the
+features they enable are listed in [Dependencies](dependencies.md).
 
 ## Linux
 
-From a shell with the required development packages installed:
+Install the development packages of your distribution first.
+
+Fedora 45 has everything:
+
+```bash
+sudo dnf install gcc-c++ cmake qt6-qtbase-devel qt6-qtmultimedia-devel \
+                 qt6-qttools-devel qt6-qtimageformats qpdf-devel gnutls-devel \
+                 p11-kit-devel tesseract-devel zlib-devel
+```
+
+Ubuntu 26.04 and Debian 13 ship an older Qt. Install Qt 6.12 with Qt Multimedia
+and Qt Image Formats through the [Qt installer](https://www.qt.io/download-open-source),
+and the rest with apt:
+
+```bash
+sudo apt install build-essential cmake curl pkg-config libgl-dev libegl-dev \
+                 libqpdf-dev libgnutls28-dev libp11-kit-dev libtesseract-dev \
+                 zlib1g-dev libva2 libva-drm2 libva-x11-2 libxcb-cursor0
+```
+
+On Debian 13 also install `clang`, because its GCC 14 stops with an internal
+error in the Qt headers.
+
+On Ubuntu 24.04 qpdf is too old as well. Build the DEB and the AppImage in the
+container instead, see [Releasing](releasing.md#linux-rpm-deb-and-appimage).
+
+Then fetch the source and build:
 
 ```bash
 git clone https://github.com/NuIIskill/OpenPDF-Studio.git
@@ -16,6 +42,14 @@ cd OpenPDF-Studio
 packaging/fetch-pdfium.sh
 ./build.sh
 ./build/OpenPDFStudio
+```
+
+With Qt from the installer, name its directory:
+
+```bash
+./build.sh -DCMAKE_PREFIX_PATH="$HOME/Qt/6.12.1/gcc_64"
+# Debian 13:
+CC=clang CXX=clang++ ./build.sh -DCMAKE_PREFIX_PATH="$HOME/Qt/6.12.1/gcc_64"
 ```
 
 The PDFium fetch script downloads the pinned Linux and Windows x86_64
@@ -44,9 +78,9 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
 ```
 
-The native Linux binary defaults to Wayland unless `QT_QPA_PLATFORM` is
-already set. A graphical launch needs the corresponding Qt platform plugin.
-For headless checks, see [Testing](testing.md).
+The native Linux binary uses Wayland and falls back to X11 unless
+`QT_QPA_PLATFORM` is already set. A graphical launch needs the corresponding
+Qt platform plugin. For headless checks, see [Testing](testing.md).
 
 ## Configure features
 

@@ -418,22 +418,19 @@ page organizer, annotations, OCR and export to PDF, DOCX and image formats.")
     )
 
     # ── DEB (Debian/Ubuntu) ──────────────────────────────────────────────────
-    # dpkg-shlibdeps does not work when building on Fedora (no Debian shlib
-    # database), so Depends is maintained by hand. The alternatives syntax also
-    # covers the t64 renaming from Ubuntu 24.04 on.
+    # Built in the container of packaging/linux/Containerfile, where
+    # dpkg-shlibdeps reads the dependencies out of the packaged files. Qt and
+    # what else the package ships itself lies in the private directory.
     set(CPACK_DEBIAN_PACKAGE_SECTION "graphics")
     set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
     set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "${CPACK_PACKAGE_HOMEPAGE_URL}")
     set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
-    set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS OFF)
-    # Everything the binary links, and only that. This list stood short of
-    # qpdf and Tesseract for a while: both are linked when they are found at
-    # build time, so a package without them does not start, and listing them
-    # as Recommends left dpkg free to leave them out. The RPM never had the
-    # problem because AUTOREQ reads the sonames out of the binary.
-    set(CPACK_DEBIAN_PACKAGE_DEPENDS
-        "libqt6core6 | libqt6core6t64, libqt6gui6, libqt6widgets6, libqt6printsupport6, libqt6network6, libqt6multimedia6, libqpdf29 | libqpdf29t64, libgnutls30 | libgnutls30t64, libp11-kit0, libtesseract5 | libtesseract5t64, zlib1g, qt6-image-formats-plugins")
-    # libqt6pdf6 is not listed: the PDF engine is PDFium and ships in the package.
+    set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+    set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS_PRIVATE_DIRS
+        "${CMAKE_BINARY_DIR}/AppDir/usr/lib/openpdf-studio"
+        "${CMAKE_BINARY_DIR}/AppDir/usr/lib/openpdf-studio/lib")
+    # Qt loads OpenSSL at runtime, so no packaged file names it.
+    set(CPACK_DEBIAN_PACKAGE_DEPENDS "libssl3t64 | libssl3")
     # ffmpeg only converts video while embedding it and is genuinely optional.
     set(CPACK_DEBIAN_PACKAGE_SUGGESTS "ffmpeg")
 
