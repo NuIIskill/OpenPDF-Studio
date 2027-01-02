@@ -119,6 +119,7 @@ void MainWindow::connectEditor(DocumentView *dv)
 
 void MainWindow::attachView(DocumentView *dv, int index)
 {
+    if (DocumentView *left = currentDocView()) left->finishTyping();
     dv->setTextBoxDefaults(m_textPanel->defaultProperties());
     dv->setZoomSettings(m_appSettings->zoomStep(), m_appSettings->ctrlWheelZoom(),
                         m_appSettings->zoomToPointer(), m_appSettings->wheelAction());
@@ -165,6 +166,7 @@ void MainWindow::attachView(DocumentView *dv, int index)
 
 DocumentView *MainWindow::detachView(int index)
 {
+    m_docViews.at(index)->finishTyping();
     DocumentView *dv = m_docViews.takeAt(index);
     InfoCenter::dismiss();
 
@@ -246,6 +248,8 @@ void MainWindow::onNewTab()
 void MainWindow::onTabActivated(int index)
 {
     if (index < 0 || index >= m_docViews.size()) return;
+    // A click on a tab takes no focus either.
+    if (DocumentView *left = currentDocView()) left->finishTyping();
     m_docStack->setCurrentWidget(m_docViews[index]);
     m_topToolbar->setCurrentTab(index);
 

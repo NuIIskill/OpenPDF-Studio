@@ -18,6 +18,7 @@
 #include "ui/view/LoadingSpinner.hpp"
 #include "ui/notes/NoteLayer.hpp"
 #include "ui/draw/DrawingLayer.hpp"
+#include "ui/forms/FormFieldPanel.hpp"
 #include "ui/forms/FormLayer.hpp"
 #include "ui/redact/RedactionLayer.hpp"
 #include "ui/edit/TextToolInput.hpp"
@@ -578,6 +579,16 @@ void DocumentView::keepScroll(const std::function<void()> &closing)
 void DocumentView::commitCurrentEdit(const QString &newText)
 {
     keepScroll([this, &newText] { m_edit.commit(newText); });
+}
+
+void DocumentView::finishTyping()
+{
+    // What is typed beside the page, a note or a form field's name, counts once its field is left.
+    QWidget *field = QApplication::focusWidget();
+    if (field && !isAncestorOf(field) && field->testAttribute(Qt::WA_InputMethodEnabled)) field->clearFocus();
+    if (FormFieldPanel *panel = FormFieldPanel::instance()) panel->finishTyping();
+    if (m_edit.activeEditPage >= 0) commitCurrentEdit(m_editorFrame->currentText());
+    m_formLayer->finishTyping();
 }
 
 void DocumentView::cancelCurrentEdit()

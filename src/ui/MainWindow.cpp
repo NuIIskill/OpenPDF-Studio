@@ -350,6 +350,7 @@ void MainWindow::onStartPresentation()
     DocumentView *dv = currentDocView();
     if (!dv || dv->contentFile().isEmpty()) return;
 
+    dv->finishTyping();
     auto *pw = new PresentationWindow(dv);
     pw->show();
 }
@@ -568,6 +569,8 @@ void MainWindow::refreshBookmarkPanel()
 
 bool MainWindow::confirmAndSave(DocumentView *dv)
 {
+    // Closing takes no focus from an open text box or field, so its text is taken over here.
+    if (dv) dv->finishTyping();
     if (!dv || !dv->hasUnsavedEdits()) return true;
 
     const QString name = dv->displayName().isEmpty()

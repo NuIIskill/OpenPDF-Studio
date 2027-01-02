@@ -81,12 +81,13 @@ chmod +x OpenPDF_Studio-0.4.3-x86_64.AppImage
 ./OpenPDF_Studio-0.4.3-x86_64.AppImage
 ```
 
-On Windows, run `OpenPDF-Studio-0.4.3-Setup.exe`, or extract
+On Windows, run `OpenPDF-Studio-0.4.3-Setup.exe`, use
+`winget install nullskill.OpenPDFStudio`, or extract
 `OpenPDF-Studio-0.4.3-win64-portable.zip` and start `OpenPDFStudio.exe`.
 The setup offers ffmpeg as an optional component. See
 [Installation](docs/user/installation.md) for details.
 
-On Android, open `OpenPDF-Studio-0.4.2-preview.1-arm64-v8a.apk` and allow the
+On Android, open `OpenPDF-Studio-0.4.3-preview.1-arm64-v8a.apk` and allow the
 installation when Android asks. See [Android](docs/user/android.md) for what
 differs on a phone.
 

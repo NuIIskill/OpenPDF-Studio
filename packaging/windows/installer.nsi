@@ -118,7 +118,8 @@ Page custom UsagePageCreate UsagePageLeave
 ; A short self-declaration, nothing more. It unlocks nothing and locks nothing
 ; (LICENSES/OPENPDF-BUSINESS.txt, section 6); whoever chooses "Personal" never
 ; sees anything about licensing again. With /S the page is not shown. Then
-; "business" applies if /KEY= came along, otherwise "personal".
+; "business" applies if /KEY= came along, otherwise the earlier declaration;
+; without one nothing is recorded and the application asks on first start.
 Function RunAsUser
   Exec '"$WINDIR\explorer.exe" "$INSTDIR\${APP_EXE}"'
 FunctionEnd
@@ -243,7 +244,9 @@ Section "-Programm" SecApp
 
   ; The self-declaration from the usage page. A plain statement: the application
   ; only decides by it whether it shows the business notice at all, never what it can do.
-  WriteRegStr HKLM "Software\OpenPDFStudio" "Usage" "$UsageMode"
+  ${If} $UsageMode != ""
+    WriteRegStr HKLM "Software\OpenPDFStudio" "Usage" "$UsageMode"
+  ${EndIf}
 
   ; The business key from /KEY= (mass deployment). Machine-wide, so that every
   ; user of the computer sees it; the application reads HKLM before HKCU.
@@ -396,8 +399,10 @@ Function .onInit
   ${EndIf}
   SetRegView 64
 
+  ; An update starts from the earlier declaration; a first installation has none.
+  ReadRegStr $UsageMode HKLM "Software\OpenPDFStudio" "Usage"
+
   ; Collects /KEY=...; when the parameter is missing, $BusinessKey stays empty.
-  StrCpy $UsageMode "personal"
   ${GetParameters} $R0
   ClearErrors
   ${GetOptions} $R0 "/KEY=" $R1

@@ -42,6 +42,7 @@ public:
     void setHint(bool shake, bool repeat);
     void setDocumentAvailable(bool available);
     void showField(const std::optional<FormSpec> &spec, int place);
+    void finishTyping();
 
 Q_SIGNALS:
     void closeRequested();
@@ -67,6 +68,7 @@ private:
     void shake(qreal progress);
     void stopShaking();
     void edited();
+    void editedLater();
     FormSpec gathered() const;
     void showRows();
     void addRow(QVBoxLayout *layout, QWidget *field, bool labelled = true);
@@ -118,6 +120,7 @@ private:
     std::optional<FormSpec::Kind> m_placement;
     int                     m_place { 0 };
     bool                    m_filling { false };
+    bool                    m_late { false };
     bool                    m_tooltipOpen { false };
     int                     m_dragRow { -1 };
     QPoint                  m_pressGlobal;

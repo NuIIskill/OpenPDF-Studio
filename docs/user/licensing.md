@@ -36,7 +36,8 @@ not withhold application features.
 ## Usage declaration and keys
 
 The Windows installer asks whether usage is personal or business. On other
-packages, the application asks on first start; personal is preselected.
+packages and after a silent setup without a key, the application asks on first
+start; personal is preselected.
 The application records the answer in `config.ini` as `[license] usage`, which
 can be corrected there while the application is closed. It takes precedence
 over the installer's declaration. Switching usage does not restart the local

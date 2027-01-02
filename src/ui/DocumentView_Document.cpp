@@ -269,7 +269,7 @@ bool DocumentView::saveToFile(const QString &path)
 {
     m_journal.prepareSave();
     m_signatureLayer->clearError();
-    commitCurrentEdit(m_editorFrame->currentText());
+    finishTyping();
 
     if (!m_src->backend() || !m_session || m_src->pageCount() <= 0) return false;
 

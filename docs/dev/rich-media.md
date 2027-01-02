@@ -334,8 +334,8 @@ and records the answer as `HKLM\Software\OpenPDFStudio\Usage` =
 `personal` there is no notice, no countdown and no key prompt, ever. It decides
 nothing else; both answers install and run the identical program.
 
-Only the Windows setup can ask at install time. An RPM, a DEB or an AppImage
-has nobody to ask, so the application does it itself on first start (same
+Only the Windows setup can ask at install time. An RPM, a DEB, an AppImage or a
+silent setup has nobody to ask, so the application does it itself on first start (same
 question, same two answers, personal preselected) and stores it as
 `[license] usage` in `config.ini`. That value also outranks the installer's,
 because a declaration that cannot be corrected is worse than none. Correcting it
@@ -358,10 +358,11 @@ module, not to the setup. Uninstalling removes the machine key with the rest of
 
 ### Personal and business installations
 
-The installer asks for the usage declaration, with Personal preselected. Its
-key field is shown for Business use. A silent installation skips that page
-and selects Business when `/KEY=` supplies a key, otherwise Personal. Both
-install the same application features.
+The installer asks for the usage declaration, with Personal preselected unless an
+earlier installation declared Business. Its key field is shown for Business use. A
+silent installation skips that page: `/KEY=` declares Business, otherwise an
+earlier declaration stays, and without one the application asks on first start.
+Both install the same application features.
 
 Personal usage suppresses the evaluation reminder and the License Key settings
 page. For business usage, `MainWindow::showLicenseNotices()` checks the

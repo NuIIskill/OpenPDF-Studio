@@ -137,3 +137,10 @@ Publish the verified artifacts and release notes for the intended tag on
 [GitHub Releases](https://github.com/NuIIskill/OpenPDF-Studio/releases), and
 keep the download page aligned. Note known limitations and the release stage
 from the [roadmap](../ROADMAP.md).
+
+After publishing, submit the version to
+[winget-pkgs](https://github.com/microsoft/winget-pkgs) as
+`nullskill.OpenPDFStudio`, for example with
+[Komac](https://github.com/russellbanks/Komac). The manifest names the SHA-256 of
+the published `Setup.exe`, so do not replace or delete that file in a release
+that winget lists.

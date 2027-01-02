@@ -517,6 +517,11 @@ Undo and redo taken with Shift held mark what the step changed on the page until
 Shift is released: `StepMark` (`ui/view/`) compares the page's picture before and
 after the step.
 
+What is being typed, in a text box, a form field, a note or a form field's
+properties, reaches the journal once its field is left. Tabs, the window's close
+button and shortcuts leave no field, so closing, changing tabs, saving, exporting
+and presenting call `DocumentView::finishTyping()` first.
+
 `DocumentView::saveToFile()` works in this order:
 
 1. If the target is the file currently loaded, the view first moves onto a

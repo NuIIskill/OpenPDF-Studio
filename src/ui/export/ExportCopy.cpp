@@ -6,6 +6,7 @@
 ExportCopy::ExportCopy(DocumentView *view)
 {
     if (!view || !m_dir.isValid()) return;
+    view->finishTyping();
     const QString path = m_dir.filePath(QStringLiteral("export.pdf"));
     if (!view->writeRecoveryCopy(path)) return;
     const QString password = PdfPwStore::get(view->contentFile());

@@ -69,6 +69,13 @@ running, setup and uninstaller change nothing; a silent setup then ends with
 exit code 3. Windows media playback uses the system's DirectShow and Media Foundation
 components; Windows N installations may need the Media Feature Pack for playback.
 
+winget runs the same setup silently. New versions arrive there a little later
+than on GitHub:
+
+```powershell
+winget install nullskill.OpenPDFStudio
+```
+
 ## Windows portable ZIP
 
 Extract `OpenPDF-Studio-0.4.3-win64-portable.zip` into a writable folder and

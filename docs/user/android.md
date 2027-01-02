@@ -9,7 +9,7 @@ guides describe. This page lists what is different.
 ## Installation
 
 The app needs Android 9 or newer on ARM64. Download
-`OpenPDF-Studio-0.4.2-preview.1-arm64-v8a.apk` from
+`OpenPDF-Studio-0.4.3-preview.1-arm64-v8a.apk` from
 [GitHub Releases](https://github.com/NuIIskill/OpenPDF-Studio/releases), open
 it and allow the installation when Android asks. Earlier test builds are signed
 with another key: uninstall them first.
@@ -52,15 +52,23 @@ If Android ends the app in the background, the open documents come back on the
 same page. After a crash the app asks whether to restore them, and Settings →
 **Advanced** → **Diagnostics** → **Last crash** shows a report to copy.
 
+## Certificates and add-ons
+
+Digital signatures use certificates in Android's key store. Create one in the
+signing dialog or import a `.p12` file there.
+
+OCR in English, German and French is built in. Settings → **Add-on Packages**
+downloads other languages and adds your own fonts.
+
 ## Not included
 
-- Digital signatures. Handwritten signatures work.
-- Media playback and embedding, add-on packages, keyboard shortcuts.
-- OCR in other languages than English, German and French, which are built in.
+- Media playback and embedding.
+- Certificates on smart cards or tokens.
+- On phones, the settings for keyboard shortcuts and zoom.
 - Update checks: new versions come from GitHub Releases.
 
 ## Source and licenses
 
-Until it is merged, the code is on the `android` branch. The 0.4.1 preview is
-built from commit 4f76b6e. Settings → **About** → **Licenses** lists the
-components and their licenses.
+Until it is merged, the code is on the `android` branch. Settings → **About** →
+**Licenses** links the commit the app is built from and lists the components
+with their licenses.

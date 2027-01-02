@@ -189,6 +189,7 @@ public:
     void        keepClear(int belowHeight);
     void        linkSelection();
     void        copySelectedText();
+    void        finishTyping();
     void        openFind();
     QList<NoteData> notes() const;
     NoteLayer *noteLayer() const { return m_noteLayer; }

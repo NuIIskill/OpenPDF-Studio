@@ -58,6 +58,7 @@ public:
     QString addField(FormSpec::Kind kind, int page, const QRectF &bounds, const QString &group);
     void removeField(const QString &field);
     bool hasField(const QString &field) const;
+    void finishTyping() { commitEditor(false); }
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
