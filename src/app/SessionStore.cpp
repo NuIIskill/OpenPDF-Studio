@@ -10,6 +10,7 @@
 #include <QJsonObject>
 #include <QLockFile>
 #include <QRegularExpression>
+#include <QSet>
 #include <QStandardPaths>
 
 #include <memory>
@@ -102,11 +103,15 @@ static QString allocateIn(const QString &dir, const QString &sourcePath,
         QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-hhmmss"));
     const qint64 pid = QCoreApplication::applicationPid();
 
+    // A name given out stays taken, its file is often written much later.
+    static QSet<QString> given;
     for (int n = 0; n < 1000; ++n) {
         const QString counter = n == 0 ? QString() : QStringLiteral("-%1").arg(n);
         const QString path = QStringLiteral("%1/%2-%3-%4%5%6")
                                  .arg(dir, stem, stamp, QString::number(pid), counter, suffix);
-        if (!QFile::exists(path)) return path;
+        if (given.contains(path) || QFile::exists(path)) continue;
+        given.insert(path);
+        return path;
     }
     return {};
 }

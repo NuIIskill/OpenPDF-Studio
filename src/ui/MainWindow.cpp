@@ -363,10 +363,7 @@ void MainWindow::onStartPresentation()
     DocumentView *dv = currentDocView();
     if (!dv || dv->contentFile().isEmpty()) return;
 
-#ifdef OPENPDF_MOBILE
-    // The button takes no focus from an open text box, so its text is taken here.
     dv->finishTyping();
-#endif
     auto *pw = new PresentationWindow(dv);
 #ifdef OPENPDF_MOBILE
     // It shows itself over the whole screen, show() would mean maximized on Android.
@@ -594,10 +591,8 @@ void MainWindow::refreshBookmarkPanel()
 
 bool MainWindow::confirmAndSave(DocumentView *dv)
 {
-#ifdef OPENPDF_MOBILE
-    // Closing takes no focus from an open text box or field, so its text is taken here.
+    // Closing takes no focus from an open text box or field, so its text is taken over here.
     if (dv) dv->finishTyping();
-#endif
     if (!dv || !dv->hasUnsavedEdits()) return true;
 
     const QString name = dv->displayName().isEmpty()

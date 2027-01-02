@@ -7,6 +7,7 @@
 #include <QPainter>
 #include <QAbstractTextDocumentLayout>
 #include <QFontMetricsF>
+#include <QInputMethod>
 #include <QKeyEvent>
 #include <QFocusEvent>
 #include <QScrollBar>
@@ -692,6 +693,43 @@ QVariant InlineEditor::inputMethodQuery(Qt::InputMethodQuery query, QVariant arg
     }
     if (!argument.isValid()) return inputMethodQuery(query);
     return QTextEdit::inputMethodQuery(query, argument);
+}
+
+void InlineEditor::inputMethodEvent(QInputMethodEvent *e)
+{
+    if (m_settling) return;
+    const QString word = e->preeditString();
+    if (word.isEmpty() || !usesEngineLayout()) {
+        QTextEdit::inputMethodEvent(e);
+        return;
+    }
+    // Only what is in the text is drawn, so a word the keyboard still holds goes there at once.
+    QTextCursor cursor = textCursor();
+    cursor.removeSelectedText();
+    const int start = cursor.position() + e->replacementStart();
+    cursor.setPosition(start);
+    cursor.setPosition(start + e->replacementLength(), QTextCursor::KeepAnchor);
+    const QString had = cursor.selectedText();
+    // A key has changed the text since: the keyboard would put its old word back and starts over instead.
+    if (had != word && word == m_heldWord && e->replacementLength() > 0) {
+        QMetaObject::invokeMethod(QGuiApplication::inputMethod(), &QInputMethod::reset, Qt::QueuedConnection);
+    } else {
+        int same = 0;
+        while (same < qMin(had.size(), word.size()) && had.at(same) == word.at(same)) ++same;
+        cursor.setPosition(start + same);
+        cursor.setPosition(start + int(had.size()), QTextCursor::KeepAnchor);
+        if (had != word) cursor.insertText(word.mid(same));
+        for (const QInputMethodEvent::Attribute &a : e->attributes()) {
+            if (a.type != QInputMethodEvent::Cursor || start + a.start == textCursor().position()) continue;
+            cursor.setPosition(start + a.start);
+            setTextCursor(cursor);
+        }
+    }
+    // Told that the word is in, the keyboard goes on with it; what it sends for that is there already.
+    m_heldWord = word;
+    m_settling = true;
+    QGuiApplication::inputMethod()->commit();
+    m_settling = false;
 }
 #endif
 

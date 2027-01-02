@@ -31,9 +31,7 @@
 #include <QtMath>
 #include <QVBoxLayout>
 
-#ifdef OPENPDF_MOBILE
-#  include <utility>
-#endif
+#include <utility>
 
 namespace {
 
@@ -299,10 +297,10 @@ void FormFieldPanel::buildOptions()
     m_options->installEventFilter(this);
     // The list is rebuilt from the committed field, so it must not happen inside its own edit or drop.
     connect(m_options, &QListWidget::itemChanged, this, [this] {
-        if (!m_filling) QTimer::singleShot(0, this, &FormFieldPanel::edited);
+        if (!m_filling) editedLater();
     });
     connect(m_options->model(), &QAbstractItemModel::rowsMoved, this, [this] {
-        if (!m_filling) QTimer::singleShot(0, this, &FormFieldPanel::edited);
+        if (!m_filling) editedLater();
     });
     optionsLayout->addWidget(m_options);
     m_addOption = new QPushButton(m_optionsBox);
@@ -596,6 +594,17 @@ void FormFieldPanel::edited()
     if (spec != *m_spec) Q_EMIT specEdited(spec);
 }
 
+void FormFieldPanel::editedLater()
+{
+    m_late = true;
+    QTimer::singleShot(0, this, &FormFieldPanel::finishTyping);
+}
+
+void FormFieldPanel::finishTyping()
+{
+    if (std::exchange(m_late, false)) edited();
+}
+
 FormSpec FormFieldPanel::gathered() const
 {
     FormSpec s = *m_spec;
@@ -738,7 +747,7 @@ bool FormFieldPanel::eventFilter(QObject *watched, QEvent *event)
             m_filling = true;
             delete m_options->currentItem();
             m_filling = false;
-            QTimer::singleShot(0, this, &FormFieldPanel::edited);
+            editedLater();
             return true;
         }
     }

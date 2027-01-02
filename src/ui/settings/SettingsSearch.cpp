@@ -56,6 +56,10 @@ SettingsSearch::SettingsSearch(QStackedWidget *pages, QWidget *dialog)
     m_field->setObjectName(QStringLiteral("SettingsSearchField"));
     m_field->setClearButtonEnabled(true);
     m_field->setFixedHeight(34);
+#ifdef OPENPDF_MOBILE
+    // The keyboard would hold each word back, and nothing be found while it is typed.
+    m_field->setInputMethodHints(Qt::ImhNoPredictiveText);
+#endif
     m_field->installEventFilter(this);
     m_icon = m_field->addAction(QIcon(), QLineEdit::LeadingPosition);
 

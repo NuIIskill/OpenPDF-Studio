@@ -91,6 +91,10 @@ void BookmarkPanel::addHeader(QVBoxLayout *layout)
     m_search = new QLineEdit(this);
     m_search->setObjectName(QStringLiteral("BookmarkSearch"));
     m_search->setFixedHeight(34);
+#ifdef OPENPDF_MOBILE
+    // The keyboard would hold each word back, and nothing be found while it is typed.
+    m_search->setInputMethodHints(Qt::ImhNoPredictiveText);
+#endif
     m_search->setClearButtonEnabled(true);
     layout->addWidget(m_search);
     connect(m_search, &QLineEdit::textChanged,

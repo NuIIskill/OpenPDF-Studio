@@ -58,9 +58,7 @@ public:
     QString addField(FormSpec::Kind kind, int page, const QRectF &bounds, const QString &group);
     void removeField(const QString &field);
     bool hasField(const QString &field) const;
-#ifdef OPENPDF_MOBILE
     void finishTyping() { commitEditor(false); }
-#endif
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;

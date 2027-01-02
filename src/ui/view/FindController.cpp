@@ -39,6 +39,10 @@ void FindController::buildBar(QWidget *viewport)
     m_edit = new QLineEdit(m_bar);
     m_edit->setObjectName(QStringLiteral("DocumentFindInput"));
     m_edit->setFixedHeight(34);
+#ifdef OPENPDF_MOBILE
+    // The keyboard would hold each word back, and nothing be found while it is typed.
+    m_edit->setInputMethodHints(Qt::ImhNoPredictiveText);
+#endif
     m_searchAction = m_edit->addAction(
         Theme::makeIcon(QStringLiteral("search"), Theme::IconMuted),
         QLineEdit::LeadingPosition);

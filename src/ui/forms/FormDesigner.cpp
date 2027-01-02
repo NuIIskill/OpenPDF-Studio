@@ -240,6 +240,8 @@ std::optional<QPoint> FormDesigner::gripNear(const QPoint &canvasPos, int reach)
 
 void FormDesigner::select(const QString &field, int index)
 {
+    // An entry typed into the list belongs to the field picked so far.
+    if (FormFieldPanel *panel = FormFieldPanel::instance(); panel && g_bound == this) panel->finishTyping();
     m_field = field;
     m_index = index;
     relayout();

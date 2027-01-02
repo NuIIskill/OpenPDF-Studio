@@ -103,9 +103,11 @@ DocumentTouch::~DocumentTouch() = default;
 bool DocumentTouch::eventFilter(QObject *watched, QEvent *event)
 {
     // Android marks the word under a resting finger by itself; here holding means Shift.
-    if (m_editor && watched == m_editor)
-        return event->type() == QEvent::InputMethod
-            && static_cast<QInputMethodEvent *>(event)->commitString().isEmpty();
+    if (m_editor && watched == m_editor) {
+        if (event->type() != QEvent::InputMethod) return false;
+        const auto *input = static_cast<QInputMethodEvent *>(event);
+        return input->commitString().isEmpty() && input->preeditString().isEmpty();
+    }
     switch (event->type()) {
     case QEvent::Resize:
         if (m_pinch->active()) finishZoom();

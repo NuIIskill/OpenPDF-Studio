@@ -109,6 +109,9 @@ protected:
     void resizeEvent(QResizeEvent *e) override;
     void scrollContentsBy(int dx, int dy) override;
     QVariant inputMethodQuery(Qt::InputMethodQuery query) const override;
+#ifdef OPENPDF_MOBILE
+    void inputMethodEvent(QInputMethodEvent *e) override;
+#endif
     QMimeData *createMimeDataFromSelection() const override;
     void insertFromMimeData(const QMimeData *source) override;
 
@@ -144,6 +147,10 @@ private:
     bool    m_committing      { false };
     bool    m_suppressFocusOut{ false };
     bool    m_dragMode        { false };
+#ifdef OPENPDF_MOBILE
+    QString m_heldWord;
+    bool    m_settling        { false };
+#endif
     QColor  m_currentColor    { 0x11, 0x11, 0x11 };
     qreal   m_currentFontPx   { 12.0 };
     bool    m_glyphs          { false };

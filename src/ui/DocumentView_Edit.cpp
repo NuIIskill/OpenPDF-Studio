@@ -20,6 +20,7 @@
 #include "ui/view/LoadingSpinner.hpp"
 #include "ui/notes/NoteLayer.hpp"
 #include "ui/draw/DrawingLayer.hpp"
+#include "ui/forms/FormFieldPanel.hpp"
 #include "ui/forms/FormLayer.hpp"
 #include "ui/redact/RedactionLayer.hpp"
 #include "ui/edit/TextToolInput.hpp"
@@ -59,6 +60,9 @@
 #include <QPalette>
 #include <QPainter>
 #include <QApplication>
+#ifdef OPENPDF_MOBILE
+#  include <QInputMethod>
+#endif
 #include <QClipboard>
 #include <QTextEdit>
 #include <QStyle>
@@ -588,13 +592,23 @@ void DocumentView::commitCurrentEdit(const QString &newText)
     keepScroll([this, &newText] { m_edit.commit(newText); });
 }
 
-#ifdef OPENPDF_MOBILE
 void DocumentView::finishTyping()
 {
-    if (m_editorFrame->isVisible()) commitCurrentEdit(m_editorFrame->currentText());
+#ifdef OPENPDF_MOBILE
+    // The keyboard holds the last word back until something follows it.
+    QGuiApplication::inputMethod()->commit();
+#endif
+    // What is typed beside the page, a note or a form field's name, counts once its field is left.
+    QWidget *field = QApplication::focusWidget();
+#ifdef OPENPDF_MOBILE
+    // Also called as the app is left, a password half typed into a dialog waits there.
+    if (field && field->window() != window()) field = nullptr;
+#endif
+    if (field && !isAncestorOf(field) && field->testAttribute(Qt::WA_InputMethodEnabled)) field->clearFocus();
+    if (FormFieldPanel *panel = FormFieldPanel::instance()) panel->finishTyping();
+    if (m_edit.activeEditPage >= 0) commitCurrentEdit(m_editorFrame->currentText());
     m_formLayer->finishTyping();
 }
-#endif
 
 void DocumentView::cancelCurrentEdit()
 {

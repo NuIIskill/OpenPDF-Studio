@@ -49,6 +49,9 @@ SessionRecovery::SessionRecovery(QWidget *parent)
         SessionStore::setAway(state != Qt::ApplicationActive);
         syncManifest();
     });
+    // What was typed is taken over as the app is left, and no timer runs from then on.
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
+            [this] { if (m_active) writeArchives(); }, Qt::QueuedConnection);
 #endif
 }
 

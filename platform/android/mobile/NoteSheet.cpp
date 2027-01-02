@@ -39,7 +39,10 @@ NoteSheet::NoteSheet(NotesPanel *list, QWidget *parent)
     refreshTheme();
     hide();
     qApp->installEventFilter(this);
-    connect(qApp, &QGuiApplication::applicationStateChanged, this, &NoteSheet::takeOver);
+    // Not on coming back: the keyboard takes the last word up again and the note would read empty.
+    connect(qApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+        if (state != Qt::ApplicationActive) takeOver();
+    });
     connect(QGuiApplication::inputMethod(), &QInputMethod::visibleChanged, this, &NoteSheet::fit);
 }
 

@@ -104,6 +104,8 @@ else()
 endif()
 
 if(ANDROID)
+    # PDFium gives out an unwinder of its own. An exception passed on to that one ends the app.
+    target_link_options(OpenPDFStudio PRIVATE -l:libunwind.a)
     # Changing the size of a point while running has no public way.
     find_package(Qt6 REQUIRED COMPONENTS GuiPrivate)
     target_link_libraries(OpenPDFStudio PRIVATE Qt6::GuiPrivate)

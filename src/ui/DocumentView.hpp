@@ -195,9 +195,7 @@ public:
     void        keepClear(int belowHeight);
     void        linkSelection();
     void        copySelectedText();
-#ifdef OPENPDF_MOBILE
     void        finishTyping();
-#endif
     void        openFind();
     QList<NoteData> notes() const;
     NoteLayer *noteLayer() const { return m_noteLayer; }
